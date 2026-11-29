@@ -408,7 +408,7 @@ required-features = ["bot-training"]
 
 [dev-dependencies]
 clap = { version = "4.6", features = ["derive", "unicode"] }
-criterion = "0.5"
+criterion = "0.8"
 elr_primes = "0.1.2"
 env_logger = "0.11.9"
 # `rayon` is optional for the library (the `parallel` feature) but unconditional
