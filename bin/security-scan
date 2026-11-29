@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Secrets first (betterleaks, § bin/secrets-scan). Under `set -e`, a leak or a
+# missing betterleaks stops the script here, before the dependency scan.
+"$(dirname "$0")/secrets-scan"
+
+cargo audit
+cargo deny check advisories

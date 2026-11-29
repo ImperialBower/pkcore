@@ -1,0 +1,29 @@
+name: Security
+on:
+  push:
+  schedule:
+    - cron: "17 4 * * *"   # daily — new advisories appear every day
+
+permissions:
+  contents: read
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # betterleaks scans the full git history
+          persist-credentials: false
+      - name: Install betterleaks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo betterleaks/betterleaks \
+            --pattern '*_linux_x64.tar.gz' --output - \
+            | sudo tar -xz -C /usr/local/bin betterleaks
+      - uses: ./.github/actions/rust-toolchain
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-deny,cargo-audit
+      - run: ./bin/security-scan

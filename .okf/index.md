@@ -23,5 +23,6 @@ Curated knowledge about the pkcore poker library — start with
 * [Architecture](architecture/) - Ecosystem layering and recorded design decisions.
 * [Data](data/) - The datasets in data/ and generated/: HUP equity databases, bot profiles, hand histories, Pluribus logs.
 * [Pitfalls](pitfalls/) - Distilled defect knowledge: invariants broken before and how not to re-break them.
-* [Processes](processes/) - EPIC workflow, testing conventions, and the release audit playbook.
+* [Processes](processes/) - EPIC workflow, testing conventions, the quality gate, and the release audit playbook.
+* [Decisions](decisions/) - Recorded tooling choices: the Rust pin, lint, supply-chain, and secrets-scan tools.
 * [Ecosystem](ecosystem/) - Downstream repositories that consume pkcore.

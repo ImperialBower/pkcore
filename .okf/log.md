@@ -1,5 +1,9 @@
 # Update Log
 
+## 2026-11-28
+* **Creation**: Added the [toolchain](/decisions/toolchain.md) decision (new [decisions](/decisions/index.md) group) and the [quality gate](/processes/quality-gate.md) process, from a `/dev-playbook update` run.
+* **Update**: Rust pin raised from 1.99.0 to 1.100.1. Added `bin/security-scan`, `bin/secrets-scan` (betterleaks), `make security-scan`, `make betterleaks`, `make open`, `security.yaml`, and a weekly cargo block in Dependabot.
+
 ## 2026-10-25
 * **Update**: Added `Game::dead` to the [analysis](/modules/analysis.md) concept — the street evaluators and `Table::build_game` now share the dead-card rule (DEFECT_043).
 

@@ -1,8 +1,8 @@
 [package]
 name = "pkcore"
 description = "Prototype core poker library."
-version = "0.22.0"
-rust-version = "1.99.0"
+version = "0.23.0"
+rust-version = "1.100.1"
 edition = "2024"
 authors = ["electronicpanopticon <gaoler@electronicpanopticon.com>"]
 license = "MIT OR Apache-2.0"

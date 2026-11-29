@@ -7,3 +7,4 @@ How work is planned, tested, and released in this repository.
 * [Release audit](release-audit.md) - Post-release check of downstream repos against the public contract.
 * [Book annotations](mop-annotations.md) - Page-anchored notes on The Mathematics of Poker, checked by tests/mop.rs.
 * [Supply-chain security](supply-chain-security.md) - OpenSSF Scorecard posture, SHA-pinned actions, least-privilege tokens, CodeQL.
+* [Quality gate](quality-gate.md) - What make lint, ayce, and security-scan run; secrets scan, security.yaml, and Dependabot.
