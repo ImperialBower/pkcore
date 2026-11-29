@@ -7,7 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.23.0] - 2026-11-28
 
+### Security
+
+- **`rusqlite` 0.34 → 0.43 (`libsqlite3-sys` 0.32 → 0.40).** `cargo audit`
+  flags `libsqlite3-sys` 0.32 as RUSTSEC-2026-0459 (CVE-2026-119375 in the
+  bundled C SQLite), patched in 0.39. `cargo deny` did not flag it, so only
+  the new `security.yaml` caught it. The `fallible_uint` feature is on, so
+  `u64` columns read and write as before (an error above `i64::MAX`).
+
 ### Changed
+
+- **Breaking (`store` feature): `rusqlite` types in the public API are now
+  0.43.** `HUPResult::open_connection`, `HUPResult::read_db`,
+  `Connect::in_memory_connection`, and the `Sqlable` methods return
+  `rusqlite` 0.43 types. Callers that name them must move to 0.43 as well.
+- **`HUPResult::create_table` uses `execute_batch`.** Its SQL holds three
+  statements (the table and two indexes), which `rusqlite` 0.35+ rejects in
+  `execute`. It still returns `Ok(0)`.
 
 - **MSRV raised from 1.99.0 to 1.100.1.** `rust-version` in `Cargo.toml` and
   `perf/Cargo.toml`, the `rust-toolchain.toml` pin, and the `make doctor`

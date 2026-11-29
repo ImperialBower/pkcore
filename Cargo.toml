@@ -173,7 +173,7 @@ uuid = { version = "1.22", features = ["serde", "v5"] }
 wincounter = "0.1.5"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-rusqlite = { version = "0.34", optional = true, features = ["bundled"] } # 0.35 breaks HUPResult https://github.com/rusqlite/rusqlite/releases#reactions--reaction_button_component-a0702b
+rusqlite = { version = "0.43", optional = true, features = ["bundled", "fallible_uint"] } # fallible_uint restores the u64 ToSql/FromSql that 0.34 had by default (HUPResult, BinaryCardMap)
 zstd = { version = "0.13", optional = true }
 
 [target.'cfg(unix)'.dependencies]
