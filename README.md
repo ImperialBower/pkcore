@@ -51,6 +51,18 @@ To open the generated docs in your browser:
 ❯ cargo make docs
 ```
 
+### What's in the box
+
+- **Secrets scanning:** betterleaks, run alone by `make betterleaks`, which
+  writes a dated, redacted report to `docs/betterleaks/`. `make ayce` does not
+  run it; `make security-scan` and the daily `security.yaml` workflow do — see
+  [toolchain decisions](.okf/decisions/toolchain.md).
+- **Dependency updates:** Dependabot (`.github/dependabot.yml`) opens weekly
+  cargo PRs and monthly GitHub Actions PRs. `make security-scan` does not read
+  Dependabot alerts.
+
+`make open` opens the repo's GitHub page in your browser.
+
 ### Configuration
 
 The optional SQLite HUP store reads its path from the `HUPS_DB_PATH` environment

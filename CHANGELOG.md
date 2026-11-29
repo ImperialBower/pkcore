@@ -5,6 +5,47 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.23.0] - 2026-11-28
+
+### Security
+
+- **`rusqlite` 0.34 → 0.43 (`libsqlite3-sys` 0.32 → 0.40).** `cargo audit`
+  flags `libsqlite3-sys` 0.32 as RUSTSEC-2026-0459 (CVE-2026-119375 in the
+  bundled C SQLite), patched in 0.39. `cargo deny` did not flag it, so only
+  the new `security.yaml` caught it. The `fallible_uint` feature is on, so
+  `u64` columns read and write as before (an error above `i64::MAX`).
+
+### Changed
+
+- **Breaking (`store` feature): `rusqlite` types in the public API are now
+  0.43.** `HUPResult::open_connection`, `HUPResult::read_db`,
+  `Connect::in_memory_connection`, and the `Sqlable` methods return
+  `rusqlite` 0.43 types. Callers that name them must move to 0.43 as well.
+- **`HUPResult::create_table` uses `execute_batch`.** Its SQL holds three
+  statements (the table and two indexes), which `rusqlite` 0.35+ rejects in
+  `execute`. It still returns `Ok(0)`.
+
+- **MSRV raised from 1.99.0 to 1.100.1.** `rust-version` in `Cargo.toml` and
+  `perf/Cargo.toml`, the `rust-toolchain.toml` pin, and the `make doctor`
+  check move together. Crates on an older compiler must stay on 0.22.x.
+- **GitHub Actions bumped** (still SHA-pinned): `setup-uv` v10.4.0,
+  `scorecard-action` v2.6.0, `install-action` v2.90.11, `codeql-action`
+  v4.39.5.
+
+### Added
+
+- **Secrets scan.** `bin/secrets-scan` runs betterleaks over the git history
+  and writes a dated, redacted report to `docs/betterleaks/`. `make betterleaks`
+  runs it alone.
+- **`make security-scan`** runs `bin/security-scan`: the secrets scan, then
+  `cargo audit` and `cargo deny check advisories`. The new
+  `.github/workflows/security.yaml` runs the same script on push and daily.
+  `make ayce` is unchanged and does not run it.
+- **`make open`** opens the repo's GitHub page in the browser.
+- **Weekly Dependabot cargo PRs**, with minor and patch bumps grouped.
+- `.editorconfig`, and a CLAUDE.md rule that lists the Rust pins that must
+  agree.
+
 ## [0.22.0] - 2026-11-22
 
 ### Security

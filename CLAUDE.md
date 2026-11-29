@@ -79,6 +79,14 @@ Do not skip either step because the change "is small". A pure documentation
 edit that touches no code and no public API is the only exception, and it
 still gets a changelog line if it changes what a user is told.
 
+## Rust version pins — keep them in agreement
+
+`rust-toolchain.toml`'s `channel`, `Cargo.toml`'s `rust-version`,
+`perf/Cargo.toml`'s `rust-version`, and the `make doctor` toolchain check in
+the `Makefile` MUST agree. CI's `pinned` matrix entry reads
+`rust-toolchain.toml` through `.github/actions/rust-toolchain`, so it follows
+on its own. Whenever any one changes, verify all of them.
+
 ## Verifying a change
 
 The norm is `make lint` plus only the tests for the code you touched, for

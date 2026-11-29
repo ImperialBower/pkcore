@@ -47,6 +47,9 @@ help:
 	@echo "  make tree-duplicates - Show duplicate dependencies"
 	@echo "  make deny            - Run full cargo-deny checks"
 	@echo "  make audit           - Run advisory-only security audit"
+	@echo "  make security-scan   - Secrets scan (betterleaks) + cargo audit + cargo deny advisories"
+	@echo "  make betterleaks     - Secrets scan only; dated report under docs/betterleaks/"
+	@echo "  make open            - Open the repo's GitHub page in the browser"
 	@echo "  make validate-okf    - Check .okf/ knowledge bundle conformance (OKF v0.1, strict)"
 	@echo "  make ontology        - Check pkcore.ontology.toml against the code and tests (needs DKSKILLS)"
 	@echo "  make ontology-report - The same check, with unpinned invariants as warnings"
@@ -173,6 +176,12 @@ deny:
 audit:
 	@echo "Running security audit..."
 	cargo deny check advisories
+
+# Secrets scan + dependency vulnerability scan. bin/security-scan is the one
+# definition; security.yaml calls the same script.
+.PHONY: security-scan
+security-scan: ## secrets scan (betterleaks) + dependency vulnerability scan
+	./bin/security-scan
 
 # Validate the .okf/ knowledge bundle against the OKF v0.1 spec (strict: warnings fail too).
 # scripts/okf_validate.py is vendored verbatim from the okf skill
@@ -318,7 +327,7 @@ doctor:
 		fi; \
 	}; \
 	echo "Needed by make ayce:"; \
-	check "rust 1.99.0" "rustup run 1.99.0 rustc --version" "rustup toolchain install 1.99.0" required; \
+	check "rust 1.100.1" "rustup run 1.100.1 rustc --version" "rustup toolchain install 1.100.1" required; \
 	check "rustfmt" "cargo fmt --version" "rustup component add rustfmt" required; \
 	check "clippy" "cargo clippy --version" "rustup component add clippy" required; \
 	check "wasm32-unknown-unknown" "rustup target list --installed | grep -qx wasm32-unknown-unknown" "rustup target add wasm32-unknown-unknown" required; \
@@ -629,3 +638,13 @@ fuzz:
 fuzz-check:
 	cd fuzz && cargo fmt --check
 	cd fuzz && cargo clippy --bins -- -D warnings
+
+.PHONY: betterleaks
+betterleaks: ## secrets scan (betterleaks); dated report under docs/betterleaks/
+	./bin/secrets-scan
+
+.PHONY: open
+open: ## open the repo's website (its origin remote on GitHub) in the default browser
+	@url=$$(git remote get-url origin | sed -E 's#^git@([^:]+):#https://\1/#; s#\.git$$##'); \
+	echo "opening $$url"; \
+	if command -v open >/dev/null 2>&1; then open "$$url"; else xdg-open "$$url"; fi

@@ -63,3 +63,10 @@ graphify-out/
 
 # wasm
 *.wat
+# JetBrains project files.
+.idea/
+
+# The global gitignore ignores every `bin` folder. Re-include the root bin/,
+# which holds bin/security-scan and bin/secrets-scan (the playbook gate scripts).
+!/bin/
+!/bin/*

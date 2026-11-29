@@ -427,7 +427,9 @@ impl TryFrom<&SortedHeadsUp> for HUPResult {
 impl Sqlable<HUPResult, SortedHeadsUp> for HUPResult {
     fn create_table(conn: &Connection) -> rusqlite::Result<usize> {
         log::debug!("HUPResult::create_table({conn:?})");
-        conn.execute(
+        // Three statements, so execute_batch: rusqlite >= 0.35 rejects
+        // multi-statement SQL in execute(). DDL changes no rows, hence Ok(0).
+        conn.execute_batch(
             "create table if not exists nlh_headsup_result
             (
                 id          integer not null
@@ -445,8 +447,8 @@ impl Sqlable<HUPResult, SortedHeadsUp> for HUPResult {
 
             create index if not exists nlh_headsup_result_lower_index
                 on nlh_headsup_result (lower);",
-            [],
-        )
+        )?;
+        Ok(0)
     }
 
     /// This was written to Paul van Dyk's
