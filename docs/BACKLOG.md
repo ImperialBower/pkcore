@@ -1,30 +1,21 @@
 # Backlog
 
-> Refreshed by the `/backlog` skill on **2026-11-27** against `main` @
-> `47d8c0bf`, pkcore **`0.22.0`**. Working tree clean. crates.io is at
+> Refreshed by the `/backlog` skill on **2026-11-29** against `main` @
+> `978fd5a2`, pkcore **`0.23.0`**. Working tree clean. crates.io is still at
 > `0.22.0`. `CHANGELOG.md` has no `[Unreleased]` section (house rule). Items
 > tagged 🤖 are machine-proposed — review before adopting. Tech-debt detail
 > lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 >
-> **What changed since the `f0a7d4ec` pass (2026-11-18, `0.20.11`):**
+> **What changed since the `47d8c0bf` pass (2026-11-27, `0.22.0`):**
 >
-> - **`0.20.12`–`0.20.14`** — `zerocopy` bump, `rand` floor, release
->   workflow split into two jobs, `persist-credentials: false`. Tagged.
-> - **`0.21.0`** — [`DEFECT_051`](defects/DEFECT_051_aikido_pentest_table_guards.md):
->   six Aikido pentest findings fixed. `Table` now refuses out-of-turn,
->   over-stack, gated-raise and non-finite moves. Behaviour change. PR #172.
-> - **`0.22.0`** — `rand` 0.10. **Breaking.** PR #173. On crates.io.
-> - **[`RELEASE_AUDIT_0.22.0`](releases/RELEASE_AUDIT_0.22.0.md)** — the first
->   audit with real `cargo check` runs. Every published consumer fails.
->   Four fail *because of* `0.22.0`: bowery, pktui, pkarena0-web, pkdealer's
->   client example. The rest have older breaks.
-> - **New: [EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Planned.
->   Next free pkcore number: `EPIC-127`.
-> - **[`AIKIDO_TRIAL_EVALUATION`](audits/AIKIDO_TRIAL_EVALUATION.md)** — three
->   open questions (see Do next #2).
-> - `docs/ALGORITHM_STUDY.md` added (study guide, not backlog work).
-> - No new markers (58 in `src/`). `fn test_` names still 329. Issues and
->   PRs unchanged.
+> - **`0.23.0`** (PR #175) — `rusqlite` 0.43 for RUSTSEC-2026-0459.
+>   **Breaking** for `store`-feature callers. MSRV 1.99.0 → 1.100.1 (all four
+>   pins agree). New `make security-scan`, `bin/secrets-scan`,
+>   `security.yaml`, weekly Dependabot. **Not tagged, not on crates.io.**
+> - **Four Dependabot PRs** (#176–#179), all checks green.
+> - First betterleaks reports (`docs/betterleaks/`): 0 findings.
+> - No new markers (58 in `src/`). `fn test_` names still 329. 31
+>   `#[deprecated]`. Issues unchanged. No new EPICs.
 >
 > Older pass notes (2026-11-13 to 2026-11-18) are in git history.
 
@@ -34,47 +25,53 @@
 
 Ranked by risk first, then by how cheap the fix is.
 
-1. **Fix the downstream consumers.** The `0.22.0` audit shows every
+1. **Tag and publish `0.23.0`.** It is merged but has no `v0.23.0` tag and
+   is not on crates.io. Then merge or close Dependabot PRs #176–#179 (all
+   green; `zstd` 0.14 touches the `store` feature, so run
+   `make check-purity` after it).
+2. **Fix the downstream consumers.** The `0.22.0` audit shows every
    published consumer fails `cargo check`. Fix the four new breaks first
    (bowery, pktui, pkarena0-web, pkdealer client: move to `rand` 0.10). The
    older breaks (pkcore.py `Pluribus::read_in_log`, pkwasm and pkarena0-web
    need the `entropy` feature, pkdealer YAML API) come next. All of them
    also silently get the `0.21.0` table guards.
-2. **Close out DEFECT_051 (item 14).** Mark the six Aikido issues resolved.
+3. **Close out DEFECT_051 (item 14).** Mark the six Aikido issues resolved.
    Then answer the trial's open questions: does a rescan close
    `1156678551` and `1156678479`, and does a new pentest raise F1–F6 again?
-3. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
+4. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
    `src/` (25 from `0.16.0`, the rest older). Breaking. `0.22.0` already
    broke every consumer, so the next breaking release is a good time.
-4. **EPIC-124a — TableAction Event Log** (8 rows Planned). It clears the 25
+5. **EPIC-124a — TableAction Event Log** (8 rows Planned). It clears the 25
    HARD ontology findings, which unblocks the EPIC-124 CI gate and
    `docs/PKCORE_LEDGER.md`. EPIC-126 Phase 6 also writes to the ontology.
-5. **Fourth-block EPICs** — all still Planned, asked for by bowery:
+6. **Fourth-block EPICs** — all still Planned, asked for by bowery:
    [EPIC-120](epics/EPIC-120_Suit_Specific_Ranges.md),
    [EPIC-121](epics/EPIC-121_Hand_Categories.md),
    [EPIC-122](epics/EPIC-122_Exact_Equity.md). EPIC-122 Phase 4 is the
    same issue as the 🤖 "sequential seat sampling is not uniform" finding.
-6. **pksolver block start: [EPIC-130 Reference Spot](epics/EPIC-130_Reference_Spot.md)** —
+7. **pksolver block start: [EPIC-130 Reference Spot](epics/EPIC-130_Reference_Spot.md)** —
    needs the `pksolver` repo (Work Item 0a).
    [EPIC-125](epics/EPIC-125_Dioxus_Spike.md) can run beside it.
-7. **[EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Phase 0 is a
+8. **[EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Phase 0 is a
    toolchain spike (no Lean is installed yet). Independent of the rest.
-8. **EPIC-81 — ckc-rs** — 16 rows Planned; blocker row is stale.
-9. **Kernel-purity fixes** #5, #6, #7, #13, and batch #9–#12
+9. **EPIC-81 — ckc-rs** — 16 rows Planned; blocker row is stale.
+10. **Kernel-purity fixes** #5, #6, #7, #13, and batch #9–#12
    ([`audits/KERNEL_PURITY_AUDIT.md`](audits/KERNEL_PURITY_AUDIT.md#ranked-fixes)).
-10. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
+11. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
     Phase 0, EPIC-86.
 
-Done since last pass: ~~release audit with real `cargo check`~~
-(`RELEASE_AUDIT_0.22.0`), ~~DEFECT_051~~ (`0.21.0`), ~~`rand` 0.10~~
-(`0.22.0`), ~~tag `v0.20.11`~~.
+Done since last pass: ~~`rusqlite` 0.43 / RUSTSEC-2026-0459~~ (`0.23.0`),
+~~MSRV 1.100.1 and playbook update~~ (`0.23.0`).
 
 ---
 
 ## Release follow-through
 
-- **The repo and crates.io are both at `0.22.0`.** Tags exist from
-  `v0.20.9` to `v0.22.0`.
+- **The repo is at `0.23.0`; crates.io is at `0.22.0`.** Tags exist from
+  `v0.20.9` to `v0.22.0`. `v0.23.0` is missing.
+- **`0.23.0` breaks `store`-feature callers** (`rusqlite` 0.43 types in
+  `HUPResult`, `Connect`, `Sqlable`) and needs Rust 1.100.1. Consumers
+  that use `store` must move to `rusqlite` 0.43 when they bump.
 - **Missing tags:** `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`.
 - **Consumer pins** (per `RELEASE_AUDIT_0.22.0`): bowery `0.20.0`; bower
   `0.20`; pkarena0-web `0.12.1`; pkdealer, pkwasm, pktui, pkcore.py
@@ -183,7 +180,11 @@ The ones that read as more than cleanup:
   (`enhancement`, 2026-03-11).
 - [#49 — Client Event Shorthand Message](https://github.com/ImperialBower/pkcore/issues/49)
   (2026-02-25).
-- No open PRs.
+- Dependabot PRs, all checks green (2026-11-29):
+  [#176 `zstd` 0.14](https://github.com/ImperialBower/pkcore/pull/176),
+  [#177 `itertools` 0.15](https://github.com/ImperialBower/pkcore/pull/177),
+  [#178 `rstest` 0.29](https://github.com/ImperialBower/pkcore/pull/178),
+  [#179 `criterion` 0.8](https://github.com/ImperialBower/pkcore/pull/179).
 
 Neither issue is referenced by any EPIC. Confirm they are still wanted, or
 close them.
@@ -200,9 +201,12 @@ Not authored by the user. Keep, edit, or delete.
   [`RELEASE_AUDIT_0.22.0`](releases/RELEASE_AUDIT_0.22.0.md).
 - 🤖 **Tag `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`.** (`v0.20.11` is
   tagged now.)
-- 🤖 **Tick DEFECT_051's checkboxes and fix its Status line.** All 14 work
-  items are `- [ ]` though every phase shipped. Line 6 and line 25 say
+- 🤖 **Tick DEFECT_051's checkboxes and fix its Status line.** 17 boxes are
+  still `- [ ]` though every phase shipped. Line 6 and line 25 say
   `0.22.0` is "not yet merged"; it merged in PR #173.
+- 🤖 **Write `RELEASE_AUDIT_0.23.0`** after the tag. Check which consumers
+  enable `store` (they break on `rusqlite` 0.43) and which build below
+  Rust 1.100.1.
 - 🤖 **Add `bower` and `bowery` to the `/audit-release` skill's consumer
   table** (the `0.22.0` audit asks for this).
 - 🤖 **Remove the 5 pre-`0.16.0` deprecations** (`0.0.2`, `0.0.3`, `0.8.0`)

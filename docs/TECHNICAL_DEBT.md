@@ -7,6 +7,13 @@
 > Standards source: `CLAUDE.md` (no `unwrap()`/`expect()`/`panic!()` in library
 > code; every public fn needs a doc test + unit test).
 >
+> **Last refreshed 2026-11-29** against `main` @ `978fd5a2`, pkcore `0.23.0`
+> (working tree clean). `0.23.0` moved `rusqlite` to 0.43 (RUSTSEC-2026-0459)
+> and MSRV to 1.100.1. No new markers (58 in `src/`), `fn test_` count still
+> **329**, 31 `#[deprecated]` attributes. No new tracked items. Review not
+> re-run.
+>
+> Previous header (2026-11-27, `47d8c0bf`, `0.22.0`) kept for history:
 > **Last refreshed 2026-11-27** against `main` @ `47d8c0bf`, pkcore `0.22.0`
 > (working tree clean). Since `f0a7d4ec` (`0.20.11`): `0.20.12`–`0.20.14`
 > were dependency and CI hardening; `0.21.0` fixed the six Aikido pentest
