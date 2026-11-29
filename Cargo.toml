@@ -428,7 +428,7 @@ csv = "1.4"
 # Tests mint throwaway ids with `Uuid::new_v4()`.
 uuid = { version = "1.22", features = ["v4"] }
 
-rstest = "0.26.1"
+rstest = "0.29.0"
 serde_test = "1.0.177"
 testing_logger = "0.1.1"
 #ratatui = { version = "0.30", features = ["all-widgets"] }
