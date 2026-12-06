@@ -1,21 +1,19 @@
 # Backlog
 
-> Refreshed by the `/backlog` skill on **2026-11-29** against `main` @
-> `978fd5a2`, pkcore **`0.23.0`**. Working tree clean. crates.io is still at
-> `0.22.0`. `CHANGELOG.md` has no `[Unreleased]` section (house rule). Items
-> tagged 🤖 are machine-proposed — review before adopting. Tech-debt detail
-> lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
+> Refreshed by the `/backlog` skill on **2026-11-29** (second pass) against
+> `main` @ `dfeeb7c6`, pkcore **`0.23.0`**. Working tree clean. crates.io is
+> at `0.23.0`; `v0.23.0` is tagged. `CHANGELOG.md` has no `[Unreleased]`
+> section (house rule). Items tagged 🤖 are machine-proposed — review before
+> adopting. Tech-debt detail lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 >
-> **What changed since the `47d8c0bf` pass (2026-11-27, `0.22.0`):**
+> **What changed since the `978fd5a2` pass (earlier on 2026-11-29):**
 >
-> - **`0.23.0`** (PR #175) — `rusqlite` 0.43 for RUSTSEC-2026-0459.
->   **Breaking** for `store`-feature callers. MSRV 1.99.0 → 1.100.1 (all four
->   pins agree). New `make security-scan`, `bin/secrets-scan`,
->   `security.yaml`, weekly Dependabot. **Not tagged, not on crates.io.**
-> - **Four Dependabot PRs** (#176–#179), all checks green.
-> - First betterleaks reports (`docs/betterleaks/`): 0 findings.
-> - No new markers (58 in `src/`). `fn test_` names still 329. 31
->   `#[deprecated]`. Issues unchanged. No new EPICs.
+> - **`v0.23.0` tagged and published.**
+> - **Dependabot PRs #176–#179 merged:** `zstd` 0.14, `itertools` 0.15,
+>   `rstest` 0.29, `criterion` 0.8. No version bump and no CHANGELOG line
+>   for them yet (see Do next #1).
+> - No new markers (58 in `src/`). No new EPICs. Issues unchanged. No open
+>   PRs.
 >
 > Older pass notes (2026-11-13 to 2026-11-18) are in git history.
 
@@ -25,10 +23,11 @@
 
 Ranked by risk first, then by how cheap the fix is.
 
-1. **Tag and publish `0.23.0`.** It is merged but has no `v0.23.0` tag and
-   is not on crates.io. Then merge or close Dependabot PRs #176–#179 (all
-   green; `zstd` 0.14 touches the `store` feature, so run
-   `make check-purity` after it).
+1. **Log the four Dependabot bumps.** `zstd` 0.14, `itertools` 0.15,
+   `rstest` 0.29 and `criterion` 0.8 are on `main` with no CHANGELOG line.
+   Add them to the next version section (`0.23.1`, patch: no public API
+   change) with the next code change. Run `make check-purity` once for the
+   `zstd` bump.
 2. **Fix the downstream consumers.** The `0.22.0` audit shows every
    published consumer fails `cargo check`. Fix the four new breaks first
    (bowery, pktui, pkarena0-web, pkdealer client: move to `rand` 0.10). The
@@ -60,15 +59,15 @@ Ranked by risk first, then by how cheap the fix is.
 11. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
     Phase 0, EPIC-86.
 
-Done since last pass: ~~`rusqlite` 0.43 / RUSTSEC-2026-0459~~ (`0.23.0`),
-~~MSRV 1.100.1 and playbook update~~ (`0.23.0`).
+Done since last pass: ~~tag and publish `0.23.0`~~, ~~merge Dependabot
+PRs #176–#179~~.
 
 ---
 
 ## Release follow-through
 
-- **The repo is at `0.23.0`; crates.io is at `0.22.0`.** Tags exist from
-  `v0.20.9` to `v0.22.0`. `v0.23.0` is missing.
+- **The repo and crates.io are both at `0.23.0`.** Tags exist from
+  `v0.20.9` to `v0.23.0`.
 - **`0.23.0` breaks `store`-feature callers** (`rusqlite` 0.43 types in
   `HUPResult`, `Connect`, `Sqlable`) and needs Rust 1.100.1. Consumers
   that use `store` must move to `rusqlite` 0.43 when they bump.
@@ -180,11 +179,7 @@ The ones that read as more than cleanup:
   (`enhancement`, 2026-03-11).
 - [#49 — Client Event Shorthand Message](https://github.com/ImperialBower/pkcore/issues/49)
   (2026-02-25).
-- Dependabot PRs, all checks green (2026-11-29):
-  [#176 `zstd` 0.14](https://github.com/ImperialBower/pkcore/pull/176),
-  [#177 `itertools` 0.15](https://github.com/ImperialBower/pkcore/pull/177),
-  [#178 `rstest` 0.29](https://github.com/ImperialBower/pkcore/pull/178),
-  [#179 `criterion` 0.8](https://github.com/ImperialBower/pkcore/pull/179).
+- No open PRs. Dependabot PRs #176–#179 merged 2026-11-29.
 
 Neither issue is referenced by any EPIC. Confirm they are still wanted, or
 close them.
@@ -204,7 +199,7 @@ Not authored by the user. Keep, edit, or delete.
 - 🤖 **Tick DEFECT_051's checkboxes and fix its Status line.** 17 boxes are
   still `- [ ]` though every phase shipped. Line 6 and line 25 say
   `0.22.0` is "not yet merged"; it merged in PR #173.
-- 🤖 **Write `RELEASE_AUDIT_0.23.0`** after the tag. Check which consumers
+- 🤖 **Write `RELEASE_AUDIT_0.23.0`** (now tagged). Check which consumers
   enable `store` (they break on `rusqlite` 0.43) and which build below
   Rust 1.100.1.
 - 🤖 **Add `bower` and `bowery` to the `/audit-release` skill's consumer
