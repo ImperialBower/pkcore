@@ -7,6 +7,13 @@
 > Standards source: `CLAUDE.md` (no `unwrap()`/`expect()`/`panic!()` in library
 > code; every public fn needs a doc test + unit test).
 >
+> **Last refreshed 2026-12-06** against `main` @ `1945d4e3`, pkcore `0.23.1`
+> (working tree clean; `0.23.1` is not tagged or published). No code changed
+> since `dfeeb7c6`: `0.23.1` only added a CHANGELOG entry for the Dependabot bumps. Markers
+> (58 in `src/`), `fn test_` (329), and `#[deprecated]` (31) are unchanged.
+> No new tracked items. Review not re-run.
+>
+> Previous header (2026-11-29, `dfeeb7c6`, `0.23.0`) kept for history:
 > **Last refreshed 2026-11-29** against `main` @ `dfeeb7c6`, pkcore `0.23.0`
 > (working tree clean, tagged, on crates.io; Dependabot PRs #176–#179 merged). `0.23.0` moved `rusqlite` to 0.43 (RUSTSEC-2026-0459)
 > and MSRV to 1.100.1. No new markers (58 in `src/`), `fn test_` count still

@@ -1,21 +1,21 @@
 # Backlog
 
-> Refreshed by the `/backlog` skill on **2026-11-29** (second pass) against
-> `main` @ `dfeeb7c6`, pkcore **`0.23.0`**. Working tree clean. crates.io is
-> at `0.23.0`; `v0.23.0` is tagged. `CHANGELOG.md` has no `[Unreleased]`
+> Refreshed by the `/backlog` skill on **2026-12-06** against
+> `main` @ `1945d4e3`, pkcore **`0.23.1`**. Working tree clean. crates.io is
+> at `0.23.0`; `v0.23.1` is **not tagged**. `CHANGELOG.md` has no `[Unreleased]`
 > section (house rule). Items tagged 🤖 are machine-proposed — review before
 > adopting. Tech-debt detail lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 >
-> **What changed since the `978fd5a2` pass (earlier on 2026-11-29):**
+> **What changed since the `dfeeb7c6` pass (2026-11-29):**
 >
-> - **`v0.23.0` tagged and published.**
-> - **Dependabot PRs #176–#179 merged:** `zstd` 0.14, `itertools` 0.15,
->   `rstest` 0.29, `criterion` 0.8. No version bump and no CHANGELOG line
->   for them yet (see Do next #1).
+> - **`0.23.1` merged (PR #180):** CHANGELOG line for Dependabot PRs
+>   #176–#179; DEFECT_051's doc closed out. No source changes.
+> - `perf/Cargo.lock` still pins pkcore `0.23.0` and `pin-project-lite`
+>   0.2.18 (see Do next #1–#2).
 > - No new markers (58 in `src/`). No new EPICs. Issues unchanged. No open
 >   PRs.
 >
-> Older pass notes (2026-11-13 to 2026-11-18) are in git history.
+> Older pass notes (2026-11-13 to 2026-11-29) are in git history.
 
 ---
 
@@ -23,51 +23,54 @@
 
 Ranked by risk first, then by how cheap the fix is.
 
-1. **Close the two stale Aikido issues by hand** — `1156678551` (F6) and
+1. **Tag `v0.23.1`, or decide not to publish it.** It changes no code, only
+   the CHANGELOG, so the only reason to publish is to keep crates.io and the
+   tag list matching `Cargo.toml`. If you tag it, refresh `perf/Cargo.lock`
+   in the same change (it still says `0.23.0`).
+2. **Close the two stale Aikido issues by hand** — `1156678551` (F6) and
    `1156678479` (password). Both are fixed on `main`; a rescan did not close
    them. Then fix the new one: `pin-project-lite` 0.2.18 → 0.2.19 in
-   `perf/Cargo.lock` (Aikido `1329285080`, low).
-2. **Fix the downstream consumers.** The `0.22.0` audit shows every
+   `perf/Cargo.lock` (Aikido `1329285080`, low; still 0.2.18 at `1945d4e3`).
+   One `cargo update` inside `perf/` handles this and #1's lock refresh.
+3. **Fix the downstream consumers.** The `0.22.0` audit shows every
    published consumer fails `cargo check`. Fix the four new breaks first
    (bowery, pktui, pkarena0-web, pkdealer client: move to `rand` 0.10). The
    older breaks (pkcore.py `Pluribus::read_in_log`, pkwasm and pkarena0-web
    need the `entropy` feature, pkdealer YAML API) come next. All of them
    also silently get the `0.21.0` table guards.
-3. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
+4. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
    criterion 3 (F1–F6 are not raised again).
-4. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
+5. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
    `src/` (25 from `0.16.0`, the rest older). Breaking. `0.22.0` already
    broke every consumer, so the next breaking release is a good time.
-5. **EPIC-124a — TableAction Event Log** (8 rows Planned). It clears the 25
+6. **EPIC-124a — TableAction Event Log** (8 rows Planned). It clears the 25
    HARD ontology findings, which unblocks the EPIC-124 CI gate and
    `docs/PKCORE_LEDGER.md`. EPIC-126 Phase 6 also writes to the ontology.
-6. **Fourth-block EPICs** — all still Planned, asked for by bowery:
+7. **Fourth-block EPICs** — all still Planned, asked for by bowery:
    [EPIC-120](epics/EPIC-120_Suit_Specific_Ranges.md),
    [EPIC-121](epics/EPIC-121_Hand_Categories.md),
    [EPIC-122](epics/EPIC-122_Exact_Equity.md). EPIC-122 Phase 4 is the
    same issue as the 🤖 "sequential seat sampling is not uniform" finding.
-7. **pksolver block start: [EPIC-130 Reference Spot](epics/EPIC-130_Reference_Spot.md)** —
+8. **pksolver block start: [EPIC-130 Reference Spot](epics/EPIC-130_Reference_Spot.md)** —
    needs the `pksolver` repo (Work Item 0a).
    [EPIC-125](epics/EPIC-125_Dioxus_Spike.md) can run beside it.
-8. **[EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Phase 0 is a
+9. **[EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Phase 0 is a
    toolchain spike (no Lean is installed yet). Independent of the rest.
-9. **EPIC-81 — ckc-rs** — 16 rows Planned; blocker row is stale.
-10. **Kernel-purity fixes** #5, #6, #7, #13, and batch #9–#12
+10. **EPIC-81 — ckc-rs** — 16 rows Planned; blocker row is stale.
+11. **Kernel-purity fixes** #5, #6, #7, #13, and batch #9–#12
    ([`audits/KERNEL_PURITY_AUDIT.md`](audits/KERNEL_PURITY_AUDIT.md#ranked-fixes)).
-11. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
+12. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
     Phase 0, EPIC-86.
 
-Done since last pass: ~~tag and publish `0.23.0`~~, ~~merge Dependabot
-PRs #176–#179~~, ~~log the Dependabot bumps~~ (`0.23.1`, not yet
-committed), ~~close out DEFECT_051's doc~~ (all 17 boxes ticked; rescan
-question answered: no).
+Done since last pass: ~~log the Dependabot bumps~~ and ~~close out
+DEFECT_051's doc~~ (both in `0.23.1`, merged as PR #180).
 
 ---
 
 ## Release follow-through
 
-- **The repo and crates.io are both at `0.23.0`.** Tags exist from
-  `v0.20.9` to `v0.23.0`.
+- **The repo is at `0.23.1`; crates.io is at `0.23.0`.** Tags exist from
+  `v0.20.9` to `v0.23.0`. `0.23.1` is a CHANGELOG-only patch.
 - **`0.23.0` breaks `store`-feature callers** (`rusqlite` 0.43 types in
   `HUPResult`, `Connect`, `Sqlable`) and needs Rust 1.100.1. Consumers
   that use `store` must move to `rusqlite` 0.43 when they bump.
@@ -93,8 +96,8 @@ question answered: no).
 
 Read each EPIC before trusting it as a plan.
 
-- **EPIC-120 / 121 / 122** — fourth block, see **Do next** #5.
-- **EPIC-124a — TableAction Event Log** — 8 rows Planned; see **Do next** #4.
+- **EPIC-120 / 121 / 122** — fourth block, see **Do next** #7.
+- **EPIC-124a — TableAction Event Log** — 8 rows Planned; see **Do next** #6.
 - **EPIC-126 — Lean Proofs** — **new**, Planned, nothing built. A Lean 4
   model of one hand's betting in `proofs/lean/`, outside the cargo build.
   Proves INV-1–4 and INV-50–52. Phase 7 (Aeneas) is gated on Phase 6. Next
