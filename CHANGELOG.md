@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.23.1] - 2026-12-06
+
+### Changed
+
+- **Dependency bumps from Dependabot (PRs #176–#179).** `zstd` 0.13 → 0.14
+  (optional, `store` feature), `itertools` 0.14 → 0.15, and the
+  dev-dependencies `rstest` 0.26 → 0.29 and `criterion` 0.5 → 0.8. No public
+  API names these crates' types, so callers see no change. The PRs merged
+  without a CHANGELOG line; this entry logs them.
+
 ## [0.23.0] - 2026-11-28
 
 ### Security

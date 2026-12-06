@@ -23,20 +23,18 @@
 
 Ranked by risk first, then by how cheap the fix is.
 
-1. **Log the four Dependabot bumps.** `zstd` 0.14, `itertools` 0.15,
-   `rstest` 0.29 and `criterion` 0.8 are on `main` with no CHANGELOG line.
-   Add them to the next version section (`0.23.1`, patch: no public API
-   change) with the next code change. Run `make check-purity` once for the
-   `zstd` bump.
+1. **Close the two stale Aikido issues by hand** — `1156678551` (F6) and
+   `1156678479` (password). Both are fixed on `main`; a rescan did not close
+   them. Then fix the new one: `pin-project-lite` 0.2.18 → 0.2.19 in
+   `perf/Cargo.lock` (Aikido `1329285080`, low).
 2. **Fix the downstream consumers.** The `0.22.0` audit shows every
    published consumer fails `cargo check`. Fix the four new breaks first
    (bowery, pktui, pkarena0-web, pkdealer client: move to `rand` 0.10). The
    older breaks (pkcore.py `Pluribus::read_in_log`, pkwasm and pkarena0-web
    need the `entropy` feature, pkdealer YAML API) come next. All of them
    also silently get the `0.21.0` table guards.
-3. **Close out DEFECT_051 (item 14).** Mark the six Aikido issues resolved.
-   Then answer the trial's open questions: does a rescan close
-   `1156678551` and `1156678479`, and does a new pentest raise F1–F6 again?
+3. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
+   criterion 3 (F1–F6 are not raised again).
 4. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
    `src/` (25 from `0.16.0`, the rest older). Breaking. `0.22.0` already
    broke every consumer, so the next breaking release is a good time.
@@ -60,7 +58,9 @@ Ranked by risk first, then by how cheap the fix is.
     Phase 0, EPIC-86.
 
 Done since last pass: ~~tag and publish `0.23.0`~~, ~~merge Dependabot
-PRs #176–#179~~.
+PRs #176–#179~~, ~~log the Dependabot bumps~~ (`0.23.1`, not yet
+committed), ~~close out DEFECT_051's doc~~ (all 17 boxes ticked; rescan
+question answered: no).
 
 ---
 
@@ -196,9 +196,6 @@ Not authored by the user. Keep, edit, or delete.
   [`RELEASE_AUDIT_0.22.0`](releases/RELEASE_AUDIT_0.22.0.md).
 - 🤖 **Tag `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`.** (`v0.20.11` is
   tagged now.)
-- 🤖 **Tick DEFECT_051's checkboxes and fix its Status line.** 17 boxes are
-  still `- [ ]` though every phase shipped. Line 6 and line 25 say
-  `0.22.0` is "not yet merged"; it merged in PR #173.
 - 🤖 **Write `RELEASE_AUDIT_0.23.0`** (now tagged). Check which consumers
   enable `store` (they break on `rusqlite` 0.43) and which build below
   Rust 1.100.1.

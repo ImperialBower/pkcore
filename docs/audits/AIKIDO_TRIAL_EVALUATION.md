@@ -169,5 +169,8 @@ overlaps with CodeQL and `cargo-deny`, which we already run for free.
 - What does `AIKIDO-2026-875754` describe, and does it touch code pkcore
   calls? Ask Aikido support, or read it in the web app.
 - Does a rescan of `main` close `1156678551` and `1156678479` by itself?
+  **Answered 2026-12-06: no.** A scan after 2026-11-28 found a new
+  `perf/Cargo.lock` issue, and both stayed open. Close them by hand. See
+  [`DEFECT_051` close-out](../defects/DEFECT_051_aikido_pentest_table_guards.md#close-out-2026-12-06).
 - Does the next pentest of `main` raise F1–F6 again? `DEFECT_051` exit
   criterion 3 says it must not.
