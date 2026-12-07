@@ -7,6 +7,10 @@
 > Standards source: `CLAUDE.md` (no `unwrap()`/`expect()`/`panic!()` in library
 > code; every public fn needs a doc test + unit test).
 >
+> **Last refreshed 2026-12-06** (second pass) against `main` @ `2b95a2b2`,
+> pkcore `0.23.1` (tagged, on crates.io). No new markers (58), `fn test_`
+> **329**, 31 `#[deprecated]`. No new tracked items. Review not re-run.
+>
 > **Last refreshed 2026-12-06** against `main` @ `1945d4e3`, pkcore `0.23.1`
 > (working tree clean; `0.23.1` is not tagged or published). No code changed
 > since `dfeeb7c6`: `0.23.1` only added a CHANGELOG entry for the Dependabot bumps. Markers
