@@ -62,9 +62,11 @@ The crate landscape moves; my last full picture needs re-verification.
 > **Re-run this survey before pinning anything (noted 2026-12-12).** The
 > pins below predate a round of major releases: Debian packages
 > `curve25519-dalek` 5.0 and `ed25519-dalek` 3.0 (crates.io status of 3.0
-> unconfirmed), while arkworks 0.5 (`ark-std`) still depends on `rand` 0.8.
-> A dalek + arkworks split now also means two incompatible RNG trait
-> versions — more weight toward choosing one stack in the ADR.
+> unconfirmed). arkworks is at 0.6 (pkmental and `pkkuhn-mental` both pin
+> it), and `ark-std` 0.6 still uses `rand` 0.8 / `rand_core` 0.6, while the
+> dalek and RustCrypto crates have moved to newer `rand_core`. A dalek +
+> arkworks split now also means two incompatible RNG trait versions — more
+> weight toward choosing one stack in the ADR.
 
 - [ ] Assess `geometryxyz/mental-poker` (and forks): maintenance status,
       arkworks version pins, curve, license, test coverage. Identify the most

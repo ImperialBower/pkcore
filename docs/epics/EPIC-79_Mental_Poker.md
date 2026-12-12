@@ -663,6 +663,8 @@ not modified by this spike.
 | `ROADMAP.md` | the pkcore → pkdealer sibling-repo pattern `pkmental` mirrors |
 | `../analysis/ANALYSIS_Mental_Poker.md` | source analysis this EPIC distills |
 | `docs/files/mentalpoker/` | the archived exploration workspace: `pkcore-mp/` (the reference-harness spike `pkmental` Phase 1 productionizes), `tricktaking/`, `mp-toy/`, and `pktable/` — see its `README.md` |
+| `../pkkuhn-mental` (sibling repo) | study companion: the whole protocol as fill-in exercises over Kuhn poker (`src/games/kuhn.rs`), toy group first, then Pallas behind a `KuhnCrypto` seam. Supersedes `mp-toy` for self-study |
+| `src/games/kuhn.rs` | `KuhnState::new` takes both cards up front, which no seat has before showdown; `pkkuhn-mental` works around it with a card-free betting tracker — a small instance of the engine-boundary change above |
 
 ---
 
