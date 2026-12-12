@@ -482,6 +482,28 @@ analysis's honest caveats):
    latency. Out of scope for v1 (see Non-Goals).
 3. **Collusion is unsolvable by crypto.** Side-channel hand-sharing is
    undetectable and unpreventable. Stated, not solved.
+4. **Quantum computers break the whole stack (watch, don't pivot).**
+   ElGamal masking, Schnorr / Chaum–Pedersen proofs, and the Ed25519
+   envelope all rest on elliptic-curve discrete log, which Shor's
+   algorithm breaks. *(Checked 2026-12-12.)* Recent estimates keep falling:
+   about 1,100 logical qubits for a 256-bit curve (EUROCRYPT 2026), and an
+   IonQ estimate of about 26 days per secp256k1 key on a 20,000-qubit
+   machine. These are estimates, not demonstrations. NIST IR 8547 (final,
+   2026-10-27) deprecates quantum-vulnerable public-key crypto after 2030
+   and disallows it after 2035.
+   - *Live cheating is not the threat.* Card secrecy only has to last one
+     hand (minutes); a days-long attack cannot cheat a live game.
+   - *Archived logs are the residual risk.* Mucked cards stay masked in a
+     stored log; a future attacker could unmask them and learn a player's
+     folding strategy. Low stakes, but say it in the threat model.
+   - *Do not switch to lattice crypto yet.* No mature lattice-based
+     verifiable shuffle exists in Rust (the literature is 2019–2021
+     e-voting work plus student prototypes), and lattice proofs and
+     post-quantum signatures (ML-DSA ≈ 2.4 KB) break the QR transport's
+     ~150–200 B per-reveal budget.
+   - *Mitigation is crypto agility:* keep every primitive behind
+     `CardCrypto`, keep the envelope version byte (EPIC-79a Phase 2), and
+     revisit when a post-quantum shuffle argument matures.
 
 ### Candidate crypto stack
 
@@ -737,6 +759,19 @@ stable sources (author PDFs, IACR ePrint, publisher DOIs).
 - Nicolas Mohnblatt (Geometry), *"Mental Poker in the Age of SNARKs,"* Parts 1 &
   2. <https://nmohnblatt.me/mental-poker-1/>
 - Wikipedia, *"Mental poker"* — orientation + further-reading trail.
+
+**Landscape check, 2026-12-12 (risk 4 and EPIC-79a)**
+
+- NIST IR 8547, *Transition to Post-Quantum Cryptography Standards* (final,
+  2026). <https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf>
+- ECDLP resource estimates: ePrint 2026/1244
+  <https://eprint.iacr.org/2026/1244>; arXiv 2603.28846; IonQ secp256k1
+  estimate (2026-09).
+- Lattice proof of shuffle (e-voting): ePrint 2021/338
+  <https://eprint.iacr.org/2021/338.pdf>.
+- Fiat–Shamir: ePrint 2025/118 (GKR attack) <https://eprint.iacr.org/2025/118>;
+  ePrint 2026/1036 (resettable-randomness witness recovery)
+  <https://eprint.iacr.org/2026/1036>.
 
 ---
 

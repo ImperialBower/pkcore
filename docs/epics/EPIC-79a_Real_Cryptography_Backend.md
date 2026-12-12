@@ -59,6 +59,13 @@ so everything except the shuffle proof becomes real first.
 
 The crate landscape moves; my last full picture needs re-verification.
 
+> **Re-run this survey before pinning anything (noted 2026-12-12).** The
+> pins below predate a round of major releases: Debian packages
+> `curve25519-dalek` 5.0 and `ed25519-dalek` 3.0 (crates.io status of 3.0
+> unconfirmed), while arkworks 0.5 (`ark-std`) still depends on `rand` 0.8.
+> A dalek + arkworks split now also means two incompatible RNG trait
+> versions — more weight toward choosing one stack in the ADR.
+
 - [ ] Assess `geometryxyz/mental-poker` (and forks): maintenance status,
       arkworks version pins, curve, license, test coverage. Identify the most
       modernized fork if any.
@@ -165,6 +172,13 @@ end-to-end demos run with proofs on; benchmark doc committed.
       is possible.
 - [ ] Cross-context replay tests: proofs from hand A rejected in hand B;
       reveal token for slot i rejected for slot j.
+- [ ] Hedged nonces: derive every Schnorr / Chaum–Pedersen nonce from fresh
+      `OsRng` output **and** the secret key **and** the transcript, so a
+      replayed RNG state (VM or wasm snapshot restore) cannot repeat a
+      nonce. Resettable-randomness attacks recover Fiat–Shamir Σ-protocol
+      witnesses when a nonce repeats (ePrint 2026/1036). Add a test that
+      two proofs over a forced-identical RNG state still use different
+      nonces.
 - [ ] `cargo-deny` + `clippy` gates in CI; `zeroize` coverage check.
 - [ ] Scope + commission external review **before any real-stakes use**.
 
@@ -196,6 +210,13 @@ Concrete wire sizes to design against: masked card 64 B; reveal token 32 B +
   but do not eliminate this — hence the external-review gate.
 - **wasm randomness/size**: `getrandom` needs the right feature for wasm;
   proof code may bloat the bundle. Mitigation: wasm build in CI from Phase 1.
+- **Fiat–Shamir weaknesses**: the practical class is "Frozen Heart" (public
+  statement left out of the challenge hash); 2025's GKR attack (ePrint
+  2025/118) does not apply to Σ-protocols. Mitigation: Phase 1's full-statement
+  `merlin` transcripts, Phase 4's transcript audit and hedged nonces.
+- **Quantum**: every primitive here is elliptic-curve and falls to Shor.
+  Accepted for now; see EPIC-79 risk 4 for why this is a watch item, not a
+  redesign.
 - **Toolchain**: current dalek/arkworks require a recent rustc; all pins in
   this EPIC assume the workspace toolchain (≥1.94), not the sandbox pins used
   in the demos.
