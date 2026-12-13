@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-13
+* **Update**: Added `pkkuhn-mental` and the planned `pkkuhn` crate to [downstream repos](/ecosystem/downstream-repos.md), for EPIC-79d (adversarial play-money Kuhn) and its parked real-money child EPIC-79d-A.
+
 ## 2026-11-28
 * **Creation**: Added the [toolchain](/decisions/toolchain.md) decision (new [decisions](/decisions/index.md) group) and the [quality gate](/processes/quality-gate.md) process, from a `/dev-playbook update` run.
 * **Update**: Rust pin raised from 1.99.0 to 1.100.1. Added `bin/security-scan`, `bin/secrets-scan` (betterleaks), `make security-scan`, `make betterleaks`, `make open`, `security.yaml`, and a weekly cargo block in Dependabot.

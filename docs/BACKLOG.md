@@ -124,6 +124,10 @@ Read each EPIC before trusting it as a plan.
 ## In progress / spikes, nothing shipped
 
 - **EPIC-79 — Mental Poker** — spike; work lands in `pkmental`.
+- **EPIC-79d — Adversarial Play-Money Kuhn** — design only (2026-12-13);
+  Decisions 2 and 9 made, 5 and 10 pending. Work lands in `pkkuhn-mental`
+  (Phase 1), `pkmental` (Phase 2) and a new `pkkuhn` crate. **EPIC-79d-A**
+  (real money) is parked, reference only.
 - **EPIC-124 — Kernel Ontology** — Phases 0–7 shipped in `0.20.4`; Phase 8
   (CI gate, ledger) waits on EPIC-124a.
 - **EPIC-82 — The Betting Kernel** — drafted on `origin/EPIC-79b`, never

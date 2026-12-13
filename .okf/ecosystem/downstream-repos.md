@@ -28,6 +28,12 @@ the audit targets of the [release audit](/processes/release-audit.md):
   concerns beyond poker. Repo not yet created; the spike workspace
   (`pkcore-mp`, `tricktaking`, `mp-toy`, `pktable`) is archived at
   `docs/files/mentalpoker/` in pkcore.
+* `pkkuhn-mental` — study crate: the mental-poker protocol as fill-in
+  exercises over Kuhn poker. Deliberately insecure. Under EPIC-79d it is
+  the test oracle for `pkkuhn`.
+* `pkkuhn` — planned (EPIC-79d), not created. Adversarial play-money Kuhn:
+  two-machine protocol, abort rules, scorekeeper. Play money only,
+  permanently.
 
 # Caveat
 

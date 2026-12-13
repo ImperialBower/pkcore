@@ -664,6 +664,7 @@ not modified by this spike.
 | `../analysis/ANALYSIS_Mental_Poker.md` | source analysis this EPIC distills |
 | `docs/files/mentalpoker/` | the archived exploration workspace: `pkcore-mp/` (the reference-harness spike `pkmental` Phase 1 productionizes), `tricktaking/`, `mp-toy/`, and `pktable/` — see its `README.md` |
 | `../pkkuhn-mental` (sibling repo) | study companion: the whole protocol as fill-in exercises over Kuhn poker (`src/games/kuhn.rs`), toy group first, then Pallas behind a `KuhnCrypto` seam. Supersedes `mp-toy` for self-study |
+| [`EPIC-79d_Adversarial_Kuhn.md`](EPIC-79d_Adversarial_Kuhn.md) | Kuhn poker as the adversarial pilot for this spine: two machines, abort matrix, play-money scorekeeper, new `pkkuhn` crate. Real money parked in [EPIC-79d-A](EPIC-79d-A_Real_Money_Considerations.md) |
 | `src/games/kuhn.rs` | `KuhnState::new` takes both cards up front, which no seat has before showdown; `pkkuhn-mental` works around it with a card-free betting tracker — a small instance of the engine-boundary change above |
 
 ---
@@ -684,6 +685,13 @@ not modified by this spike.
   shared card-game engine (`GameRules` + family mid-layers) is the natural
   home for the `cardgame-mp` generalization of `pkmental`. Aligning the two
   `cardpack` versions (gfcore 0.7.0, pkcore 0.6.9) is a prerequisite.
+- **Child EPICs:** [EPIC-79a](EPIC-79a_Real_Cryptography_Backend.md) (real
+  crypto backend), [EPIC-79b](EPIC-79b_Sealed_Deck.md) (sealed deck,
+  superseded by EPIC-84), and [EPIC-79d](EPIC-79d_Adversarial_Kuhn.md)
+  (adversarial play-money Kuhn pilot; pulls Phase 6 dropout work forward for
+  the smallest game). EPIC-79d decides this family is play money only,
+  permanently; real-money material is parked in
+  [EPIC-79d-A](EPIC-79d-A_Real_Money_Considerations.md).
 - **Not a blocker for, nor blocked by,** the variant epics (EPIC-29
   through EPIC-34) or the equity work (EPIC-41). It is an independent
   distributed-systems track.
