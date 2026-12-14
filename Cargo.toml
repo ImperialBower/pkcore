@@ -173,7 +173,7 @@ uuid = { version = "1.22", features = ["serde", "v5"] }
 wincounter = "0.1.5"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-rusqlite = { version = "0.43", optional = true, features = ["bundled", "fallible_uint"] } # fallible_uint restores the u64 ToSql/FromSql that 0.34 had by default (HUPResult, BinaryCardMap)
+rusqlite = { version = "0.44", optional = true, features = ["bundled", "fallible_uint"] } # fallible_uint restores the u64 ToSql/FromSql that 0.34 had by default (HUPResult, BinaryCardMap)
 zstd = { version = "0.14", optional = true }
 
 [target.'cfg(unix)'.dependencies]
