@@ -2786,6 +2786,8 @@ impl Table {
         } else {
             return Err(PKError::InvalidSeatNumber);
         }
+        // EPIC-124a 1d: the fold-win is in the log, beside the other results.
+        self.log(TableAction::AllFoldedTo(seat_num));
 
         Ok(Winnings::from(PotWin {
             equity,

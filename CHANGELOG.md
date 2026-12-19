@@ -78,6 +78,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `NewHand` only. The shuffle is unchanged, so a seed still deals the same
   cards. A consumer that counts or prints a session's log sees the new
   entries; `pkdealer`'s `GetEventLog` text gains two lines per hand.
+- **A fold-win is now in the event log** (EPIC-124a, 1d). When everyone
+  folds to one player, `end_hand` pays that player and logs
+  `AllFoldedTo(seat)`. Before, a showdown logged its winners but a fold-win
+  logged no result at all. The entry carries the seat, not the chips; the
+  chips are in the `Winnings` that `end_hand` returns.
 - The test setup helpers in `casino::session`, `casino::table::transition`
   and `bot::sim` are now associated functions of a `Fixture` unit struct,
   not free functions, to match the house rule. Tests only; no behaviour

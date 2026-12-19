@@ -17,11 +17,12 @@ fix.
   breaking release last.
 - **Proves it:** `make ontology` exits 0 with no `--report`, then
   `make ontology-ledger` writes `docs/PKCORE_LEDGER.md`.
-- **Status:** Phase 0 done; Phase 1 has 1a, 1b and 1c done. Every fate
-  decided (19 December 2026: the proposals below, as written).
-  `NotEnoughCards` and `TooManyCards` declared (0c); `PokerSession` logs
-  `ShuffleDeck` and `NewHand` (1b); `PokerSession::advance_button` logs
-  `MoveButton` (1c). 19 HARD left. Grounded at `90e81567`, 27 October 2026; re-checked
+- **Status:** Phases 0 and 1 done (`0.25.0`). Every fate decided
+  (19 December 2026: the proposals below, as written). `NotEnoughCards` and
+  `TooManyCards` declared (0c); `PokerSession` logs `ShuffleDeck` and
+  `NewHand` (1b); `PokerSession::advance_button` logs `MoveButton` (1c); a
+  fold-win logs `AllFoldedTo` (1d). 18 HARD left: exactly the 18 cases
+  Design 5 removes. Next: Phase 2 (deprecate). Grounded at `90e81567`, 27 October 2026; re-checked
   against `3c4e44cd` (`0.25.0`), 19 December 2026.
 
 ---
@@ -94,7 +95,7 @@ emits it too: `SimTable::run_hand` calls `self.table.button_up()`
 | Out-of-turn rejection stops writing the log (Finding 1) | **Complete** (`0.25.0`, [DEFECT_053](../defects/DEFECT_053_refused_action_writes_the_log.md)) |
 | `PokerSession` emits `NewHand` and `ShuffleDeck` | **Complete** (`0.25.0`; 22 → 20 HARD) |
 | `PokerSession::advance_button` emits `MoveButton` | **Complete** (`0.25.0`; 20 → 19 HARD; OB-6 retired) |
-| Fold-win emits `AllFoldedTo` | Planned |
+| Fold-win emits `AllFoldedTo` | **Complete** (`0.25.0`; 19 → 18 HARD) |
 | Dead cases deprecated | Planned |
 | Breaking release: cases removed, `SNAPSHOT_VERSION` 2 | Planned |
 | Downstream migrated (`pkcore.py`, button callers) | Planned |
@@ -441,8 +442,16 @@ ledger would promise events nobody emits.
   id is not reused. Three tests and a doc example in
   `src/casino/session.rs`; the marathon (200 hands) and the five replay
   round trips pass. `make ontology-report`: 20 → 19 HARD.
-- [ ] **1d.** `showdown_single_seat` logs `AllFoldedTo` (Design 4); add it to
+- [x] **1d.** `showdown_single_seat` logs `AllFoldedTo` (Design 4); add it to
   `TR-end_hand`. Check what `replay.rs:899`'s workaround still needs.
+  *Done 19 December 2026.* `showdown_single_seat` logs `AllFoldedTo(seat)`
+  after it pays the pot; `TR-end_hand` emits it. The `replay.rs` workaround
+  stays: `AllFoldedTo` carries the seat but not the chips, so
+  `Replay::awards` still takes a fold-win's share from the chips the seat
+  gained. Two tests in `src/casino/session.rs`: a fold-win logs exactly one
+  `AllFoldedTo` for the winner; a showdown logs none.
+  `make ontology-report`: 19 → 18 HARD, and the 18 left are exactly the
+  Design 5 removals.
 - [x] **1e.** B1: `emits-on-error` added to the dkskills checker (O1, O2,
   ledger, `format.md`, `checks.md`, three tests) and used on `TR-end_hand`
   and `TR-abort_hand`. `make ontology-report`: 25 → 24 HARD.

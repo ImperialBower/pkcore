@@ -1148,7 +1148,7 @@ class = "judgment"
 id = "TR-end_hand"
 ref = "casino::session::PokerSession::end_hand"
 doc = "Show down, pay the pots, audit the chips and reset the table for the next hand."
-emits = ["PlayerWins", "PlayerLoses", "PlayerWinsMainPot", "PlayerWinsSidePot", "CloseItOut", "BringItIn", "PotSize", "EndHand", "ResetTable", "DeckPassesAudit", "NotEnoughCards", "TooManyCards", "MuckCards", "MuckPlayerCards", "TakePlayerCards"]
+emits = ["PlayerWins", "PlayerLoses", "PlayerWinsMainPot", "PlayerWinsSidePot", "AllFoldedTo", "CloseItOut", "BringItIn", "PotSize", "EndHand", "ResetTable", "DeckPassesAudit", "NotEnoughCards", "TooManyCards", "MuckCards", "MuckPlayerCards", "TakePlayerCards"]
 # The failed audit stays in the log beside the hand it broke (EPIC-124a, B1).
 emits-on-error = ["ChipAuditFailed"]
 # [[transitions.preconditions]]

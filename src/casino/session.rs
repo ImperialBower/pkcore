@@ -1578,6 +1578,50 @@ mod tests {
         assert_eq!(2, new_hands);
     }
 
+    // EPIC-124a 1d: a fold-win says so in the log.
+    #[test]
+    fn end_hand__a_fold_win_logs_all_folded_to_the_winner() {
+        use crate::casino::action::TableAction;
+        let mut session = Fixture::three_player_session();
+        let logged_from = session.table.event_log.len();
+
+        session.run_hand(|_, _| PlayerAction::Fold).unwrap();
+
+        let winner = (0..3u8)
+            .find(|&seat| session.table.seats.get_seat(seat).unwrap().player.chips > 10_000)
+            .unwrap();
+        let folded_to: Vec<_> = session.table.event_log[logged_from..]
+            .iter()
+            .filter(|entry| matches!(entry, TableAction::AllFoldedTo(_)))
+            .collect();
+        assert_eq!(vec![&TableAction::AllFoldedTo(winner)], folded_to);
+    }
+
+    #[test]
+    fn end_hand__a_showdown_logs_no_all_folded_to() {
+        use crate::casino::action::TableAction;
+        let mut session = Fixture::three_player_session();
+
+        session
+            .run_hand(|table, seat| {
+                if table.legal_actions(seat).contains(&PlayerAction::Check) {
+                    PlayerAction::Check
+                } else {
+                    PlayerAction::Call
+                }
+            })
+            .unwrap();
+
+        assert!(session.table.event_log.iter().any(TableAction::is_result));
+        assert!(
+            !session
+                .table
+                .event_log
+                .iter()
+                .any(|entry| matches!(entry, TableAction::AllFoldedTo(_)))
+        );
+    }
+
     // EPIC-124a 1c: the button is a session step.
     #[test]
     fn advance_button__between_hands_moves_the_button_and_logs_move_button() {
