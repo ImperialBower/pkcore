@@ -7,7 +7,12 @@
 > Standards source: `CLAUDE.md` (no `unwrap()`/`expect()`/`panic!()` in library
 > code; every public fn needs a doc test + unit test).
 >
-> **Last refreshed 2026-12-06** (second pass) against `main` @ `2b95a2b2`,
+> **Last refreshed 2026-12-18** against `main` @ `11948b5b`, pkcore `0.23.1`.
+> Docs-only since `2b95a2b2` (EPIC-79d, 79d-A, crypto landscape notes). No
+> code in `src/` changed. Markers 58, `fn test_` 329, 31 `#[deprecated]`. No
+> new tracked items. Review not re-run (last: 2026-11-15).
+>
+> **Refreshed 2026-12-06** (second pass) against `main` @ `2b95a2b2`,
 > pkcore `0.23.1` (tagged, on crates.io). No new markers (58), `fn test_`
 > **329**, 31 `#[deprecated]`. No new tracked items. Review not re-run.
 >

@@ -1,23 +1,25 @@
 # Backlog
 
-> Refreshed by the `/backlog` skill on **2026-12-06** (second pass) against
-> `main` @ `2b95a2b2`, pkcore **`0.23.1`**. Working tree clean. crates.io is
-> at `0.23.1`; `v0.23.1` is tagged. `CHANGELOG.md` has no `[Unreleased]`
+> Refreshed by the `/backlog` skill on **2026-12-18** against `main` @
+> `11948b5b`, pkcore **`0.23.1`**. Working tree clean. crates.io is at
+> `0.23.1`; `v0.23.1` is tagged. `CHANGELOG.md` has no `[Unreleased]`
 > section (house rule). Items tagged 🤖 are machine-proposed — review before
 > adopting. Tech-debt detail lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 >
-> **What changed since the `1945d4e3` pass (earlier on 2026-12-06):**
+> **What changed since the `2b95a2b2` pass (2026-12-06):**
 >
-> - **`v0.23.1` tagged and published.**
-> - **Aikido `1156678551` (F6) and `1156678479` (password) are closed.** The
->   only open Aikido issue for `pkcore` is `1329285080` (`pin-project-lite`
->   in `perf/Cargo.lock`, low).
-> - `perf/Cargo.lock` still pins pkcore `0.23.0` and `pin-project-lite`
->   0.2.18 (see Do next #1).
-> - No new markers (58 in `src/`). No new EPICs. Issues unchanged. No open
->   PRs.
+> - **`perf/Cargo.lock` is refreshed** (in `eb60a641`): pkcore `0.23.1`,
+>   `pin-project-lite` 0.2.19. That should close Aikido `1329285080`;
+>   confirm in Aikido.
+> - **Docs only.** New: [EPIC-79d](epics/EPIC-79d_Adversarial_Kuhn.md)
+>   (Adversarial Play-Money Kuhn) and
+>   [EPIC-79d-A](epics/EPIC-79d-A_Real_Money_Considerations.md) (parked).
+>   EPIC-79 and 79a got a 2026-12 crypto landscape check (quantum risk,
+>   hedged nonces).
+> - No code changed in `src/`. Markers 58, `fn test_` 329, `#[deprecated]`
+>   31 — all unchanged. Issues unchanged (#49, #51). No open PRs.
 >
-> Older pass notes (2026-11-13 to 2026-11-29) are in git history.
+> Older pass notes are in git history.
 
 ---
 
@@ -25,49 +27,50 @@
 
 Ranked by risk first, then by how cheap the fix is.
 
-1. **Refresh `perf/Cargo.lock`.** Run `cargo update` inside `perf/`. It
-   moves pkcore to `0.23.1` and `pin-project-lite` 0.2.18 → 0.2.19, which
-   closes Aikido `1329285080` (low). Then `make perf-check`. `perf/` is not
-   published, so no version bump is needed for the lock alone.
-2. **Fix the downstream consumers.** The `0.22.0` audit shows every
+1. **Fix the downstream consumers.** The `0.22.0` audit shows every
    published consumer fails `cargo check`. Fix the four new breaks first
    (bowery, pktui, pkarena0-web, pkdealer client: move to `rand` 0.10). The
    older breaks (pkcore.py `Pluribus::read_in_log`, pkwasm and pkarena0-web
    need the `entropy` feature, pkdealer YAML API) come next. All of them
    also silently get the `0.21.0` table guards.
-3. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
-   criterion 3 (F1–F6 are not raised again).
-4. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
+2. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
+   criterion 3 (F1–F6 are not raised again). Also confirm `1329285080` is
+   closed.
+3. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
    `src/` (25 from `0.16.0`, the rest older). Breaking. `0.22.0` already
    broke every consumer, so the next breaking release is a good time.
-5. **EPIC-124a — TableAction Event Log** (8 rows Planned). It clears the 25
+4. **EPIC-124a — TableAction Event Log** (8 rows Planned). It clears the 25
    HARD ontology findings, which unblocks the EPIC-124 CI gate and
    `docs/PKCORE_LEDGER.md`. EPIC-126 Phase 6 also writes to the ontology.
-6. **Fourth-block EPICs** — all still Planned, asked for by bowery:
+5. **Fourth-block EPICs** — all still Planned, asked for by bowery:
    [EPIC-120](epics/EPIC-120_Suit_Specific_Ranges.md),
    [EPIC-121](epics/EPIC-121_Hand_Categories.md),
    [EPIC-122](epics/EPIC-122_Exact_Equity.md). EPIC-122 Phase 4 is the
    same issue as the 🤖 "sequential seat sampling is not uniform" finding.
-7. **pksolver block start: [EPIC-130 Reference Spot](epics/EPIC-130_Reference_Spot.md)** —
+6. **pksolver block start: [EPIC-130 Reference Spot](epics/EPIC-130_Reference_Spot.md)** —
    needs the `pksolver` repo (Work Item 0a).
    [EPIC-125](epics/EPIC-125_Dioxus_Spike.md) can run beside it.
-8. **[EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Phase 0 is a
+7. **[EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Phase 0 is a
    toolchain spike (no Lean is installed yet). Independent of the rest.
+8. **EPIC-79d — Adversarial Kuhn** — decide Decision 5 (timing / group,
+   with EPIC-79a) and Decision 10 (external review). Then Phase 1 in
+   `pkkuhn-mental`. Work is outside pkcore, except one pkcore item:
+   `KuhnState::new` (`src/games/kuhn.rs`) takes both cards up front, which
+   no seat has before showdown (noted in EPIC-79).
 9. **EPIC-81 — ckc-rs** — 16 rows Planned; blocker row is stale.
 10. **Kernel-purity fixes** #5, #6, #7, #13, and batch #9–#12
    ([`audits/KERNEL_PURITY_AUDIT.md`](audits/KERNEL_PURITY_AUDIT.md#ranked-fixes)).
 11. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
     Phase 0, EPIC-86.
 
-Done since last pass: ~~log the Dependabot bumps~~ and ~~close out
-DEFECT_051's doc~~ (both in `0.23.1`, merged as PR #180).
+Done since last pass: ~~refresh `perf/Cargo.lock`~~ (`eb60a641`).
 
 ---
 
 ## Release follow-through
 
-- **The repo is at `0.23.1`; crates.io is at `0.23.0`.** Tags exist from
-  `v0.20.9` to `v0.23.0`. `0.23.1` is a CHANGELOG-only patch.
+- **The repo and crates.io are both at `0.23.1`.** Tags exist from
+  `v0.20.9` to `v0.23.1`. `0.23.1` is a CHANGELOG-only patch.
 - **`0.23.0` breaks `store`-feature callers** (`rusqlite` 0.43 types in
   `HUPResult`, `Connect`, `Sqlable`) and needs Rust 1.100.1. Consumers
   that use `store` must move to `rusqlite` 0.43 when they bump.
@@ -93,8 +96,8 @@ DEFECT_051's doc~~ (both in `0.23.1`, merged as PR #180).
 
 Read each EPIC before trusting it as a plan.
 
-- **EPIC-120 / 121 / 122** — fourth block, see **Do next** #7.
-- **EPIC-124a — TableAction Event Log** — 8 rows Planned; see **Do next** #6.
+- **EPIC-120 / 121 / 122** — fourth block, see **Do next** #5.
+- **EPIC-124a — TableAction Event Log** — 8 rows Planned; see **Do next** #4.
 - **EPIC-126 — Lean Proofs** — **new**, Planned, nothing built. A Lean 4
   model of one hand's betting in `proofs/lean/`, outside the cargo build.
   Proves INV-1–4 and INV-50–52. Phase 7 (Aeneas) is gated on Phase 6. Next
@@ -125,7 +128,7 @@ Read each EPIC before trusting it as a plan.
 
 - **EPIC-79 — Mental Poker** — spike; work lands in `pkmental`.
 - **EPIC-79d — Adversarial Play-Money Kuhn** — design only (2026-12-13);
-  Decisions 2 and 9 made, 5 and 10 pending. Work lands in `pkkuhn-mental`
+  Decisions 2 and 9 made, 5 and 10 pending (see **Do next** #8). Work lands in `pkkuhn-mental`
   (Phase 1), `pkmental` (Phase 2) and a new `pkkuhn` crate. **EPIC-79d-A**
   (real money) is parked, reference only.
 - **EPIC-124 — Kernel Ontology** — Phases 0–7 shipped in `0.20.4`; Phase 8
@@ -149,7 +152,7 @@ documentation. **EPIC-19a** is an exploratory note.
 
 Full detail in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md). ~~Remove the `RUSTSEC-2026-0543` (`chrono`) ignore in
 `deny.toml` by dropping the `clap-repl` dev-dependency~~ — done in `0.20.11`. No new
-markers this pass; the `0.20.7` fix added none. **🤖 Review re-run
+markers this pass (2026-12-18). **🤖 Review last re-run
 2026-11-15:** of 69 open findings, 1 fixed, 3 partly fixed, 65 still open;
 7 new.
 
@@ -218,5 +221,8 @@ Not authored by the user. Keep, edit, or delete.
   output.**
 - 🤖 **Re-check the `pkodds` `Method::Hup` `cargo check` failure.**
 - 🤖 **Re-run `audits/TESTKIT_AUDIT.md`** (`/kernel-testkit`). Headed `0.8.0`.
+- 🤖 **Split `KuhnState::new` so a seat can track betting without both
+  cards** (`src/games/kuhn.rs`). EPIC-79 names the gap; `pkkuhn-mental`
+  works around it. Would serve EPIC-79d Phase 2.
 - 🤖 **Check whether `src/cards.rs:125` ("pass in burn cards") is covered by
   EPIC-123's `dead` field.** If so, delete the marker.
