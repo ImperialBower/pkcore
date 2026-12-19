@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.24.3] - 2026-12-19
+
+### Changed
+
+- A version tag now publishes the crate to crates.io from CI. The new
+  `crates-io` job in `.github/workflows/release.yml` runs after the GitHub
+  Release is created. It uses crates.io Trusted Publishing, so no API token
+  is stored. It refuses to publish if the tag and the `Cargo.toml` version
+  differ. Do not run `cargo publish` by hand any more. This also lets the
+  OpenSSF Scorecard "Packaging" check find a publishing workflow.
+
 ## [0.24.2] - 2026-12-19
 
 ### Changed
