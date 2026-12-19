@@ -113,22 +113,22 @@ watch it here on [YouTube](https://www.youtube.com/watch?v=vjM60lqRhPg).
 
 `cargo run --example the_hand`
 
-### [cck](examples/cck.rs)
+### [ckc](examples/ckc.rs)
 
-[cck](examples/cck.rs) is a simple command line program that prints out a poker hand's
+[ckc](examples/ckc.rs) is a simple command line program that prints out a poker hand's
 [Cactus Kev](https://suffe.cool/poker/evaluator.html) value.
 
 ```shell
-❯ cargo run --example cck -- -c "AS 9C KS QS 2D JS TS"                                               ✔ ▓▒░
+❯ cargo run --example ckc -- -c "AS 9C KS QS 2D JS TS"                                               ✔ ▓▒░
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.22s
-     Running `target/debug/examples/cck -c 'AS 9C KS QS 2D JS TS'`
+     Running `target/debug/examples/ckc -c 'AS 9C KS QS 2D JS TS'`
 CARDS: A♠ 9♣ K♠ Q♠ 2♦ J♠ T♠ - BEST HAND: A♠ K♠ Q♠ J♠ T♠ - 1: RoyalFlush
 {TEN: 1, KING: 1, JACK: 1, QUEEN: 1, ACE: 1}
 Elapsed: 2.45ms
 
-❯ cargo run --example cck -- -c "7S 9C JS 3S 2D 7S 4C"                                               ✔ ▓▒░
+❯ cargo run --example ckc -- -c "7S 9C JS 3S 2D 7S 4C"                                               ✔ ▓▒░
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.44s
-     Running `target/debug/examples/cck -c '7S 9C JS 3S 2D 7S 4C'`
+     Running `target/debug/examples/ckc -c '7S 9C JS 3S 2D 7S 4C'`
 CARDS: 7♠ 9♣ J♠ 3♠ 2♦ 4♣ - BEST HAND: J♠ 9♣ 7♠ 4♣ 3♠ - 7294: JackHigh
 {NINE: 1, SEVEN: 1, JACK: 1, TREY: 1, FOUR: 1}
 Elapsed: 2.16ms
