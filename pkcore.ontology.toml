@@ -904,6 +904,10 @@ doc = "Shuffle with OS randomness and start a hand. Only with the `entropy` feat
 emits = ["ForcedBetSmallBlind", "ForcedBetBigBlind", "BetAnteForced", "ActionTo", "DealingXCards", "DealtPlayers", "Dealt", "StudBringInPost"]
 # Preconditions: as TR-start_hand_with.
 # [[transitions.preconditions]]
+# doc = "no hand is in progress: the last one was ended or aborted (DEFECT_052)"
+# fails-with = "HandInProgress"
+#
+# [[transitions.preconditions]]
 # doc = "every seat that owes the small blind, the big blind or the bring-in has chips to post it"
 # fails-with = "InsufficientChips"
 #
@@ -914,10 +918,6 @@ emits = ["ForcedBetSmallBlind", "ForcedBetBigBlind", "BetAnteForced", "ActionTo"
 # [[transitions.preconditions]]
 # doc = "every seat's hole-card slots are blank"
 # fails-with = "NoBlankSlots"
-#
-# Missing: "no hand is in progress". Nothing refuses it. A second start during
-# a hand replaces or reshuffles the live deck, then fails with
-# InsufficientChips (EPIC-124 Finding 10).
 #
 # Not a precondition:
 # - InvalidAction, NotDealt (bring-in): guard behind a guard. begin_hand posts
@@ -936,6 +936,10 @@ param = "rng"
 class = "entropy"
 
 # [[transitions.preconditions]]
+# doc = "no hand is in progress: the last one was ended or aborted (DEFECT_052)"
+# fails-with = "HandInProgress"
+#
+# [[transitions.preconditions]]
 # doc = "every seat that owes the small blind, the big blind or the bring-in has chips to post it"
 # fails-with = "InsufficientChips"
 #
@@ -946,10 +950,6 @@ class = "entropy"
 # [[transitions.preconditions]]
 # doc = "every seat's hole-card slots are blank"
 # fails-with = "NoBlankSlots"
-#
-# Missing: "no hand is in progress". Nothing refuses it. A second start during
-# a hand replaces or reshuffles the live deck, then fails with
-# InsufficientChips (EPIC-124 Finding 10).
 #
 # Not a precondition:
 # - InvalidAction, NotDealt (bring-in): guard behind a guard. begin_hand posts
@@ -967,6 +967,10 @@ emits = ["ForcedBetSmallBlind", "ForcedBetBigBlind", "BetAnteForced", "ActionTo"
 # fails-with = "InvalidCardCount"
 #
 # [[transitions.preconditions]]
+# doc = "no hand is in progress: the last one was ended or aborted (DEFECT_052)"
+# fails-with = "HandInProgress"
+#
+# [[transitions.preconditions]]
 # doc = "every seat that owes the small blind, the big blind or the bring-in has chips to post it"
 # fails-with = "InsufficientChips"
 #
@@ -977,10 +981,6 @@ emits = ["ForcedBetSmallBlind", "ForcedBetBigBlind", "BetAnteForced", "ActionTo"
 # [[transitions.preconditions]]
 # doc = "every seat's hole-card slots are blank"
 # fails-with = "NoBlankSlots"
-#
-# Missing: "no hand is in progress". Nothing refuses it. A second start during
-# a hand replaces or reshuffles the live deck, then fails with
-# InsufficientChips (EPIC-124 Finding 10).
 #
 # Not a precondition:
 # - InvalidAction, NotDealt (bring-in): guard behind a guard. begin_hand posts

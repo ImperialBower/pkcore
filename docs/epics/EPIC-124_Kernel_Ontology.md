@@ -89,7 +89,7 @@ the code changes the contract exposes as follow-ups.
 | Surface decided (`Table` vs `PokerSession`) | ✅ `PokerSession` |
 | Transitions and reads declared by hand | ✅ 13 transitions, 7 reads; 25 event cases unmapped |
 | Error strategy for `PKError` decided | ✅ (A) ontology first, split later |
-| Preconditions written (3a) | ✅ 23 tables on 7 transitions, 12 `PKError` cases; commented out until the split |
+| Preconditions written (3a) | ✅ 26 tables on 7 transitions, 13 `PKError` cases; commented out until the split |
 | Argument classes declared | ✅ in the file; not in `**Inputs:**` (see Findings) |
 | Invariants pruned, `INV-n:` prefixes in `# Domain` blocks | ✅ 87 → 49; all 49 cited |
 | `pins: INV-n` markers in tests | ✅ 48 of 49 pinned; 20 new tests |
@@ -164,7 +164,8 @@ is `fact` and its `id` is `entropy`; `legal_actions(seat_id)` is `fact`.
    code). INV-34 is pinned on the nine-slot array, not on this path.
 9. **INV-49 needs a compile-fail test.** `Deck` has a private field and no
    constructor, so the compiler holds the rule. No `#[test]` can pin it.
-10. **A second `start_hand` during a hand corrupts it.** No transition
+10. ✅ **A second `start_hand` during a hand corrupted it** — fixed in
+    `0.25.0`, [`DEFECT_052`](../defects/DEFECT_052_start_hand_during_a_hand.md). No transition
     refuses "a hand is in progress". `start_hand_with_deck` puts the new deck
     on the table (`src/casino/session.rs:405`) and `start_hand_with`
     reshuffles the live deck (`:353`) before `begin_hand` runs (`:411`). Then
@@ -172,8 +173,8 @@ is `fact` and its `id` is `entropy`; `legal_actions(seat_id)` is `fact`.
     so the post adds no chips and `act_bet_internal` returns
     `InsufficientChips` (`src/casino/table/player.rs:307`). A scratch program
     showed it on 19 December 2026: the deck went from 46 to 52 cards, and the
-    error named the wrong rule. Needs a DEFECT doc, a guard, and a
-    precondition with its own error case.
+    error named the wrong rule. The fix adds `PKError::HandInProgress` and
+    a guard before the deck is touched.
 11. **An invariant breach is not a precondition.** `ChipAuditFailed`
     (INV-1) and `Fubar` (`src/casino/table.rs:3115`) report that the kernel
     broke its own rule. No caller rule can prevent them, so no `fails-with`
@@ -196,8 +197,6 @@ is `fact` and its `id` is `entropy`; `legal_actions(seat_id)` is `fact`.
   so it emits `MoveButton` and OB-6 can go.
 - Fix the `src/casino/mod.rs` driver table.
 - Report findings 4 and 11 to dkskills.
-- File a DEFECT for Finding 10 and guard `start_hand*` against a hand in
-  progress.
 - When `PKError` splits: uncomment the 3a precondition tables and point each
   `fails-with` at the kernel error.
 - Once the event cases are fixed: add `ontology` to `ayce` and to CI (8b),
@@ -377,7 +376,7 @@ IDs are the stable part, which is the point of the file.
   `domain error` role and O1 refuses a live `fails-with`. Each transition also
   lists the cases it returns that are not preconditions (a guard behind a
   guard, an invariant breach, or shell). An uncommented copy parses as TOML
-  with 23 tables and 12 distinct cases.
+  with 26 tables and 13 distinct cases (`HandInProgress` added by DEFECT_052).
 - [x] **3b.** An error with no rule belongs to the shell. List it in the
   follow-up for the `PKError` split.
 

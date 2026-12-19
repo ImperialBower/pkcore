@@ -295,8 +295,11 @@ impl PokerSession {
     ///
     /// # Errors
     ///
-    /// Returns [`PKError`] if forced bets or card dealing fails (e.g. not enough
-    /// players).
+    /// - [`PKError::HandInProgress`] if a hand is in progress
+    ///   ([`Self::is_hand_in_progress`]). Call [`Self::end_hand`] or
+    ///   [`Self::abort_hand`] first. The session is left untouched.
+    /// - Otherwise [`PKError`] if forced bets or card dealing fails (e.g. not
+    ///   enough players).
     ///
     /// # Examples
     ///
@@ -350,6 +353,7 @@ impl PokerSession {
     /// assert_eq!(session.hand_number, 1);
     /// ```
     pub fn start_hand_with<R: rand::Rng + ?Sized>(&mut self, rng: &mut R) -> Result<(), PKError> {
+        self.ensure_no_hand_in_progress()?;
         self.table.deck.shuffle_in_place_with(rng);
         self.begin_hand()
     }
@@ -367,6 +371,8 @@ impl PokerSession {
     ///
     /// # Errors
     ///
+    /// - [`PKError::HandInProgress`] if a hand is in progress, as
+    ///   [`Self::start_hand`].
     /// - [`PKError::InvalidCardCount`] if `deck` does not hold exactly 52 cards.
     ///   A [`Cards`] cannot hold the same card twice, so 52 cards are a full
     ///   deck. The session is left untouched.
@@ -379,6 +385,7 @@ impl PokerSession {
     /// use pkcore::casino::session::PokerSession;
     /// use pkcore::casino::table::{Player, Seat, Seats, Table};
     /// use pkcore::cards::Cards;
+    /// use pkcore::PKError;
     /// use uuid::Uuid;
     ///
     /// let seats = Seats::new(vec![
@@ -395,15 +402,29 @@ impl PokerSession {
     /// assert_eq!("A♠ Q♠", session.table.seats.get_seat(1).unwrap().cards.to_string());
     /// assert_eq!(1, session.hand_number);
     ///
+    /// // A second start during the hand is refused.
+    /// assert_eq!(Err(PKError::HandInProgress), session.start_hand_with_deck(Cards::deck()));
+    ///
     /// // Not a full deck.
-    /// assert!(session.start_hand_with_deck(Cards::default()).is_err());
+    /// session.abort_hand().unwrap();
+    /// assert_eq!(Err(PKError::InvalidCardCount), session.start_hand_with_deck(Cards::default()));
     /// ```
     pub fn start_hand_with_deck(&mut self, deck: Cards) -> Result<(), PKError> {
+        self.ensure_no_hand_in_progress()?;
         if deck.len() != Cards::DECK_SIZE {
             return Err(PKError::InvalidCardCount);
         }
         self.table.deck = deck;
         self.begin_hand()
+    }
+
+    /// `DEFECT_052`: refuse a start while a hand is in progress, before the
+    /// deck is touched.
+    fn ensure_no_hand_in_progress(&self) -> Result<(), PKError> {
+        if self.is_hand_in_progress() {
+            return Err(PKError::HandInProgress);
+        }
+        Ok(())
     }
 
     /// Everything a hand start does once the deck is in place: apply the
@@ -1241,6 +1262,61 @@ mod tests {
         assert_eq!(before, session.table);
         assert_eq!(0, session.hand_number);
         assert_eq!(None, session.shuffled_deck_str);
+    }
+
+    // DEFECT_052: a second start during a hand swapped the live deck, then
+    // failed with `InsufficientChips`.
+    #[test]
+    fn start_hand_with_deck__during_a_hand_is_refused_and_changes_nothing() {
+        let mut session = seeded_two_player_session();
+        session.start_hand_with_deck(Cards::deck()).unwrap();
+        let (table, hand_number, deck_str) = (
+            session.table.clone(),
+            session.hand_number,
+            session.shuffled_deck_str.clone(),
+        );
+
+        assert_eq!(
+            Err(PKError::HandInProgress),
+            session.start_hand_with_deck(Cards::deck())
+        );
+
+        assert_eq!(table, session.table);
+        assert_eq!(hand_number, session.hand_number);
+        assert_eq!(deck_str, session.shuffled_deck_str);
+    }
+
+    #[test]
+    fn start_hand_with__during_a_hand_is_refused_and_changes_nothing() {
+        use rand::SeedableRng;
+        let mut session = seeded_two_player_session();
+        session
+            .start_hand_with(&mut rand::rngs::SmallRng::seed_from_u64(7))
+            .unwrap();
+        let (table, hand_number, deck_str) = (
+            session.table.clone(),
+            session.hand_number,
+            session.shuffled_deck_str.clone(),
+        );
+
+        assert_eq!(
+            Err(PKError::HandInProgress),
+            session.start_hand_with(&mut rand::rngs::SmallRng::seed_from_u64(8))
+        );
+
+        assert_eq!(table, session.table);
+        assert_eq!(hand_number, session.hand_number);
+        assert_eq!(deck_str, session.shuffled_deck_str);
+    }
+
+    #[test]
+    fn start_hand_with_deck__after_abort_hand_is_accepted() {
+        let mut session = seeded_two_player_session();
+        session.start_hand_with_deck(Cards::deck()).unwrap();
+        session.abort_hand().unwrap();
+
+        assert_eq!(Ok(()), session.start_hand_with_deck(Cards::deck()));
+        assert_eq!(2, session.hand_number);
     }
 
     #[test]

@@ -5,13 +5,33 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.24.5] - 2026-12-19
+## [0.25.0] - 2026-12-19
+
+### Added
+
+- **`PKError::HandInProgress`.** `PokerSession::start_hand`,
+  `start_hand_with` and `start_hand_with_deck` return it when a hand is
+  already in progress. Call `end_hand` or `abort_hand` first. The case is
+  added last, so the numbers of the other cases do not change in binary
+  formats. `PKError` is `#[non_exhaustive]`, so no downstream `match`
+  breaks.
+
+### Fixed
+
+- **A second start during a hand no longer swaps the live deck.** Before,
+  `start_hand_with` reshuffled the deck in play and `start_hand_with_deck`
+  replaced it, and only then did the call fail, with `InsufficientChips`.
+  The hand stayed in progress with a 52-card deck that held cards already
+  dealt. Now the call is refused with `HandInProgress` before anything
+  changes. When a short deck is passed during a hand, the error is now
+  `HandInProgress`, not `InvalidCardCount`. See
+  [DEFECT_052](docs/defects/DEFECT_052_start_hand_during_a_hand.md).
 
 ### Changed
 
 - **The ontology now writes down each transition's preconditions**
   (EPIC-124, 3a). `pkcore.ontology.toml` states the rule behind each kernel
-  error a transition can return: 23 rules on 7 transitions, over 12
+  error a transition can return: 26 rules on 7 transitions, over 13
   `PKError` cases. Examples: "seat is the seat that owes the action"
   (`TableActionOutOfOrder`) and "a Bet or Raise is no more than the seat's
   stack" (`InsufficientChips`). The rules are commented out for now.
@@ -21,9 +41,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are never returned (`AlreadyDealt`, `InvalidBetSize`); they now name the
   real ones (`NoBlankSlots`, `InsufficientIncrement`). See
   [EPIC-124](docs/epics/EPIC-124_Kernel_Ontology.md).
-- **EPIC-124 records a known defect.** A second `start_hand` during a hand
-  replaces or reshuffles the live deck, then fails with the wrong error
-  (`InsufficientChips`). Not fixed in this release (EPIC-124, Finding 10).
 
 ## [0.24.4] - 2026-12-19
 

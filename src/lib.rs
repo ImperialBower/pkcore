@@ -697,6 +697,9 @@ pub enum PKError {
     /// `DEFECT_051`: TDA 2024 Rule 47-A. The seat already acted and faces only a
     /// short all-in, so the betting is not re-opened for it: call or fold only.
     BettingNotReopened,
+    /// `DEFECT_052`: a hand was started while another is in progress. End or
+    /// abort the current hand first.
+    HandInProgress,
 }
 
 impl Display for PKError {
@@ -770,6 +773,7 @@ impl Display for PKError {
             }
             PKError::NoActionPending => "No seat owes an action now",
             PKError::BettingNotReopened => "Betting is not re-opened for this seat: call or fold only",
+            PKError::HandInProgress => "A hand is in progress: end or abort it first",
         };
         write!(f, "{msg}")
     }
@@ -1585,6 +1589,14 @@ mod lib_tests {
         assert_eq!(
             "Betting is not re-opened for this seat: call or fold only",
             PKError::BettingNotReopened.to_string()
+        );
+    }
+
+    #[test]
+    fn pkerror_display_hand_in_progress() {
+        assert_eq!(
+            "A hand is in progress: end or abort it first",
+            PKError::HandInProgress.to_string()
         );
     }
 
