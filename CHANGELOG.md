@@ -5,6 +5,26 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.24.5] - 2026-12-19
+
+### Changed
+
+- **The ontology now writes down each transition's preconditions**
+  (EPIC-124, 3a). `pkcore.ontology.toml` states the rule behind each kernel
+  error a transition can return: 23 rules on 7 transitions, over 12
+  `PKError` cases. Examples: "seat is the seat that owes the action"
+  (`TableActionOutOfOrder`) and "a Bet or Raise is no more than the seat's
+  stack" (`InsufficientChips`). The rules are commented out for now.
+  `PKError` has no `domain error` role until it is split, and the checker
+  refuses a `fails-with` without one. Each transition also lists the errors
+  that are not caller rules, and says why. Two old comments named errors that
+  are never returned (`AlreadyDealt`, `InvalidBetSize`); they now name the
+  real ones (`NoBlankSlots`, `InsufficientIncrement`). See
+  [EPIC-124](docs/epics/EPIC-124_Kernel_Ontology.md).
+- **EPIC-124 records a known defect.** A second `start_hand` during a hand
+  replaces or reshuffles the live deck, then fails with the wrong error
+  (`InsufficientChips`). Not fixed in this release (EPIC-124, Finding 10).
+
 ## [0.24.4] - 2026-12-19
 
 ### Security

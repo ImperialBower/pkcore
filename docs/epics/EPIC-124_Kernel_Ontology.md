@@ -16,9 +16,11 @@
 - **Proves it:** `check_ontology.py .` exits 0 with no HARD finding, and
   `--ledger` renders `docs/PKCORE_LEDGER.md`.
 - **Status:** In progress (0.20.3). Phases 0–7 landed. `--report` gives
-  25 HARD (O2: event cases no step emits) and 1 WARN (INV-49, held by the
+  24 HARD (O2: event cases no step emits) and 1 WARN (INV-49, held by the
   compiler). Findings 6–8 fixed as DEFECT_048–050. Phase 8: Make targets and links
   done; CI and the ledger wait for the event clean-up. Grounded at `44b484ee`, 26 October 2026.
+  3a (preconditions, as comments until the `PKError` split) done 19 December
+  2026 at `c0a4e549`; it found Findings 10–12.
 
 ---
 
@@ -87,6 +89,7 @@ the code changes the contract exposes as follow-ups.
 | Surface decided (`Table` vs `PokerSession`) | ✅ `PokerSession` |
 | Transitions and reads declared by hand | ✅ 13 transitions, 7 reads; 25 event cases unmapped |
 | Error strategy for `PKError` decided | ✅ (A) ontology first, split later |
+| Preconditions written (3a) | ✅ 23 tables on 7 transitions, 12 `PKError` cases; commented out until the split |
 | Argument classes declared | ✅ in the file; not in `**Inputs:**` (see Findings) |
 | Invariants pruned, `INV-n:` prefixes in `# Domain` blocks | ✅ 87 → 49; all 49 cited |
 | `pins: INV-n` markers in tests | ✅ 48 of 49 pinned; 20 new tests |
@@ -161,6 +164,29 @@ is `fact` and its `id` is `entropy`; `legal_actions(seat_id)` is `fact`.
    code). INV-34 is pinned on the nine-slot array, not on this path.
 9. **INV-49 needs a compile-fail test.** `Deck` has a private field and no
    constructor, so the compiler holds the rule. No `#[test]` can pin it.
+10. **A second `start_hand` during a hand corrupts it.** No transition
+    refuses "a hand is in progress". `start_hand_with_deck` puts the new deck
+    on the table (`src/casino/session.rs:405`) and `start_hand_with`
+    reshuffles the live deck (`:353`) before `begin_hand` runs (`:411`). Then
+    `act_forced_bets` (`:417`) fails: the small blind already has its bet in,
+    so the post adds no chips and `act_bet_internal` returns
+    `InsufficientChips` (`src/casino/table/player.rs:307`). A scratch program
+    showed it on 19 December 2026: the deck went from 46 to 52 cards, and the
+    error named the wrong rule. Needs a DEFECT doc, a guard, and a
+    precondition with its own error case.
+11. **An invariant breach is not a precondition.** `ChipAuditFailed`
+    (INV-1) and `Fubar` (`src/casino/table.rs:3115`) report that the kernel
+    broke its own rule. No caller rule can prevent them, so no `fails-with`
+    fits. O2 still demands that a `fails-with` name every case of a
+    `domain error`. When `PKError` splits, these cases need a home outside the
+    kernel's `domain error`, or the dkskills format needs a field for them.
+    A dkskills gap, like Finding 4.
+12. ✅ **Two `# raises:` comments named cases that are never returned.**
+    `next_actor` named `AlreadyDealt`; the hole-card deal raises
+    `NoBlankSlots` (`src/arrays/sliced.rs:67`) and the board deal checks
+    nothing. `apply_action` named `InvalidBetSize`; `validate_raise` raises
+    `InsufficientIncrement` (`src/casino/table/actions.rs:366`). Both fixed in
+    the file by 3a.
 
 ### Follow-ups
 
@@ -169,7 +195,11 @@ is `fact` and its `id` is `entropy`; `legal_actions(seat_id)` is `fact`.
 - Make the button a session step (`PokerSession::end_hand` or `start_hand`),
   so it emits `MoveButton` and OB-6 can go.
 - Fix the `src/casino/mod.rs` driver table.
-- Report finding 4 to dkskills.
+- Report findings 4 and 11 to dkskills.
+- File a DEFECT for Finding 10 and guard `start_hand*` against a hand in
+  progress.
+- When `PKError` splits: uncomment the 3a precondition tables and point each
+  `fails-with` at the kernel error.
 - Once the event cases are fixed: add `ontology` to `ayce` and to CI (8b),
   and run `make ontology-ledger` (8c).
 
@@ -341,8 +371,13 @@ IDs are the stable part, which is the point of the file.
 
 ### Phase 3 — Preconditions
 
-- [ ] **3a.** For each error case the 0d choice keeps in the kernel, write the
+- [x] **3a.** For each error case the 0d choice keeps in the kernel, write the
   rule it stands for as a precondition on the transition that raises it.
+  *Done as commented-out tables:* 0d chose (A), so `PKError` carries no
+  `domain error` role and O1 refuses a live `fails-with`. Each transition also
+  lists the cases it returns that are not preconditions (a guard behind a
+  guard, an invariant breach, or shell). An uncommented copy parses as TOML
+  with 23 tables and 12 distinct cases.
 - [x] **3b.** An error with no rule belongs to the shell. List it in the
   follow-up for the `PKError` split.
 
