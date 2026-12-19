@@ -27,7 +27,9 @@
 
 Ranked by risk first, then by how cheap the fix is.
 
-1. **Fix the downstream consumers.** The `0.22.0` audit shows every
+1. **Fix the downstream consumers.** See
+   [`RELEASE_AUDIT_0.23.1`](releases/RELEASE_AUDIT_0.23.1.md) for the ordered
+   fix list. The `0.22.0` audit shows every
    published consumer fails `cargo check`. Fix the four new breaks first
    (bowery, pktui, pkarena0-web, pkdealer client: move to `rand` 0.10). The
    older breaks (pkcore.py `Pluribus::read_in_log`, pkwasm and pkarena0-web
@@ -203,9 +205,8 @@ Not authored by the user. Keep, edit, or delete.
   [`RELEASE_AUDIT_0.22.0`](releases/RELEASE_AUDIT_0.22.0.md).
 - 🤖 **Tag `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`.** (`v0.20.11` is
   tagged now.)
-- 🤖 **Write `RELEASE_AUDIT_0.23.0`** (now tagged). Check which consumers
-  enable `store` (they break on `rusqlite` 0.43) and which build below
-  Rust 1.100.1.
+- ~~🤖 **Write `RELEASE_AUDIT_0.23.0`**~~ — done as
+  [`RELEASE_AUDIT_0.23.1`](releases/RELEASE_AUDIT_0.23.1.md) (2026-12-18).
 - 🤖 **Add `bower` and `bowery` to the `/audit-release` skill's consumer
   table** (the `0.22.0` audit asks for this).
 - 🤖 **Remove the 5 pre-`0.16.0` deprecations** (`0.0.2`, `0.0.3`, `0.8.0`)
