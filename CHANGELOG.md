@@ -41,6 +41,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are never returned (`AlreadyDealt`, `InvalidBetSize`); they now name the
   real ones (`NoBlankSlots`, `InsufficientIncrement`). See
   [EPIC-124](docs/epics/EPIC-124_Kernel_Ontology.md).
+- The session tests' setup helpers are now associated functions of a
+  `Fixture` unit struct, not free functions, to match the house rule. Tests
+  only; no behaviour change.
 
 ## [0.24.4] - 2026-12-19
 

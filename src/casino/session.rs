@@ -1148,31 +1148,70 @@ mod tests {
     use crate::casino::game::ForcedBets;
     use crate::casino::table::{Player, Seat, Seats};
 
-    fn two_player_session() -> PokerSession {
-        let seats = Seats::new(vec![
-            Seat::new(Player::new_with_chips("Alice".to_string(), 10_000)),
-            Seat::new(Player::new_with_chips("Bob".to_string(), 10_000)),
-        ]);
-        PokerSession::new(Table::nlh_from_seats(seats, ForcedBets::new(50, 100)))
-    }
+    /// Shared setup for the session tests.
+    struct Fixture;
 
-    fn seeded_two_player_session() -> PokerSession {
-        let seats = Seats::new(vec![
-            Seat::new(Player::with_id(uuid::Uuid::from_u128(1), "Alice".to_string(), 10_000)),
-            Seat::new(Player::with_id(uuid::Uuid::from_u128(2), "Bob".to_string(), 10_000)),
-        ]);
-        PokerSession::new(Table::nlh_from_seats_with_id(
-            seats,
-            ForcedBets::new(50, 100),
-            uuid::Uuid::from_u128(42),
-        ))
+    impl Fixture {
+        fn two_player_session() -> PokerSession {
+            let seats = Seats::new(vec![
+                Seat::new(Player::new_with_chips("Alice".to_string(), 10_000)),
+                Seat::new(Player::new_with_chips("Bob".to_string(), 10_000)),
+            ]);
+            PokerSession::new(Table::nlh_from_seats(seats, ForcedBets::new(50, 100)))
+        }
+
+        fn seeded_two_player_session() -> PokerSession {
+            let seats = Seats::new(vec![
+                Seat::new(Player::with_id(uuid::Uuid::from_u128(1), "Alice".to_string(), 10_000)),
+                Seat::new(Player::with_id(uuid::Uuid::from_u128(2), "Bob".to_string(), 10_000)),
+            ]);
+            PokerSession::new(Table::nlh_from_seats_with_id(
+                seats,
+                ForcedBets::new(50, 100),
+                uuid::Uuid::from_u128(42),
+            ))
+        }
+
+        fn play_out(session: &mut PokerSession) -> Winnings {
+            loop {
+                match session.next_step() {
+                    SessionStep::PlayerToAct(seat) => {
+                        let legal = session.table.legal_actions(seat);
+                        let action = if legal.contains(&PlayerAction::Check) {
+                            PlayerAction::Check
+                        } else {
+                            PlayerAction::Call
+                        };
+                        session.apply_action(seat, action).unwrap();
+                    }
+                    SessionStep::StreetAdvanced => {}
+                    SessionStep::HandComplete => return session.end_hand().unwrap(),
+                    SessionStep::Failed(e) => panic!("hand could not complete: {e:?}"),
+                }
+            }
+        }
+
+        fn three_player_session() -> PokerSession {
+            let seats = Seats::new(vec![
+                Seat::new(Player::new_with_chips("Alice".to_string(), 10_000)),
+                Seat::new(Player::new_with_chips("Bob".to_string(), 10_000)),
+                Seat::new(Player::new_with_chips("Carol".to_string(), 10_000)),
+            ]);
+            PokerSession::new(Table::nlh_from_seats(seats, ForcedBets::new(50, 100)))
+        }
+
+        /// The `Principal` owning `seat`, once a hand has been dealt.
+        fn principal_for_seat(session: &PokerSession, seat: u8) -> Principal {
+            let id = session.table.seats.0[seat as usize].player.id;
+            Principal::new(id)
+        }
     }
 
     #[test]
     fn start_hand_with__same_seed_gives_same_hand() {
         use rand::SeedableRng;
         let started = |seed: u64| {
-            let mut session = seeded_two_player_session();
+            let mut session = Fixture::seeded_two_player_session();
             session
                 .start_hand_with(&mut rand::rngs::SmallRng::seed_from_u64(seed))
                 .unwrap();
@@ -1186,7 +1225,7 @@ mod tests {
     fn run_hand_with__same_seed_gives_same_result() {
         use rand::SeedableRng;
         let played = |seed: u64| {
-            let mut session = seeded_two_player_session();
+            let mut session = Fixture::seeded_two_player_session();
             let winnings = session
                 .run_hand_with(&mut rand::rngs::SmallRng::seed_from_u64(seed), |_table, _seat| {
                     crate::casino::action::PlayerAction::Call
@@ -1196,7 +1235,7 @@ mod tests {
         };
         assert_eq!(played(7), played(7));
         assert_eq!(1, {
-            let mut session = seeded_two_player_session();
+            let mut session = Fixture::seeded_two_player_session();
             session
                 .run_hand_with(&mut rand::rngs::SmallRng::seed_from_u64(7), |_t, _s| {
                     crate::casino::action::PlayerAction::Call
@@ -1209,7 +1248,7 @@ mod tests {
     #[test]
     fn start_hand_with__deals_and_counts_the_hand() {
         use rand::SeedableRng;
-        let mut session = seeded_two_player_session();
+        let mut session = Fixture::seeded_two_player_session();
         session
             .start_hand_with(&mut rand::rngs::SmallRng::seed_from_u64(7))
             .unwrap();
@@ -1222,7 +1261,7 @@ mod tests {
         // pins: INV-7
         let deck: Cards = Cards::deck().iter().rev().copied().collect();
         let order: Vec<_> = deck.iter().copied().collect();
-        let mut session = seeded_two_player_session();
+        let mut session = Fixture::seeded_two_player_session();
 
         session.start_hand_with_deck(deck.clone()).unwrap();
 
@@ -1249,7 +1288,7 @@ mod tests {
     #[test]
     fn start_hand_with_deck__a_deck_that_is_not_52_cards_is_refused_and_changes_nothing() {
         // pins: INV-8
-        let mut session = seeded_two_player_session();
+        let mut session = Fixture::seeded_two_player_session();
         let before = session.table.clone();
 
         let short: Cards = Cards::deck().iter().take(51).copied().collect();
@@ -1268,7 +1307,7 @@ mod tests {
     // failed with `InsufficientChips`.
     #[test]
     fn start_hand_with_deck__during_a_hand_is_refused_and_changes_nothing() {
-        let mut session = seeded_two_player_session();
+        let mut session = Fixture::seeded_two_player_session();
         session.start_hand_with_deck(Cards::deck()).unwrap();
         let (table, hand_number, deck_str) = (
             session.table.clone(),
@@ -1289,7 +1328,7 @@ mod tests {
     #[test]
     fn start_hand_with__during_a_hand_is_refused_and_changes_nothing() {
         use rand::SeedableRng;
-        let mut session = seeded_two_player_session();
+        let mut session = Fixture::seeded_two_player_session();
         session
             .start_hand_with(&mut rand::rngs::SmallRng::seed_from_u64(7))
             .unwrap();
@@ -1311,7 +1350,7 @@ mod tests {
 
     #[test]
     fn start_hand_with_deck__after_abort_hand_is_accepted() {
-        let mut session = seeded_two_player_session();
+        let mut session = Fixture::seeded_two_player_session();
         session.start_hand_with_deck(Cards::deck()).unwrap();
         session.abort_hand().unwrap();
 
@@ -1321,7 +1360,7 @@ mod tests {
 
     #[test]
     fn start_hand_with_deck__applies_pending_blinds_like_start_hand_with() {
-        let mut session = seeded_two_player_session();
+        let mut session = Fixture::seeded_two_player_session();
         session.set_blinds(ForcedBets::new(100, 200));
 
         session.start_hand_with_deck(Cards::deck()).unwrap();
@@ -1336,7 +1375,7 @@ mod tests {
     /// cross too, or a blind change queued mid-hand is lost on resume.
     #[test]
     fn session_snapshot_round_trips_mid_hand() {
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         session.start_hand().unwrap();
         session.set_blinds(ForcedBets::new(100, 200));
 
@@ -1353,26 +1392,7 @@ mod tests {
     /// from bytes, and land on the same payout as an uninterrupted control.
     #[test]
     fn session_restore_continues_the_step_loop() {
-        fn play_out(session: &mut PokerSession) -> Winnings {
-            loop {
-                match session.next_step() {
-                    SessionStep::PlayerToAct(seat) => {
-                        let legal = session.table.legal_actions(seat);
-                        let action = if legal.contains(&PlayerAction::Check) {
-                            PlayerAction::Check
-                        } else {
-                            PlayerAction::Call
-                        };
-                        session.apply_action(seat, action).unwrap();
-                    }
-                    SessionStep::StreetAdvanced => {}
-                    SessionStep::HandComplete => return session.end_hand().unwrap(),
-                    SessionStep::Failed(e) => panic!("hand could not complete: {e:?}"),
-                }
-            }
-        }
-
-        let mut control = two_player_session();
+        let mut control = Fixture::two_player_session();
         control.start_hand().unwrap();
         if let SessionStep::PlayerToAct(seat) = control.next_step() {
             control.apply_action(seat, PlayerAction::Call).unwrap();
@@ -1380,7 +1400,7 @@ mod tests {
 
         let mut resumed = PokerSession::restore(&control.snapshot().unwrap()).unwrap();
 
-        assert_eq!(play_out(&mut control), play_out(&mut resumed));
+        assert_eq!(Fixture::play_out(&mut control), Fixture::play_out(&mut resumed));
         assert_eq!(20_000, resumed.table.table_chip_count());
     }
 
@@ -1397,7 +1417,7 @@ mod tests {
     /// `restore` must fail rather than decode something plausible.
     #[test]
     fn session_and_table_payloads_are_not_interchangeable() {
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         session.start_hand().unwrap();
 
         let session_bytes = session.snapshot().unwrap();
@@ -1407,24 +1427,15 @@ mod tests {
         assert!(Table::restore(&session_bytes).is_err());
     }
 
-    fn three_player_session() -> PokerSession {
-        let seats = Seats::new(vec![
-            Seat::new(Player::new_with_chips("Alice".to_string(), 10_000)),
-            Seat::new(Player::new_with_chips("Bob".to_string(), 10_000)),
-            Seat::new(Player::new_with_chips("Carol".to_string(), 10_000)),
-        ]);
-        PokerSession::new(Table::nlh_from_seats(seats, ForcedBets::new(50, 100)))
-    }
-
     #[test]
     fn poker_session_new() {
-        let session = two_player_session();
+        let session = Fixture::two_player_session();
         assert_eq!(session.hand_number, 0);
     }
 
     #[test]
     fn poker_session_start_hand() {
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         session.start_hand().unwrap();
         assert_eq!(session.hand_number, 1);
         assert!(session.table.seats.are_dealt());
@@ -1433,7 +1444,7 @@ mod tests {
     #[test]
     fn poker_session_hand_number_increments() {
         // pins: INV-8
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         session.run_hand(|_, _| PlayerAction::Fold).unwrap();
         assert_eq!(session.hand_number, 1);
         session.table.button_up();
@@ -1443,14 +1454,14 @@ mod tests {
 
     #[test]
     fn poker_session_run_hand_fold_preflop() {
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         let winnings = session.run_hand(|_, _| PlayerAction::Fold).unwrap();
         assert_ne!(winnings.vec().as_slice(), []);
     }
 
     #[test]
     fn poker_session_is_hand_complete_false_before_start() {
-        let session = two_player_session();
+        let session = Fixture::two_player_session();
         // Before starting, the table is in NewHand phase — is_game_over() = false
         // (no one is in-hand yet, count_active_in_hand() == 0 which is <= 1, so true).
         // This test just ensures the method is accessible.
@@ -1459,7 +1470,7 @@ mod tests {
 
     #[test]
     fn poker_session_is_hand_complete_after_fold() {
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         session.start_hand().unwrap();
         let seat = session.next_actor().unwrap().unwrap();
         session.apply_action(seat, PlayerAction::Fold).unwrap();
@@ -1468,7 +1479,7 @@ mod tests {
 
     #[test]
     fn poker_session_count_funded() {
-        let session = two_player_session();
+        let session = Fixture::two_player_session();
         assert_eq!(session.count_funded(), 2);
     }
 
@@ -1486,7 +1497,7 @@ mod tests {
 
     #[test]
     fn poker_session_next_actor_advances_to_flop() {
-        let mut session = three_player_session();
+        let mut session = Fixture::three_player_session();
         session.start_hand().unwrap();
         // Run all preflop actors: everyone calls/checks until betting is complete.
         // Then next_actor should advance to the flop.
@@ -1510,7 +1521,7 @@ mod tests {
 
     #[test]
     fn poker_session_run_hand_call_down() {
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         // Both players call every street — hand runs to showdown.
         let winnings = session.run_hand(|_, _| PlayerAction::Call).unwrap();
         assert_ne!(winnings.vec().as_slice(), []);
@@ -1558,7 +1569,7 @@ mod tests {
     /// has to be told about.
     #[test]
     fn next_actor_reports_failure_when_deal_cannot_complete() {
-        let mut session = three_player_session();
+        let mut session = Fixture::three_player_session();
         session.start_hand().unwrap();
 
         // Empty the stub so dealing the flop cannot succeed.
@@ -1583,7 +1594,7 @@ mod tests {
     /// `ActionIsntFinished` and the pot is stranded with live cards out.
     #[test]
     fn next_step_reports_failure_when_deal_cannot_complete() {
-        let mut session = three_player_session();
+        let mut session = Fixture::three_player_session();
         session.start_hand().unwrap();
 
         // Empty the stub so dealing the flop cannot succeed.
@@ -1603,7 +1614,7 @@ mod tests {
     /// chip committed to the dead hand goes back to the stack it came from.
     #[test]
     fn abort_hand_returns_committed_chips() {
-        let mut session = three_player_session();
+        let mut session = Fixture::three_player_session();
         let before = session.table.table_chip_count();
         session.start_hand().unwrap();
 
@@ -1635,7 +1646,7 @@ mod tests {
     /// that never reached one. `abort_hand` is the only legal exit.
     #[test]
     fn end_hand_refuses_a_failed_hand() {
-        let mut session = three_player_session();
+        let mut session = Fixture::three_player_session();
         session.start_hand().unwrap();
 
         let _ = session.table.deck.draw_all();
@@ -1653,7 +1664,7 @@ mod tests {
     /// to resolve it.
     #[test]
     fn next_step_hand_complete_implies_end_hand_succeeds() {
-        let mut session = three_player_session();
+        let mut session = Fixture::three_player_session();
         session.start_hand().unwrap();
 
         for _ in 0..40 {
@@ -1675,7 +1686,7 @@ mod tests {
     /// `DEFECT_019`: the two completion signals must never disagree.
     #[test]
     fn next_step_hand_complete_agrees_with_is_hand_complete() {
-        let mut session = three_player_session();
+        let mut session = Fixture::three_player_session();
         session.start_hand().unwrap();
 
         for _ in 0..40 {
@@ -1696,7 +1707,7 @@ mod tests {
 
     #[test]
     fn fold_gives_hand_complete_immediately() {
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         session.start_hand().unwrap();
 
         let step = session.next_step();
@@ -1712,7 +1723,7 @@ mod tests {
 
     #[test]
     fn preflop_complete_advances_to_flop_then_player_to_act() {
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         session.start_hand().unwrap();
 
         let mut advanced = false;
@@ -1787,7 +1798,7 @@ mod tests {
 
     #[test]
     fn river_call_gives_hand_complete() {
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         session.start_hand().unwrap();
 
         let mut hand_complete = false;
@@ -1813,20 +1824,20 @@ mod tests {
 
     #[test]
     fn is_hand_in_progress_false_before_first_hand() {
-        let session = two_player_session();
+        let session = Fixture::two_player_session();
         assert!(!session.is_hand_in_progress());
     }
 
     #[test]
     fn is_hand_in_progress_true_during_hand() {
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         session.start_hand().unwrap();
         assert!(session.is_hand_in_progress());
     }
 
     #[test]
     fn is_hand_in_progress_false_after_end_hand() {
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         session.run_hand(|_, _| PlayerAction::Fold).unwrap();
         assert!(!session.is_hand_in_progress());
     }
@@ -1835,7 +1846,7 @@ mod tests {
     /// immediately after shuffling — before any cards are drawn for the hand.
     #[test]
     fn test_start_hand_captures_shuffled_deck_str() -> Result<(), crate::PKError> {
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         session.start_hand()?;
 
         let deck_str = session
@@ -1860,7 +1871,7 @@ mod tests {
 
     #[test]
     fn set_blinds_between_hands_applies_immediately() {
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         session.set_blinds(ForcedBets::new(100, 200));
         assert_eq!(100, session.table.forced.small_blind);
         assert_eq!(200, session.table.forced.big_blind);
@@ -1869,7 +1880,7 @@ mod tests {
     #[test]
     fn set_blinds_during_hand_defers_to_next_hand() {
         // pins: INV-5
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         session.start_hand().unwrap();
         // Mid-hand: caller asks to bump blinds.
         session.set_blinds(ForcedBets::new(100, 200));
@@ -1882,7 +1893,7 @@ mod tests {
     #[test]
     fn deferred_blinds_take_effect_on_next_start_hand() {
         // pins: INV-5
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         session.start_hand().unwrap();
         session.set_blinds(ForcedBets::new(100, 200));
         // Finish the hand by folding the next actor.
@@ -1899,7 +1910,7 @@ mod tests {
     #[test]
     fn forced_at_hand_start_snapshot_is_stable_during_hand() {
         // pins: INV-6
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         session.start_hand().unwrap();
         let captured = session.forced_at_hand_start();
         assert_eq!(50, captured.small_blind);
@@ -1915,19 +1926,13 @@ mod tests {
 
     // ── SessionView / SeatView redaction (EPIC-37 Phase 2b, EPIC-50 Phase 4) ──
 
-    /// The `Principal` owning seat 0, once a hand has been dealt.
-    fn principal_for_seat(session: &PokerSession, seat: u8) -> Principal {
-        let id = session.table.seats.0[seat as usize].player.id;
-        Principal::new(id)
-    }
-
     #[test]
     fn view_reveals_only_owned_seat_hole_cards() {
         // pins: INV-9
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         session.start_hand().unwrap();
 
-        let viewer = principal_for_seat(&session, 0);
+        let viewer = Fixture::principal_for_seat(&session, 0);
         let view = session.view(Some(viewer));
 
         // The owned seat's cards are revealed and non-empty...
@@ -1946,11 +1951,11 @@ mod tests {
 
     #[test]
     fn view_hides_other_principals_hole_cards() {
-        let mut session = three_player_session();
+        let mut session = Fixture::three_player_session();
         session.start_hand().unwrap();
 
         // Seat 1's principal must not see seats 0 or 2.
-        let viewer = principal_for_seat(&session, 1);
+        let viewer = Fixture::principal_for_seat(&session, 1);
         let view = session.view(Some(viewer));
 
         assert!(view.seats.iter().find(|s| s.seat == 1).unwrap().hole_cards.is_some());
@@ -1960,7 +1965,7 @@ mod tests {
 
     #[test]
     fn view_spectator_hides_all_hole_cards() {
-        let mut session = three_player_session();
+        let mut session = Fixture::three_player_session();
         session.start_hand().unwrap();
 
         let view = session.view(None);
@@ -1972,7 +1977,7 @@ mod tests {
     #[test]
     fn view_unseated_principal_sees_no_hole_cards() {
         // pins: INV-9
-        let mut session = three_player_session();
+        let mut session = Fixture::three_player_session();
         session.start_hand().unwrap();
 
         // A valid principal who owns no seat at this table — an authorization
@@ -1986,12 +1991,12 @@ mod tests {
     #[test]
     fn view_never_contains_deck() {
         // pins: INV-10
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         session.start_hand().unwrap();
 
         // Structural secrecy invariant: the view type has no deck field, so no
         // serialized view — for any principal — can carry an undealt card.
-        let owner = principal_for_seat(&session, 0);
+        let owner = Fixture::principal_for_seat(&session, 0);
         let json = serde_json::to_string(&session.view(Some(owner))).unwrap();
         assert!(!json.contains("deck"));
 
@@ -2006,7 +2011,7 @@ mod tests {
 
     #[test]
     fn view_spectator_reports_board_and_pot() {
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         session.start_hand().unwrap();
 
         let view = session.view(None);
@@ -2020,10 +2025,10 @@ mod tests {
 
     #[test]
     fn session_view_serde_round_trip() {
-        let mut session = two_player_session();
+        let mut session = Fixture::two_player_session();
         session.start_hand().unwrap();
 
-        let view = session.view(Some(principal_for_seat(&session, 0)));
+        let view = session.view(Some(Fixture::principal_for_seat(&session, 0)));
         let json = serde_json::to_string(&view).unwrap();
         let restored: SessionView = serde_json::from_str(&json).unwrap();
 
