@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.24.4] - 2026-12-19
+
+### Security
+
+- The standalone `perf/` crate now locks `serde_json` 1.0.157. It was on
+  1.0.156, which has RUSTSEC-2026-0649 (a `RawValue` from a map skips JSON
+  checks) and RUSTSEC-2026-0650 (deep JSON can overflow the stack). The main
+  crate already used 1.0.157. This clears the OpenSSF Scorecard
+  "Vulnerabilities" alert.
+
 ## [0.24.3] - 2026-12-19
 
 ### Changed
