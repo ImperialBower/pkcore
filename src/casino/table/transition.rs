@@ -36,6 +36,13 @@ impl Table {
     /// raises surface here like any other bet, because they flow through
     /// [`Self::to_call`] / [`Self::min_raise_to`].
     ///
+    /// # Domain
+    ///
+    /// - **Role:** specification
+    /// - **Inputs:**
+    ///   - self: state
+    ///   - seat_id: fact
+    ///
     /// # Examples
     ///
     /// ```
@@ -59,6 +66,8 @@ impl Table {
     /// assert!(actions.contains(&PlayerAction::Call));
     /// assert!(!actions.contains(&PlayerAction::Check));
     /// ```
+    // The dddocs `**Inputs:**` bullet takes a bare parameter name, not a backticked one.
+    #[allow(clippy::doc_markdown)]
     #[must_use]
     pub fn legal_actions(&self, seat_id: u8) -> Vec<crate::casino::action::PlayerAction> {
         use crate::casino::action::PlayerAction;

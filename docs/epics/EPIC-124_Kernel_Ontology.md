@@ -20,7 +20,8 @@
   compiler). Findings 6–8 fixed as DEFECT_048–050. Phase 8: Make targets and links
   done; CI and the ledger wait for the event clean-up. Grounded at `44b484ee`, 26 October 2026.
   3a (preconditions, as comments until the `PKError` split) done 19 December
-  2026 at `c0a4e549`; it found Findings 10–12.
+  2026 at `c0a4e549`; it found Findings 10–12. 4c (`**Inputs:**` on the 20
+  transition and read methods) done the same day.
 
 ---
 
@@ -90,12 +91,12 @@ the code changes the contract exposes as follow-ups.
 | Transitions and reads declared by hand | ✅ 13 transitions, 7 reads; 25 event cases unmapped |
 | Error strategy for `PKError` decided | ✅ (A) ontology first, split later |
 | Preconditions written (3a) | ✅ 26 tables on 7 transitions, 13 `PKError` cases; commented out until the split |
-| Argument classes declared | ✅ in the file; not in `**Inputs:**` (see Findings) |
+| Argument classes declared | ✅ in the file and in `**Inputs:**` on all 20 methods; agreement checked by script, not by O7 (Finding 4) |
 | Invariants pruned, `INV-n:` prefixes in `# Domain` blocks | ✅ 87 → 49; all 49 cited |
 | `pins: INV-n` markers in tests | ✅ 48 of 49 pinned; 20 new tests |
 | Obligations and "does not answer" written | ✅ 6 obligations |
 | `make ontology` target | ✅ `ontology`, `ontology-report`, `ontology-ledger`; not in `ayce` while red |
-| CI gate | ⏸ Deferred until the 25 event cases are fixed |
+| CI gate | ⏸ Deferred until the 24 event cases are fixed |
 | `docs/PKCORE_LEDGER.md` generated | ⛔ Blocked: the checker prints no ledger while a HARD finding remains |
 
 ### Decisions taken (26 October 2026)
@@ -144,7 +145,14 @@ is `fact` and its `id` is `entropy`; `legal_actions(seat_id)` is `fact`.
 4. **The checker skips O7 for method refs.** It looks a ref up by bare item
    name, so `casino::session::PokerSession::apply_action` never meets its
    `# Domain` block. Roles and `**Inputs:**` on methods are not compared.
-   This is a dkskills gap, not a pkcore one.
+   This is a dkskills gap, not a pkcore one. *Found during 4c (19 December
+   2026):* the cause is one layer down. The dddocs scanner records only
+   top-level items; a method's `# Domain` block is format-checked but never
+   recorded (`check_dddocs.py`, `scan_file`, `is_required = is_pub and
+   top_level`). So no lookup fix in `check_ontology.py` alone can reach a
+   method: the scanner must record methods that carry a block. Until then a
+   scratch script did the O7 comparison for 4c (20 of 20 agree; a deliberate
+   wrong class makes it fail).
 5. **`analysis::player_stats` depends on `hand_history` and `bot::sim`**,
    which are not this kernel. Under scope (B) a kernel type reads shell types.
 6. ✅ **INV-31 and INV-33 were not true** — fixed,
@@ -391,8 +399,15 @@ IDs are the stable part, which is the point of the file.
   - `start_hand_with(rng)` and `Table::act_shuffle_deck_with(rng)`
     (`src/casino/table.rs:1621`) — `entropy`.
   - `start_hand_with_deck(deck)` — `fact` (a replayed deck) or `entropy`?
-- [ ] **4c.** Make the `**Inputs:**` bullets in the `# Domain` blocks agree
-  (check O7).
+- [x] **4c.** Make the `**Inputs:**` bullets in the `# Domain` blocks agree
+  (check O7). *Done 19 December 2026:* all 20 transition and read methods
+  had no `# Domain` block; each now has a role (`creator (DDD: factory)`,
+  `decider`, `specification` or `read model`) and `**Inputs:**`. One rule for
+  the receiver: every method that takes `self` lists `self: state`, so 12
+  file entries gained that argument. O7 cannot see methods (Finding 4), so
+  the agreement was checked by a script; `/dddocs` reports 0 HARD.
+  `legal_actions` needs `#[allow(clippy::doc_markdown)]`, because the
+  `**Inputs:**` bullet must name `seat_id` without backticks.
 
 ### Phase 5 — Invariants
 

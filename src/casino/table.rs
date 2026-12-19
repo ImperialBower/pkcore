@@ -648,6 +648,15 @@ impl Table {
     /// id, which reads OS entropy. With fixed seat ids (see
     /// [`Player::with_id`]) the same inputs give an equal `Table`.
     ///
+    /// # Domain
+    ///
+    /// - **Role:** creator (DDD: factory)
+    /// - **Inputs:**
+    ///   - seats: fact
+    ///   - game: selection
+    ///   - forced: selection
+    ///   - id: entropy
+    ///
     /// # Examples
     ///
     /// ```

@@ -41,6 +41,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are never returned (`AlreadyDealt`, `InvalidBetSize`); they now name the
   real ones (`NoBlankSlots`, `InsufficientIncrement`). See
   [EPIC-124](docs/epics/EPIC-124_Kernel_Ontology.md).
+- **Each kernel step now says in its docs how its inputs enter the kernel**
+  (EPIC-124, 4c). The 20 `PokerSession` and `Table` methods the ontology
+  names as transitions or reads have a `# Domain` section with a role
+  (`creator`, `decider`, `specification` or `read model`) and an `Inputs`
+  list: for example, `apply_action` takes `seat` as a fact and `action` as a
+  player's judgment. The list matches `pkcore.ontology.toml`, which now also
+  lists `self: state` for every method that takes `self`.
 - The session tests' setup helpers are now associated functions of a
   `Fixture` unit struct, not free functions, to match the house rule. Tests
   only; no behaviour change.

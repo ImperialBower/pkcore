@@ -144,6 +144,12 @@ pub struct PokerSession {
 impl PokerSession {
     /// Creates a new session wrapping the given table.
     ///
+    /// # Domain
+    ///
+    /// - **Role:** creator (DDD: factory)
+    /// - **Inputs:**
+    ///   - table: state
+    ///
     /// # Examples
     ///
     /// ```
@@ -180,6 +186,12 @@ impl PokerSession {
     /// posted, even if [`set_blinds`](PokerSession::set_blinds) was invoked
     /// during the hand.
     ///
+    /// # Domain
+    ///
+    /// - **Role:** read model
+    /// - **Inputs:**
+    ///   - self: state
+    ///
     /// # Examples
     ///
     /// ```
@@ -212,6 +224,13 @@ impl PokerSession {
     /// 1. The engine's `min_raise()` validation cannot be rebased mid-hand.
     /// 2. The recorded `stakes` always match the actual posts.
     ///
+    /// # Domain
+    ///
+    /// - **Role:** decider
+    /// - **Inputs:**
+    ///   - self: state
+    ///   - forced: selection
+    ///
     /// # Examples
     ///
     /// ```
@@ -243,6 +262,12 @@ impl PokerSession {
     /// Delegates to [`Table::eliminate_busted`]. Call this before
     /// [`start_hand`](PokerSession::start_hand) at the top of each hand loop.
     ///
+    /// # Domain
+    ///
+    /// - **Role:** decider
+    /// - **Inputs:**
+    ///   - self: state
+    ///
     /// # Examples
     ///
     /// ```
@@ -265,6 +290,12 @@ impl PokerSession {
     }
 
     /// Returns the number of seats with a non-zero chip stack.
+    ///
+    /// # Domain
+    ///
+    /// - **Role:** read model
+    /// - **Inputs:**
+    ///   - self: state
     ///
     /// # Examples
     ///
@@ -292,6 +323,12 @@ impl PokerSession {
     /// Increments [`hand_number`](PokerSession::hand_number). Must be called
     /// before [`next_actor`](PokerSession::next_actor) or
     /// [`run_hand`](PokerSession::run_hand).
+    ///
+    /// # Domain
+    ///
+    /// - **Role:** decider
+    /// - **Inputs:**
+    ///   - self: state
     ///
     /// # Errors
     ///
@@ -327,6 +364,13 @@ impl PokerSession {
 
     /// [`Self::start_hand`] with a caller-supplied RNG for the shuffle, so the
     /// same seed deals the same hand.
+    ///
+    /// # Domain
+    ///
+    /// - **Role:** decider
+    /// - **Inputs:**
+    ///   - self: state
+    ///   - rng: entropy
     ///
     /// # Errors
     ///
@@ -368,6 +412,13 @@ impl PokerSession {
     /// that is [`Self::start_hand_with`]: the pending forced bets are applied,
     /// the blinds and antes are posted, the hole cards are dealt, and
     /// [`hand_number`](PokerSession::hand_number) goes up.
+    ///
+    /// # Domain
+    ///
+    /// - **Role:** decider
+    /// - **Inputs:**
+    ///   - self: state
+    ///   - deck: entropy
     ///
     /// # Errors
     ///
@@ -457,6 +508,12 @@ impl PokerSession {
     /// Delegates to [`Table::is_game_over`]. When this returns `true`,
     /// call [`end_hand`](PokerSession::end_hand) to collect winnings and reset.
     ///
+    /// # Domain
+    ///
+    /// - **Role:** specification
+    /// - **Inputs:**
+    ///   - self: state
+    ///
     /// # Examples
     ///
     /// ```
@@ -485,6 +542,12 @@ impl PokerSession {
     ///
     /// Implemented by checking that at least one hand has been started and that
     /// the table phase is not `NewHand` (the reset state after every `end_hand`).
+    ///
+    /// # Domain
+    ///
+    /// - **Role:** specification
+    /// - **Inputs:**
+    ///   - self: state
     ///
     /// # Examples
     ///
@@ -517,6 +580,12 @@ impl PokerSession {
     /// [`bring_it_in`](Table::bring_it_in) and deals the next board card
     /// (`deal_flop` / `deal_turn` / `deal_river`) before returning the first
     /// actor of the new street.
+    ///
+    /// # Domain
+    ///
+    /// - **Role:** decider
+    /// - **Inputs:**
+    ///   - self: state
     ///
     /// # Errors
     ///
@@ -577,6 +646,14 @@ impl PokerSession {
     /// etc.). The caller is responsible for ensuring `seat` matches
     /// [`next_actor`](PokerSession::next_actor).
     ///
+    /// # Domain
+    ///
+    /// - **Role:** decider
+    /// - **Inputs:**
+    ///   - self: state
+    ///   - seat: fact
+    ///   - action: judgment
+    ///
     /// # Errors
     ///
     /// Propagates any [`PKError`] from the underlying `act_*` method.
@@ -622,6 +699,12 @@ impl PokerSession {
     /// dealt so the caller can emit that event. The next call then returns either
     /// `PlayerToAct` (if river betting is needed) or `HandComplete` (all-in run-out).
     ///
+    /// # Domain
+    ///
+    /// - **Role:** decider
+    /// - **Inputs:**
+    ///   - self: state
+    ///
     /// # Examples
     ///
     /// ```
@@ -663,6 +746,12 @@ impl PokerSession {
     /// Call this after [`is_hand_complete`](PokerSession::is_hand_complete)
     /// returns `true`.
     ///
+    /// # Domain
+    ///
+    /// - **Role:** decider
+    /// - **Inputs:**
+    ///   - self: state
+    ///
     /// # Errors
     ///
     /// Returns [`PKError::ActionIsntFinished`] if the hand is not yet over.
@@ -695,6 +784,12 @@ impl PokerSession {
     /// Call this — never [`end_hand`](PokerSession::end_hand) — after
     /// [`next_step`](PokerSession::next_step) returns
     /// [`SessionStep::Failed`]. Returns the total refunded (`DEFECT_019`).
+    ///
+    /// # Domain
+    ///
+    /// - **Role:** decider
+    /// - **Inputs:**
+    ///   - self: state
     ///
     /// # Errors
     ///
@@ -730,6 +825,12 @@ impl PokerSession {
     /// [`Table::snapshot`](Table::snapshot) and adds the session's own
     /// bookkeeping: the hand number, the recorded shuffle, and the forced-bet
     /// state that survives a blind change mid-hand.
+    ///
+    /// # Domain
+    ///
+    /// - **Role:** read model
+    /// - **Inputs:**
+    ///   - self: state
     ///
     /// # These bytes are the future of the hand
     ///
@@ -783,6 +884,12 @@ impl PokerSession {
     }
 
     /// Rebuilds a session from [`snapshot`](Self::snapshot) bytes.
+    ///
+    /// # Domain
+    ///
+    /// - **Role:** creator (DDD: factory)
+    /// - **Inputs:**
+    ///   - bytes: state
     ///
     /// # Errors
     ///
@@ -946,6 +1053,13 @@ impl PokerSession {
     /// client's settled identity (EPIC-50) maps to whichever seat it
     /// currently occupies. A local, single-process caller simply passes the
     /// seated player's own id.
+    ///
+    /// # Domain
+    ///
+    /// - **Role:** read model
+    /// - **Inputs:**
+    ///   - self: state
+    ///   - viewer: selection
     ///
     /// # Examples
     ///
