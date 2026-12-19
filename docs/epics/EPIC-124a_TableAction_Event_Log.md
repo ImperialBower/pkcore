@@ -17,8 +17,10 @@ fix.
   breaking release last.
 - **Proves it:** `make ontology` exits 0 with no `--report`, then
   `make ontology-ledger` writes `docs/PKCORE_LEDGER.md`.
-- **Status:** Planned; `ChipAuditFailed` settled (B1, 24 HARD left).
-  Grounded at `90e81567`, 27 October 2026.
+- **Status:** Phase 0 done. Every fate decided (19 December 2026: the
+  proposals below, as written). `NotEnoughCards` and `TooManyCards` declared
+  (0c), 22 HARD left. Grounded at `90e81567`, 27 October 2026; re-checked
+  against `3c4e44cd` (`0.25.0`), 19 December 2026.
 
 ---
 
@@ -84,7 +86,8 @@ emits it too: `SimTable::run_hand` calls `self.table.button_up()`
 | Component | Status |
 |---|---|
 | EPIC-124 text corrected (nubibus, `SimTable`) | **Complete** (27 Oct 2026) |
-| Fate decided for each of the 25 cases | 🟡 `ChipAuditFailed` decided (B1); the rest proposed |
+| Fate decided for each of the 25 cases | **Complete** (19 Dec 2026: all as proposed; `ChipAuditFailed` B1, 27 Oct) |
+| `NotEnoughCards`, `TooManyCards` declared on `end_hand`, `abort_hand` | **Complete** (19 Dec 2026; 24 → 22 HARD) |
 | `emits-on-error` in the dkskills checker; `ChipAuditFailed` declared | **Complete** (27 Oct 2026; dkskills change not yet committed) |
 | Out-of-turn rejection stops writing the log (Finding 1) | Planned |
 | `PokerSession` emits `NewHand` and `ShuffleDeck` | Planned |
@@ -381,9 +384,19 @@ ledger would promise events nobody emits.
 
 - [x] **0a.** Correct EPIC-124 Finding 1 (`nubibus` reads, never builds) and
   the `MoveButton` claim (`SimTable` emits it too).
-- [ ] **0b.** Decide the fate of each case (the three tables above).
-  `ChipAuditFailed`: B1, decided 27 October 2026.
-- [ ] **0c.** Declare `NotEnoughCards` and `TooManyCards` in the `emits` of
+- [x] **0b.** Decide the fate of each case (the three tables above).
+  `ChipAuditFailed`: B1, decided 27 October 2026. *Decided 19 December
+  2026: every other case takes the Fate column as written.* Before deciding,
+  the tables were re-checked against `3c4e44cd`: the 16 dead Group A cases
+  still have no builder outside `action.rs` and `nubibus.rs`;
+  `ensure_can_act` still logs `InvalidPlayerAction` before it returns `Err`
+  (`src/casino/table/actions.rs:312`); `reset` still logs the deck audit
+  (`src/casino/table.rs:2427-2432`); `NewHand`, `ShuffleDeck` and
+  `MoveButton` are still built only in `act_new_hand`,
+  `act_shuffle_deck_with` and `button_up` (`src/casino/table.rs:1615`,
+  `:1668`, `:2388`, `:2394`). Line numbers in the tables above are from
+  27 October and have drifted.
+- [x] **0c.** Declare `NotEnoughCards` and `TooManyCards` in the `emits` of
   `TR-end_hand` and `TR-abort_hand`. Check: `make ontology-report` drops
   from 24 to 22 HARD.
 
@@ -413,7 +426,8 @@ removes.
 ### Phase 2 — Deprecate (minor)
 
 - [ ] **2a.** `#[deprecated]` on the 18 cases, with the note "never emitted;
-  removed in 0.21.0". Allow the warning where pkcore still matches them:
+  removed in the next breaking release" (0.26.0 at the earliest; 3d fixes
+  the number). Allow the warning where pkcore still matches them:
   `Display` and the helpers in `src/casino/action.rs`, `nubibus.rs`'s export
   match, `hand_history.rs:2313`.
 - [ ] **2b.** A migration note per downstream repo (the Downstream table),

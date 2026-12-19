@@ -48,6 +48,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   list: for example, `apply_action` takes `seat` as a fact and `action` as a
   player's judgment. The list matches `pkcore.ontology.toml`, which now also
   lists `self: state` for every method that takes `self`.
+- **The ontology declares the deck audit's failure events** (EPIC-124a,
+  0c). `end_hand` and `abort_hand` reset the table, and the reset logs
+  `NotEnoughCards` or `TooManyCards` when the deck is the wrong size, then
+  carries on. Both are now in those transitions' `emits`, beside
+  `DeckPassesAudit`. `make ontology-report` drops from 24 to 22 HARD.
+  EPIC-124a also records the decided fate of every other unemitted event
+  case: delete the dead ones in one breaking release, and have the kernel
+  emit `AllFoldedTo`, `NewHand`, `ShuffleDeck` and `MoveButton`. See
+  [EPIC-124a](docs/epics/EPIC-124a_TableAction_Event_Log.md).
 - The session tests' setup helpers are now associated functions of a
   `Fixture` unit struct, not free functions, to match the house rule. Tests
   only; no behaviour change.

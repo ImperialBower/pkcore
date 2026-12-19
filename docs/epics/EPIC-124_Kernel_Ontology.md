@@ -16,7 +16,7 @@
 - **Proves it:** `check_ontology.py .` exits 0 with no HARD finding, and
   `--ledger` renders `docs/PKCORE_LEDGER.md`.
 - **Status:** In progress (0.20.3). Phases 0–7 landed. `--report` gives
-  24 HARD (O2: event cases no step emits) and 1 WARN (INV-49, held by the
+  22 HARD (O2: event cases no step emits; was 24 before EPIC-124a 0c) and 1 WARN (INV-49, held by the
   compiler). Findings 6–8 fixed as DEFECT_048–050. Phase 8: Make targets and links
   done; CI and the ledger wait for the event clean-up. Grounded at `44b484ee`, 26 October 2026.
   3a (preconditions, as comments until the `PKError` split) done 19 December
@@ -96,7 +96,7 @@ the code changes the contract exposes as follow-ups.
 | `pins: INV-n` markers in tests | ✅ 48 of 49 pinned; 20 new tests |
 | Obligations and "does not answer" written | ✅ 6 obligations |
 | `make ontology` target | ✅ `ontology`, `ontology-report`, `ontology-ledger`; not in `ayce` while red |
-| CI gate | ⏸ Deferred until the 24 event cases are fixed |
+| CI gate | ⏸ Deferred until the 22 event cases are fixed (EPIC-124a) |
 | `docs/PKCORE_LEDGER.md` generated | ⛔ Blocked: the checker prints no ledger while a HARD finding remains |
 
 ### Decisions taken (26 October 2026)
