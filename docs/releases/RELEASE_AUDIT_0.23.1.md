@@ -5,6 +5,10 @@
 `## [0.23.1]` sections of [`CHANGELOG.md`](../../CHANGELOG.md) and
 `git diff v0.22.0..HEAD`.
 **pkcore under test:** `main` at `11948b5b` (crate `0.23.1`, on crates.io).
+**Later change:** after this audit, Dependabot PR #181 moved `rusqlite` to
+0.44, released as `0.24.0`. The same reasoning holds: no consumer names a
+`rusqlite` type or has its own `rusqlite`, so no consumer breaks. Read
+"0.43" below as "0.43 or later".
 **Previous audit:** [`RELEASE_AUDIT_0.22.0`](RELEASE_AUDIT_0.22.0.md). Every
 consumer still pins below `0.22.0`, so this audit checks the whole jump, not
 only the `0.23.x` changes.

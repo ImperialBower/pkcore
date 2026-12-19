@@ -5,6 +5,30 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.24.0] - 2026-12-18
+
+### Changed
+
+- **Breaking (`store` feature): `rusqlite` 0.43 → 0.44 (`libsqlite3-sys`
+  0.40 → 0.41), from Dependabot PR #181.** `HUPResult::open_connection`,
+  `HUPResult::read_db`, `Connect::in_memory_connection` and the `Sqlable`
+  methods now return `rusqlite` 0.44 types. Callers that name them must move
+  to 0.44 as well. A crate that also depends on its own `rusqlite` must use
+  0.44, because only one `libsqlite3-sys` can link into a build. No known
+  consumer is affected: `pkcore.py` and `pkcore.js` turn on `store` but name
+  no `rusqlite` type
+  ([`RELEASE_AUDIT_0.23.1`](docs/releases/RELEASE_AUDIT_0.23.1.md)). The PR
+  merged without a version bump or CHANGELOG line; this entry logs it.
+
+### Fixed
+
+- **`bin/secrets-scan` works with betterleaks 2.x.** CI installs the newest
+  betterleaks release, and 2.0 removed `--report-format` / `--report-path`
+  and renamed the `dir` command to `filesystem`, so the `Security` workflow
+  failed on a usage error. The script now passes `--output <file>.json`
+  and uses `filesystem` outside a git work tree. It also stops saying "report
+  written" when betterleaks wrote no report.
+
 ## [0.23.1] - 2026-12-06
 
 ### Changed
