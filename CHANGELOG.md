@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   added last, so the numbers of the other cases do not change in binary
   formats. `PKError` is `#[non_exhaustive]`, so no downstream `match`
   breaks.
+- **`PokerSession::advance_button`** (EPIC-124a, 1c). Moves the button
+  between hands under TDA 2024 Rule 32, as `Table::button_up` does, and logs
+  `MoveButton`. It returns `HandInProgress` during a hand. Use it in place
+  of `session.table.button_up()`, which writes the table from outside the
+  session; never call both for one hand. pkcore's own tests and examples
+  now use it. The ontology adds `TR-advance_button` and retires OB-6, the
+  obligation that told shells to call `button_up` by hand.
 
 ### Fixed
 

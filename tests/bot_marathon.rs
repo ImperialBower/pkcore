@@ -236,7 +236,7 @@ fn bot_marathon__hands_without_error() {
 
         validate_last_hand(hand_num, &collection);
 
-        session.table.button_up();
+        session.advance_button().unwrap();
 
         hands_played = hand_num;
 

@@ -17,10 +17,11 @@ fix.
   breaking release last.
 - **Proves it:** `make ontology` exits 0 with no `--report`, then
   `make ontology-ledger` writes `docs/PKCORE_LEDGER.md`.
-- **Status:** Phase 0 done; Phase 1 has 1a and 1b done. Every fate decided
-  (19 December 2026: the proposals below, as written). `NotEnoughCards` and
-  `TooManyCards` declared (0c); `PokerSession` logs `ShuffleDeck` and
-  `NewHand` (1b). 20 HARD left. Grounded at `90e81567`, 27 October 2026; re-checked
+- **Status:** Phase 0 done; Phase 1 has 1a, 1b and 1c done. Every fate
+  decided (19 December 2026: the proposals below, as written).
+  `NotEnoughCards` and `TooManyCards` declared (0c); `PokerSession` logs
+  `ShuffleDeck` and `NewHand` (1b); `PokerSession::advance_button` logs
+  `MoveButton` (1c). 19 HARD left. Grounded at `90e81567`, 27 October 2026; re-checked
   against `3c4e44cd` (`0.25.0`), 19 December 2026.
 
 ---
@@ -92,7 +93,7 @@ emits it too: `SimTable::run_hand` calls `self.table.button_up()`
 | `emits-on-error` in the dkskills checker; `ChipAuditFailed` declared | **Complete** (27 Oct 2026; dkskills change not yet committed) |
 | Out-of-turn rejection stops writing the log (Finding 1) | **Complete** (`0.25.0`, [DEFECT_053](../defects/DEFECT_053_refused_action_writes_the_log.md)) |
 | `PokerSession` emits `NewHand` and `ShuffleDeck` | **Complete** (`0.25.0`; 22 → 20 HARD) |
-| `PokerSession::advance_button` emits `MoveButton` | Planned |
+| `PokerSession::advance_button` emits `MoveButton` | **Complete** (`0.25.0`; 20 → 19 HARD; OB-6 retired) |
 | Fold-win emits `AllFoldedTo` | Planned |
 | Dead cases deprecated | Planned |
 | Breaking release: cases removed, `SNAPSHOT_VERSION` 2 | Planned |
@@ -326,6 +327,7 @@ impl PokerSession {
     /// # Errors
     ///
     /// `PKError::ActionIsntFinished` while a hand is in progress.
+    /// (Shipped with `PKError::HandInProgress`, which DEFECT_052 added.)
     pub fn advance_button(&mut self) -> Result<(), PKError> {
         if self.is_hand_in_progress() {
             return Err(PKError::ActionIsntFinished);
@@ -424,11 +426,21 @@ ledger would promise events nobody emits.
   `act_new_hand`. The order is `ShuffleDeck`, then `NewHand`, as in
   `Dealer::start_hand`. `start_hand_with_deck` logs `NewHand` only. Three
   tests in `src/casino/session.rs`. `make ontology-report`: 22 → 20 HARD.
-- [ ] **1c.** `PokerSession::advance_button` (Design 3), with a
+- [x] **1c.** `PokerSession::advance_button` (Design 3), with a
   `TR-advance_button` transition that emits `MoveButton`. Move pkcore's own
   callers: `tests/bot_marathon.rs:226`, `tests/replay_consistency.rs:152`,
   `:309`, `:474`, `:716`, `:942`, `examples/player_stats_review.rs:85`,
-  `examples/bot_selfplay.rs:93`. Then delete OB-6.
+  `examples/bot_selfplay.rs:93`. Then delete OB-6. *Done 19 December 2026.*
+  One change from Design 3: the refusal during a hand is
+  `PKError::HandInProgress` (added by DEFECT_052 for the same rule on
+  `start_hand*`), not `ActionIsntFinished`, which means "the betting is not
+  done". It shares the guard `ensure_no_hand_in_progress`. All 8 callers
+  above, plus one session test, now call `advance_button`. `Dealer`,
+  `SimTable`, `examples/interactive_play.rs` and the `Table` tests drive a
+  bare `Table` and keep `button_up`. OB-6 is retired, with a comment so its
+  id is not reused. Three tests and a doc example in
+  `src/casino/session.rs`; the marathon (200 hands) and the five replay
+  round trips pass. `make ontology-report`: 20 → 19 HARD.
 - [ ] **1d.** `showdown_single_seat` logs `AllFoldedTo` (Design 4); add it to
   `TR-end_hand`. Check what `replay.rs:899`'s workaround still needs.
 - [x] **1e.** B1: `emits-on-error` added to the dkskills checker (O1, O2,

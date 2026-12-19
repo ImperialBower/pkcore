@@ -906,6 +906,19 @@ param = "self"
 class = "state"
 
 [[transitions]]
+id = "TR-advance_button"
+ref = "casino::session::PokerSession::advance_button"
+doc = "Move the button between hands so the big blind passes to the next player (TDA 2024 Rule 32)."
+emits = ["MoveButton"]
+# [[transitions.preconditions]]
+# doc = "no hand is in progress: the last one was ended or aborted"
+# fails-with = "HandInProgress"
+
+[[transitions.arguments]]
+param = "self"
+class = "state"
+
+[[transitions]]
 id = "TR-start_hand"
 ref = "casino::session::PokerSession::start_hand"
 doc = "Shuffle with OS randomness and start a hand. Only with the `entropy` feature; start_hand_with is the pure twin."
@@ -1291,8 +1304,5 @@ about = "casino::session::PokerSession::next_actor"
 doc = "On an error from next_actor or next_step, call abort_hand. Do not continue the hand."
 rationale = "Advancing a street sweeps the bets, then deals. If the deal fails, the street is half done and no GamePhase names that state (docs/KERNEL_ADR.md §5, purity audit fix 5)."
 
-[[obligations]]
-id = "OB-6"
-about = "casino::table::Table::button_up"
-doc = "Move the button between hands: call session.table.button_up() after end_hand. This is the one table write OB-1 allows today."
-rationale = "PokerSession never moves the button; only Dealer does. Until a session step owns it, no transition on this surface emits MoveButton (EPIC-124 follow-up)."
+# OB-6 is retired: TR-advance_button moves the button (EPIC-124a 1c). It said
+# to call session.table.button_up() after end_hand. Never reuse the id.

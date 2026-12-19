@@ -289,6 +289,57 @@ impl PokerSession {
         self.table.eliminate_busted()
     }
 
+    /// Moves the button between hands, so the big blind passes to the next
+    /// player, and logs `MoveButton`.
+    ///
+    /// The move follows TDA 2024 Rule 32 (dead button), as
+    /// [`Table::button_up`] does. Call it after [`end_hand`](Self::end_hand)
+    /// or [`abort_hand`](Self::abort_hand), before the next
+    /// [`start_hand`](Self::start_hand). Use it in place of
+    /// `session.table.button_up()`; never call both for one hand.
+    ///
+    /// # Domain
+    ///
+    /// - **Role:** decider
+    /// - **Inputs:**
+    ///   - self: state
+    ///
+    /// # Errors
+    ///
+    /// [`PKError::HandInProgress`] while a hand is in progress
+    /// ([`Self::is_hand_in_progress`]). The session is left untouched.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::casino::action::PlayerAction;
+    /// use pkcore::casino::game::ForcedBets;
+    /// use pkcore::casino::session::PokerSession;
+    /// use pkcore::casino::table::{Player, Seat, Seats, Table};
+    /// use pkcore::PKError;
+    ///
+    /// let seats = Seats::new(vec![
+    ///     Seat::new(Player::new_with_chips("A".to_string(), 1_000)),
+    ///     Seat::new(Player::new_with_chips("B".to_string(), 1_000)),
+    ///     Seat::new(Player::new_with_chips("C".to_string(), 1_000)),
+    /// ]);
+    /// let mut session = PokerSession::new(Table::nlh_from_seats(seats, ForcedBets::new(5, 10)));
+    /// session.run_hand(|_, _| PlayerAction::Fold).unwrap();
+    ///
+    /// let button = session.table.button;
+    /// session.advance_button().unwrap();
+    /// assert_ne!(button, session.table.button);
+    ///
+    /// // Not while a hand is being played.
+    /// session.start_hand().unwrap();
+    /// assert_eq!(Err(PKError::HandInProgress), session.advance_button());
+    /// ```
+    pub fn advance_button(&mut self) -> Result<(), PKError> {
+        self.ensure_no_hand_in_progress()?;
+        self.table.button_up();
+        Ok(())
+    }
+
     /// Returns the number of seats with a non-zero chip stack.
     ///
     /// # Domain
@@ -1527,6 +1578,43 @@ mod tests {
         assert_eq!(2, new_hands);
     }
 
+    // EPIC-124a 1c: the button is a session step.
+    #[test]
+    fn advance_button__between_hands_moves_the_button_and_logs_move_button() {
+        use crate::casino::action::TableAction;
+        let mut session = Fixture::three_player_session();
+        session.run_hand(|_, _| PlayerAction::Fold).unwrap();
+        let mut expected = session.table.clone();
+        expected.button_up();
+
+        assert_eq!(Ok(()), session.advance_button());
+
+        assert_eq!(expected.button, session.table.button);
+        assert_eq!(
+            Some(&TableAction::MoveButton(session.table.button)),
+            session.table.event_log.last()
+        );
+    }
+
+    #[test]
+    fn advance_button__before_the_first_hand_is_accepted() {
+        let mut session = Fixture::three_player_session();
+        let button = session.table.button;
+
+        assert_eq!(Ok(()), session.advance_button());
+        assert_ne!(button, session.table.button);
+    }
+
+    #[test]
+    fn advance_button__during_a_hand_is_refused_and_changes_nothing() {
+        let mut session = Fixture::three_player_session();
+        session.start_hand_with_deck(Cards::deck()).unwrap();
+        let table = session.table.clone();
+
+        assert_eq!(Err(PKError::HandInProgress), session.advance_button());
+        assert_eq!(table, session.table);
+    }
+
     #[test]
     fn start_hand_with_deck__applies_pending_blinds_like_start_hand_with() {
         let mut session = Fixture::seeded_two_player_session();
@@ -1616,7 +1704,7 @@ mod tests {
         let mut session = Fixture::two_player_session();
         session.run_hand(|_, _| PlayerAction::Fold).unwrap();
         assert_eq!(session.hand_number, 1);
-        session.table.button_up();
+        session.advance_button().unwrap();
         session.run_hand(|_, _| PlayerAction::Fold).unwrap();
         assert_eq!(session.hand_number, 2);
     }
