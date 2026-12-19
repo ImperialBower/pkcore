@@ -470,3 +470,170 @@ Exit criteria:
 3. `docs/PKCORE_LEDGER.md` exists and is regenerated, not hand-edited.
 4. `cargo test --all-features` and `make ayce` stay green; no public API change
    unless 0d chose (B).
+
+---
+
+## References
+
+The ontology file is not a new idea. Each part of it comes from older work.
+This section names that work, so a reader can learn the theory behind each
+field. Links checked 19 December 2026.
+
+### Map: file part → theory
+
+| Part of `pkcore.ontology.toml` | Theory | Read first |
+|---|---|---|
+| `[[transitions.preconditions]]`, `fails-with` | Design by Contract; Hoare logic | Meyer 1992 |
+| `INV-n` invariants | Class and aggregate invariants | Meyer 1992; Evans 2003 |
+| `emits` | Domain events; event sourcing | Evans 2003; Fowler 2005 |
+| Argument classes (`state`, `fact`, `judgment`, `entropy`, `clock`, …) | Functional core, imperative shell; sans-I/O; essential vs accidental state | Bernhardt 2012; Moseley & Marks 2006 |
+| `[[obligations]]`, "the shell must not re-check" | Consumer-driven contracts; ports and adapters | Robinson 2006; Cockburn 2005 |
+| `does-not-answer`, `[[not-this-kernel]]` | Information hiding; bounded contexts | Parnas 1972; Evans 2003 |
+| `pins: INV-n` markers | Requirements traceability | Gotel & Finkelstein 1994 |
+| The file as one shared ID space | Ontology as a shared, explicit vocabulary | Gruber 1993 |
+| INV-49, held by the compiler | Make illegal states unrepresentable | Minsky 2011; King 2019 |
+
+### Contracts: preconditions, postconditions, invariants
+
+- C. A. R. Hoare (1969), *An Axiomatic Basis for Computer Programming*,
+  Communications of the ACM 12(10) —
+  <https://doi.org/10.1145/363235.363259>. The `{P} S {Q}` triple: a
+  precondition, a step, a postcondition. Each `[[transitions]]` entry is the
+  prose form of one triple.
+- Bertrand Meyer (1992), *Applying "Design by Contract"*, IEEE Computer
+  25(10) — <https://doi.org/10.1109/2.161279>. Preconditions are the caller's
+  duty; postconditions and invariants are the supplier's. This split is the
+  line between `[[obligations]]` (the shell) and `INV-n` (the kernel).
+- Bertrand Meyer (1997), *Object-Oriented Software Construction*, 2nd ed.,
+  Prentice Hall. Chapter 11 is the full treatment of contracts and class
+  invariants.
+- Barbara Liskov and Stephen Zilles (1974), *Programming with Abstract Data
+  Types*, ACM SIGPLAN Notices 9(4) — <https://doi.org/10.1145/942572.807045>.
+  A type is defined by its operations and their rules, not by its fields. This
+  is why the ontology lists transitions and reads, not struct layouts.
+
+### Domain-Driven Design: aggregates, events, boundaries
+
+- Eric Evans (2003), *Domain-Driven Design: Tackling Complexity in the Heart
+  of Software*, Addison-Wesley. The source of the role words the `# Domain`
+  blocks use: value object, aggregate (consistency boundary), domain event,
+  bounded context. Overview: <https://martinfowler.com/bliki/DomainDrivenDesign.html>.
+- Vaughn Vernon (2011), *Effective Aggregate Design*, parts I–III —
+  <https://www.dddcommunity.org/library/vernon_2011/>. One aggregate holds its
+  invariants inside one transaction. `Table` and `PokerSession` are the two
+  aggregates; `apply_action` is the one all-or-nothing step.
+- Vaughn Vernon (2013), *Implementing Domain-Driven Design*, Addison-Wesley.
+  Chapter 8 covers domain events.
+- Scott Wlaschin (2018), *Domain Modeling Made Functional*, Pragmatic
+  Bookshelf — <https://pragprog.com/titles/swdddf/domain-modeling-made-functional/>.
+  DDD with types: workflows as functions from command to events, errors as
+  data. The nearest book to how a Rust kernel states its rules.
+- Martin Fowler (2005), *Event Sourcing* —
+  <https://martinfowler.com/eaaDev/EventSourcing.html>. The event log is the
+  record of every change. Why O2 wants every `TableAction` case emitted by some
+  transition, and why
+  [EPIC-124a](EPIC-124a_TableAction_Event_Log.md) separates events from
+  diagnostics.
+
+### Kernel and shell: what crosses the boundary
+
+- Gary Bernhardt (2012), *Boundaries* (talk) —
+  <https://www.destroyallsoftware.com/talks/boundaries>, and *Functional Core,
+  Imperative Shell* (screencast) —
+  <https://www.destroyallsoftware.com/screencasts/catalog/functional-core-imperative-shell>.
+  The kernel decides; the shell does I/O. The origin of the kernel/shell words
+  in `docs/KERNEL_ADR.md`.
+- Alistair Cockburn (2005), *Hexagonal Architecture* (ports and adapters) —
+  <https://alistair.cockburn.us/hexagonal-architecture/>. The shell talks to
+  the kernel only through declared ports. Transitions and reads are those
+  ports.
+- Ben Moseley and Peter Marks (2006), *Out of the Tar Pit* —
+  <https://curtclifton.net/papers/MoseleyMarks06a.pdf>. Splits essential state
+  and input from accidental state. The argument classes are one way to name
+  each input: a player's `judgment`, the shell's `entropy`, a `clock` the
+  kernel never reads itself.
+- *Writing I/O-Free (Sans-I/O) Protocol Implementations* —
+  <https://sans-io.readthedocs.io/>. A protocol core that takes bytes, time
+  and randomness as arguments. The same reason `start_hand_with(rng)` takes
+  `entropy` from the caller.
+- David L. Parnas (1972), *On the Criteria to Be Used in Decomposing Systems
+  into Modules*, Communications of the ACM 15(12) —
+  <https://doi.org/10.1145/361598.361623>. A module hides a decision. A
+  `does-not-answer` entry states, on purpose, what the kernel hides or does
+  not know.
+- Michael Nygard (2011), *Documenting Architecture Decisions* —
+  <https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions>.
+  The ADR form `docs/KERNEL_ADR.md` follows. The ontology cites the ADR; it
+  does not restate it.
+
+### Contracts between teams and repos
+
+- Ian Robinson (2006), *Consumer-Driven Contracts: A Service Evolution
+  Pattern* — <https://martinfowler.com/articles/consumerDrivenContracts.html>.
+  Consumers state what they rely on; the provider keeps it true. The ledger
+  (`docs/PKCORE_LEDGER.md`) is the provider side of that for `pkdealer`,
+  `pkcore.js` and `pkwasm`.
+- WIT, the WebAssembly Interface Type language —
+  <https://component-model.bytecodealliance.org/design/wit.html>. The
+  `world` field waits for this. A WIT world carries types, not rules; the
+  ontology carries the rules.
+
+### Ontology and traceability
+
+- Thomas R. Gruber (1993), *A Translation Approach to Portable Ontology
+  Specifications*, Knowledge Acquisition 5(2) —
+  <https://doi.org/10.1006/knac.1993.1008>. The classic definition: "an
+  explicit specification of a conceptualization". Here the conceptualization
+  is one hand at one table; the file is its explicit form.
+- Orlena Gotel and Anthony Finkelstein (1994), *An Analysis of the
+  Requirements Traceability Problem*, ICRE '94 —
+  <https://doi.org/10.1109/ICRE.1994.292398>. A requirement must link both
+  ways: to its source and to its proof. O3 checks one direction (each `INV-n`
+  has a `pins:` test); the `# Domain` citation checks the other.
+
+### Rules the compiler holds
+
+- Yaron Minsky (2011), *Effective ML Revisited* —
+  <https://blog.janestreet.com/effective-ml-revisited/>. "Make illegal states
+  unrepresentable." INV-49 (`Deck` has a private field and no constructor) is
+  held this way, which is why no `#[test]` can pin it (Finding 9).
+- Alexis King (2019), *Parse, Don't Validate* —
+  <https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/>.
+  Turn a checked fact into a type, so no later code re-checks it. The same aim
+  as the obligation "the shell must not re-check a rule the kernel enforces".
+- rustdoc `compile_fail` doc tests —
+  <https://doc.rust-lang.org/rustdoc/write-documentation/documentation-tests.html>,
+  and the `trybuild` crate — <https://github.com/dtolnay/trybuild>. Two ways
+  to pin a compiler-held invariant such as INV-49.
+
+### Checking rules beyond tests
+
+These go past this EPIC. They show where a pinned invariant can go next.
+
+- Koen Claessen and John Hughes (2000), *QuickCheck: A Lightweight Tool for
+  Random Testing of Haskell Programs*, ICFP —
+  <https://doi.org/10.1145/351240.351266>. An invariant stated as a property
+  over random inputs. A `pins:` test can be a property test.
+- Leslie Lamport (2002), *Specifying Systems* (TLA+) —
+  <https://lamport.azurewebsites.net/tla/book.html>. A state machine as
+  states, actions and invariants: the same three parts as transitions,
+  `emits` and `INV-n`, but checked by a model checker.
+- Daniel Jackson (2012), *Software Abstractions*, rev. ed., MIT Press; Alloy —
+  <https://alloytools.org/>. Light formal models of structure and rules.
+- [EPIC-126 Lean Proofs](EPIC-126_Lean_Proofs.md) — the pkcore plan to prove
+  some invariants in Lean, not only test them.
+
+### Formats and project sources
+
+- TOML v1.0.0 — <https://toml.io/en/v1.0.0>. The file format.
+- Rust API Guidelines — <https://rust-lang.github.io/api-guidelines/>.
+  C-FAILURE asks that each error condition be documented, the same goal as
+  `fails-with`.
+- dkskills `skills/kernel-ontology/references/format.md` — the field
+  definitions and checks O1–O7. dkskills `skills/dddocs` — the `# Domain`
+  block format and role words.
+- [`docs/KERNEL_ADR.md`](../KERNEL_ADR.md) — the kernel boundary.
+- [`docs/audits/KERNEL_PURITY_AUDIT.md`](../audits/KERNEL_PURITY_AUDIT.md) —
+  what the lean build may and may not touch.
+- [`docs/analysis/DOMAIN_ROLES_REPORT.md`](../analysis/DOMAIN_ROLES_REPORT.md) —
+  the role inventory.
