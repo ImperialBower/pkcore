@@ -64,9 +64,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   case: delete the dead ones in one breaking release, and have the kernel
   emit `AllFoldedTo`, `NewHand`, `ShuffleDeck` and `MoveButton`. See
   [EPIC-124a](docs/epics/EPIC-124a_TableAction_Event_Log.md).
-- The session tests' setup helpers are now associated functions of a
-  `Fixture` unit struct, not free functions, to match the house rule. Tests
-  only; no behaviour change.
+- The test setup helpers in `casino::session`, `casino::table::transition`
+  and `bot::sim` are now associated functions of a `Fixture` unit struct,
+  not free functions, to match the house rule. Tests only; no behaviour
+  change.
 
 ## [0.24.4] - 2026-12-19
 

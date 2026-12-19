@@ -197,23 +197,56 @@ mod transition_surface_tests {
     use crate::casino::state::PlayerState;
     use crate::casino::table::{Player, Seat, Seats};
 
-    /// A 3-handed 50/100 NL table advanced to the first preflop decision (UTG
-    /// facing the big blind).
-    fn nlh_at_utg() -> Table {
-        let seats = Seats::new(vec![
-            Seat::new(Player::new_with_chips("Alice".to_string(), 10_000)),
-            Seat::new(Player::new_with_chips("Bob".to_string(), 10_000)),
-            Seat::new(Player::new_with_chips("Carol".to_string(), 10_000)),
-        ]);
-        let mut t = Table::nlh_from_seats(seats, ForcedBets::new(50, 100));
-        t.act_forced_bets().expect("forced bets");
-        t.deal_cards_to_seats().expect("deal");
-        t
+    /// Shared setup for these tests.
+    struct Fixture;
+
+    impl Fixture {
+        /// A 3-handed 50/100 NL table advanced to the first preflop decision (UTG
+        /// facing the big blind).
+        fn nlh_at_utg() -> Table {
+            let seats = Seats::new(vec![
+                Seat::new(Player::new_with_chips("Alice".to_string(), 10_000)),
+                Seat::new(Player::new_with_chips("Bob".to_string(), 10_000)),
+                Seat::new(Player::new_with_chips("Carol".to_string(), 10_000)),
+            ]);
+            let mut t = Table::nlh_from_seats(seats, ForcedBets::new(50, 100));
+            t.act_forced_bets().expect("forced bets");
+            t.deal_cards_to_seats().expect("deal");
+            t
+        }
+
+        /// Three seats limped to the big blind, who now has the option: `to_call`
+        /// is 0 but a bet of one big blind already stands.
+        fn nlh_at_big_blind_option() -> (Table, u8) {
+            let mut t = Fixture::nlh_at_utg();
+            let utg = t.next_to_act();
+            t.act_call(utg).expect("utg calls");
+            let small_blind = t.next_to_act();
+            t.act_call(small_blind).expect("sb completes");
+            let big_blind = t.next_to_act();
+            (t, big_blind)
+        }
+
+        /// A 3-handed fixed-limit stud table (ante 2, bring-in 5, small bet 20, big
+        /// bet 40) advanced past the forced bring-in to the first voluntary actor
+        /// (the "completer"), mirroring `PokerSession::start_hand`'s setup order.
+        fn stud_at_completer() -> Table {
+            let seats = Seats::new(vec![
+                Seat::new(Player::new_with_chips("Alice".to_string(), 10_000)),
+                Seat::new(Player::new_with_chips("Bob".to_string(), 10_000)),
+                Seat::new(Player::new_with_chips("Carol".to_string(), 10_000)),
+            ]);
+            let mut t = Table::stud_hi_from_seats(seats, 2, 5, 20, 40).unwrap();
+            t.act_forced_bets().expect("antes");
+            t.deal_stud_3rd_street().expect("deal 3rd");
+            t.act_bring_in().expect("bring-in"); // forced post, like blinds
+            t
+        }
     }
 
     #[test]
     fn legal_actions__utg_facing_bb_is_fold_call_raise_allin_no_check() {
-        let t = nlh_at_utg();
+        let t = Fixture::nlh_at_utg();
         let utg = t.next_to_act();
         let actions = t.legal_actions(utg);
 
@@ -228,7 +261,7 @@ mod transition_surface_tests {
 
     #[test]
     fn legal_actions__empty_for_folded_seat() {
-        let mut t = nlh_at_utg();
+        let mut t = Fixture::nlh_at_utg();
         let utg = t.next_to_act();
         t.act_fold(utg).expect("fold");
         // A folded seat has no decision to make.
@@ -237,13 +270,13 @@ mod transition_surface_tests {
 
     #[test]
     fn legal_actions__empty_for_unknown_seat() {
-        let t = nlh_at_utg();
+        let t = Fixture::nlh_at_utg();
         assert_eq!(t.legal_actions(99), [] as [crate::casino::action::PlayerAction; 0]);
     }
 
     #[test]
     fn apply_action__fold_advances_and_folds_the_seat() {
-        let mut t = nlh_at_utg();
+        let mut t = Fixture::nlh_at_utg();
         let utg = t.next_to_act();
         t.apply_action(utg, PlayerAction::Fold).expect("apply fold");
 
@@ -255,7 +288,7 @@ mod transition_surface_tests {
     /// `InvalidPlayerAction` to the event log. A refusal changes nothing.
     #[test]
     fn apply_action__out_of_turn_is_refused_and_changes_nothing() {
-        let mut t = nlh_at_utg();
+        let mut t = Fixture::nlh_at_utg();
         let utg = t.next_to_act();
         let wrong = (0..3u8).find(|&seat| seat != utg).unwrap();
         let before = t.clone();
@@ -283,29 +316,17 @@ mod transition_surface_tests {
     #[test]
     fn every_legal_action_is_accepted_by_apply_action() {
         // pins: INV-2
-        let seat = nlh_at_utg().next_to_act();
-        let actions = nlh_at_utg().legal_actions(seat);
+        let seat = Fixture::nlh_at_utg().next_to_act();
+        let actions = Fixture::nlh_at_utg().legal_actions(seat);
         assert_ne!(actions, [] as [crate::casino::action::PlayerAction; 0]);
 
         for action in actions {
-            let mut t = nlh_at_utg();
+            let mut t = Fixture::nlh_at_utg();
             assert!(
                 t.apply_action(seat, action).is_ok(),
                 "legal_actions reported {action:?} but apply_action rejected it"
             );
         }
-    }
-
-    /// Three seats limped to the big blind, who now has the option: `to_call`
-    /// is 0 but a bet of one big blind already stands.
-    fn nlh_at_big_blind_option() -> (Table, u8) {
-        let mut t = nlh_at_utg();
-        let utg = t.next_to_act();
-        t.act_call(utg).expect("utg calls");
-        let small_blind = t.next_to_act();
-        t.act_call(small_blind).expect("sb completes");
-        let big_blind = t.next_to_act();
-        (t, big_blind)
     }
 
     /// `DEFECT_007`: `legal_actions` is explicit that re-opening an already
@@ -314,7 +335,7 @@ mod transition_surface_tests {
     /// the betting ladder without being rejected.
     #[test]
     fn act_bet_over_a_standing_bet_matches_act_raise() {
-        let (table, big_blind) = nlh_at_big_blind_option();
+        let (table, big_blind) = Fixture::nlh_at_big_blind_option();
         assert_eq!(0, table.to_call(big_blind), "fixture: the option, not a call");
         assert_eq!(100, table.bet, "fixture: one big blind stands");
 
@@ -346,7 +367,7 @@ mod transition_surface_tests {
     /// the absolute amount, because the delta over zero is the amount.
     #[test]
     fn act_bet_opening_the_betting_records_the_full_amount_as_the_increment() {
-        let mut t = nlh_at_utg();
+        let mut t = Fixture::nlh_at_utg();
         t.act_call(t.next_to_act()).expect("utg calls");
         t.act_call(t.next_to_act()).expect("sb completes");
         t.act_check(t.next_to_act()).expect("bb checks");
@@ -363,25 +384,9 @@ mod transition_surface_tests {
 
     // ── Stud/razz: voluntary betting after the forced bring-in ────────────────
 
-    /// A 3-handed fixed-limit stud table (ante 2, bring-in 5, small bet 20, big
-    /// bet 40) advanced past the forced bring-in to the first voluntary actor
-    /// (the "completer"), mirroring `PokerSession::start_hand`'s setup order.
-    fn stud_at_completer() -> Table {
-        let seats = Seats::new(vec![
-            Seat::new(Player::new_with_chips("Alice".to_string(), 10_000)),
-            Seat::new(Player::new_with_chips("Bob".to_string(), 10_000)),
-            Seat::new(Player::new_with_chips("Carol".to_string(), 10_000)),
-        ]);
-        let mut t = Table::stud_hi_from_seats(seats, 2, 5, 20, 40).unwrap();
-        t.act_forced_bets().expect("antes");
-        t.deal_stud_3rd_street().expect("deal 3rd");
-        t.act_bring_in().expect("bring-in"); // forced post, like blinds
-        t
-    }
-
     #[test]
     fn legal_actions__stud_completer_can_fold_call_and_complete() {
-        let t = stud_at_completer();
+        let t = Fixture::stud_at_completer();
         let completer = t.next_to_act();
         let actions = t.legal_actions(completer);
 
@@ -400,12 +405,12 @@ mod transition_surface_tests {
     #[test]
     fn every_legal_action_is_accepted_by_apply_action__stud() {
         // pins: INV-2
-        let completer = stud_at_completer().next_to_act();
-        let actions = stud_at_completer().legal_actions(completer);
+        let completer = Fixture::stud_at_completer().next_to_act();
+        let actions = Fixture::stud_at_completer().legal_actions(completer);
         assert_ne!(actions, [] as [crate::casino::action::PlayerAction; 0]);
 
         for action in actions {
-            let mut t = stud_at_completer();
+            let mut t = Fixture::stud_at_completer();
             assert!(
                 t.apply_action(completer, action).is_ok(),
                 "legal_actions reported {action:?} but apply_action rejected it in stud"
@@ -421,7 +426,7 @@ mod transition_surface_tests {
     #[test]
     fn fixed_limit_all_in_at_cap_degrades_to_call_not_error() {
         // pins: INV-2, INV-3
-        let mut t = stud_at_completer();
+        let mut t = Fixture::stud_at_completer();
         let completer = t.next_to_act();
         t.apply_action(completer, PlayerAction::Raise(20)).unwrap(); // complete to small bet
         t.raises_this_street = 99; // force the per-street raise cap
