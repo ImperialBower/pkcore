@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.24.2] - 2026-12-19
+
+### Changed
+
+- The bot marathon test now reads its hand count from `MARATHON_HANDS`
+  (default 1000), so long stress runs need no code edit. Run
+  `make marathon 10000` or `make marathon MARATHON_HANDS=10000`. The test is
+  renamed `bot_marathon__hands_without_error`. CI still runs 1000 hands.
+
 ## [0.24.1] - 2026-12-19
 
 ### Changed

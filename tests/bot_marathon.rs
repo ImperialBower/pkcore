@@ -1,7 +1,7 @@
-//! Integration test: 1000-hand bot marathon with all 8 standard profiles.
+//! Integration test: bot marathon with all 8 standard profiles.
 #![allow(non_snake_case)]
 //!
-//! Plays 1000 hands of NLH with all 8 bot profiles on 8 seats. After every
+//! Plays `MARATHON_HANDS` hands (default 1000) of NLH with all 8 bot profiles on 8 seats. After every
 //! hand the test:
 //!   - builds a [`HandHistory`] and pushes it to a running [`HandCollection`]
 //!   - serializes the hand to YAML, deserializes it, and replays it via
@@ -16,7 +16,10 @@
 //! Run with:
 //! ```text
 //! cargo test --test bot_marathon -- --include-ignored --nocapture
+//! MARATHON_HANDS=10000 cargo test --test bot_marathon -- --include-ignored --nocapture
 //! ```
+//!
+//! Or `make marathon` / `make marathon 10000`.
 
 use pkcore::bot::profile::BotProfile;
 use pkcore::casino::game::ForcedBets;
@@ -28,7 +31,8 @@ const SB: usize = 50;
 const BB: usize = 100;
 /// 10,000 BB each — makes busting in ≤1000 hands essentially impossible.
 const STARTING_CHIPS: usize = 1_000_000;
-const NUM_HANDS: usize = 1_000;
+/// Hand count when `MARATHON_HANDS` is unset.
+const DEFAULT_NUM_HANDS: usize = 1_000;
 const SOURCE: &str = "bot_marathon";
 const PROGRESS_INTERVAL: usize = 100;
 
@@ -87,8 +91,8 @@ fn validate_last_hand(hand_num: usize, collection: &HandCollection) {
     }
 }
 
-/// Plays 1000 hands of NLH using all 8 standard bot profiles, validating chip
-/// audit and YAML replay consistency after every hand.
+/// Plays `MARATHON_HANDS` hands (default 1000) of NLH using all 8 standard bot
+/// profiles, validating chip audit and YAML replay consistency after every hand.
 ///
 /// On any error the full game YAML is included in the panic message for
 /// offline debugging. Run with:
@@ -97,8 +101,17 @@ fn validate_last_hand(hand_num: usize, collection: &HandCollection) {
 /// cargo test --test bot_marathon -- --include-ignored --nocapture
 /// ```
 #[test]
-#[ignore = "marathon: 1000 hands with 8 bots; use --include-ignored"]
-fn bot_marathon__1000_hands_without_error() {
+#[ignore = "marathon: MARATHON_HANDS (default 1000) hands with 8 bots; use --include-ignored"]
+fn bot_marathon__hands_without_error() {
+    let num_hands: usize = match std::env::var("MARATHON_HANDS") {
+        Ok(raw) => match raw.trim().parse() {
+            Ok(0) | Err(_) => panic!("MARATHON_HANDS must be a positive integer, got {raw:?}"),
+            Ok(count) => count,
+        },
+        Err(_) => DEFAULT_NUM_HANDS,
+    };
+    println!("bot_marathon: playing {num_hands} hands");
+
     let profiles = BotProfile::default_profiles();
 
     let seats_vec: Vec<Seat> = profiles
@@ -111,7 +124,7 @@ fn bot_marathon__1000_hands_without_error() {
     let mut collection = HandCollection::new();
     let mut hands_played = 0usize;
 
-    for hand_num in 1..=NUM_HANDS {
+    for hand_num in 1..=num_hands {
         session.eliminate_busted();
         if session.count_funded() < 2 {
             break;
@@ -228,13 +241,13 @@ fn bot_marathon__1000_hands_without_error() {
         hands_played = hand_num;
 
         if hand_num % PROGRESS_INTERVAL == 0 {
-            println!("bot_marathon: {hand_num}/{NUM_HANDS} hands complete");
+            println!("bot_marathon: {hand_num}/{num_hands} hands complete");
         }
     }
 
     assert!(
-        hands_played >= NUM_HANDS,
-        "marathon ended early after only {hands_played} hands (needed {NUM_HANDS})"
+        hands_played >= num_hands,
+        "marathon ended early after only {hands_played} hands (needed {num_hands})"
     );
 
     println!("bot_marathon: complete — {hands_played} hands played without error");

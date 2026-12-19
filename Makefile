@@ -21,7 +21,7 @@ help:
 	@echo "  make ci-fresh        - Like ci, but 'cargo update' first to match CI's fresh deps"
 	@echo "  make nextest         - Run tests with cargo-nextest (installs if missing)"
 	@echo "  make heavy           - Run ignored heavy tests"
-	@echo "  make marathon        - Run 1000-hand bot marathon stress test"
+	@echo "  make marathon [N]    - Run N-hand bot marathon stress test (default 1000)"
 	@echo "  make test-debug-json - Run tests with debug-json feature (save/load use JSON)"
 	@echo "  make build_test      - Clean, build, nextest, and doc tests"
 	@echo "  make fmt             - Format code"
@@ -108,9 +108,20 @@ ci-fresh:
 heavy:
 	cargo test $(FULL) --test heavy_tests -- --ignored
 
-# Run the 1000-hand bot marathon stress test
+# Run the bot marathon stress test: `make marathon` (1000 hands) or
+# `make marathon 10000`. `make marathon MARATHON_HANDS=10000` also works.
+# The extra word is turned into the hand count and a no-op target.
+ifeq (marathon,$(firstword $(MAKECMDGOALS)))
+  MARATHON_ARG := $(word 2,$(MAKECMDGOALS))
+  ifneq ($(MARATHON_ARG),)
+    MARATHON_HANDS := $(MARATHON_ARG)
+    $(eval $(MARATHON_ARG):;@:)
+  endif
+endif
+MARATHON_HANDS ?= 1000
+
 marathon:
-	cargo test $(FULL) --test bot_marathon -- --include-ignored --nocapture
+	MARATHON_HANDS=$(MARATHON_HANDS) cargo test $(FULL) --test bot_marathon -- --include-ignored --nocapture
 
 # Run tests with cargo-nextest (installs if not present)
 nextest:
