@@ -909,7 +909,7 @@ class = "state"
 id = "TR-start_hand"
 ref = "casino::session::PokerSession::start_hand"
 doc = "Shuffle with OS randomness and start a hand. Only with the `entropy` feature; start_hand_with is the pure twin."
-emits = ["ForcedBetSmallBlind", "ForcedBetBigBlind", "BetAnteForced", "ActionTo", "DealingXCards", "DealtPlayers", "Dealt", "StudBringInPost"]
+emits = ["ShuffleDeck", "NewHand", "ForcedBetSmallBlind", "ForcedBetBigBlind", "BetAnteForced", "ActionTo", "DealingXCards", "DealtPlayers", "Dealt", "StudBringInPost"]
 # Preconditions: as TR-start_hand_with.
 # [[transitions.preconditions]]
 # doc = "no hand is in progress: the last one was ended or aborted (DEFECT_052)"
@@ -941,7 +941,7 @@ class = "state"
 id = "TR-start_hand_with"
 ref = "casino::session::PokerSession::start_hand_with"
 doc = "Shuffle with the caller's RNG, post forced bets, deal the first cards."
-emits = ["ForcedBetSmallBlind", "ForcedBetBigBlind", "BetAnteForced", "ActionTo", "DealingXCards", "DealtPlayers", "Dealt", "StudBringInPost"]
+emits = ["ShuffleDeck", "NewHand", "ForcedBetSmallBlind", "ForcedBetBigBlind", "BetAnteForced", "ActionTo", "DealingXCards", "DealtPlayers", "Dealt", "StudBringInPost"]
 
 [[transitions.arguments]]
 param = "self"
@@ -977,7 +977,7 @@ class = "entropy"
 id = "TR-start_hand_with_deck"
 ref = "casino::session::PokerSession::start_hand_with_deck"
 doc = "Start a hand from the caller's deck, without shuffling it."
-emits = ["ForcedBetSmallBlind", "ForcedBetBigBlind", "BetAnteForced", "ActionTo", "DealingXCards", "DealtPlayers", "Dealt", "StudBringInPost"]
+emits = ["NewHand", "ForcedBetSmallBlind", "ForcedBetBigBlind", "BetAnteForced", "ActionTo", "DealingXCards", "DealtPlayers", "Dealt", "StudBringInPost"]
 # [[transitions.preconditions]]
 # doc = "the deck holds exactly 52 cards"
 # fails-with = "InvalidCardCount"

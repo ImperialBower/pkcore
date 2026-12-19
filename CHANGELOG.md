@@ -64,6 +64,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   case: delete the dead ones in one breaking release, and have the kernel
   emit `AllFoldedTo`, `NewHand`, `ShuffleDeck` and `MoveButton`. See
   [EPIC-124a](docs/epics/EPIC-124a_TableAction_Event_Log.md).
+- **`PokerSession` now logs the start of each hand** (EPIC-124a, 1b).
+  `start_hand` and `start_hand_with` add `ShuffleDeck` and then `NewHand` to
+  the event log, the same two entries, in the same order, as
+  `Dealer::start_hand`. `start_hand_with_deck` does not shuffle, so it adds
+  `NewHand` only. The shuffle is unchanged, so a seed still deals the same
+  cards. A consumer that counts or prints a session's log sees the new
+  entries; `pkdealer`'s `GetEventLog` text gains two lines per hand.
 - The test setup helpers in `casino::session`, `casino::table::transition`
   and `bot::sim` are now associated functions of a `Fixture` unit struct,
   not free functions, to match the house rule. Tests only; no behaviour

@@ -17,9 +17,10 @@ fix.
   breaking release last.
 - **Proves it:** `make ontology` exits 0 with no `--report`, then
   `make ontology-ledger` writes `docs/PKCORE_LEDGER.md`.
-- **Status:** Phase 0 done. Every fate decided (19 December 2026: the
-  proposals below, as written). `NotEnoughCards` and `TooManyCards` declared
-  (0c), 22 HARD left. Grounded at `90e81567`, 27 October 2026; re-checked
+- **Status:** Phase 0 done; Phase 1 has 1a and 1b done. Every fate decided
+  (19 December 2026: the proposals below, as written). `NotEnoughCards` and
+  `TooManyCards` declared (0c); `PokerSession` logs `ShuffleDeck` and
+  `NewHand` (1b). 20 HARD left. Grounded at `90e81567`, 27 October 2026; re-checked
   against `3c4e44cd` (`0.25.0`), 19 December 2026.
 
 ---
@@ -90,7 +91,7 @@ emits it too: `SimTable::run_hand` calls `self.table.button_up()`
 | `NotEnoughCards`, `TooManyCards` declared on `end_hand`, `abort_hand` | **Complete** (19 Dec 2026; 24 → 22 HARD) |
 | `emits-on-error` in the dkskills checker; `ChipAuditFailed` declared | **Complete** (27 Oct 2026; dkskills change not yet committed) |
 | Out-of-turn rejection stops writing the log (Finding 1) | **Complete** (`0.25.0`, [DEFECT_053](../defects/DEFECT_053_refused_action_writes_the_log.md)) |
-| `PokerSession` emits `NewHand` and `ShuffleDeck` | Planned |
+| `PokerSession` emits `NewHand` and `ShuffleDeck` | **Complete** (`0.25.0`; 22 → 20 HARD) |
 | `PokerSession::advance_button` emits `MoveButton` | Planned |
 | Fold-win emits `AllFoldedTo` | Planned |
 | Dead cases deprecated | Planned |
@@ -413,9 +414,16 @@ ledger would promise events nobody emits.
   (`src/casino/table/actions.rs`), since `DEFECT_051`. Finding 2 is covered
   too: `apply_action_does_not_count_a_rejected_action` (`src/bot/sim.rs`) now
   checks the log length.
-- [ ] **1b.** `PokerSession` emits `NewHand` and `ShuffleDeck` (Design 2).
+- [x] **1b.** `PokerSession` emits `NewHand` and `ShuffleDeck` (Design 2).
   Fix the driver table at `src/casino/mod.rs:38`. Add `NewHand`,
   `ShuffleDeck` to the `start_hand*` `emits`.
+  *Done 19 December 2026.* `start_hand_with` calls `act_shuffle_deck_with`,
+  which runs the same `shuffle_in_place_with` as before, so a seed deals the
+  same cards (`tests/kernel_determinism.rs` and the five ignored
+  `tests/replay_consistency.rs` round trips pass). `begin_hand` calls
+  `act_new_hand`. The order is `ShuffleDeck`, then `NewHand`, as in
+  `Dealer::start_hand`. `start_hand_with_deck` logs `NewHand` only. Three
+  tests in `src/casino/session.rs`. `make ontology-report`: 22 → 20 HARD.
 - [ ] **1c.** `PokerSession::advance_button` (Design 3), with a
   `TR-advance_button` transition that emits `MoveButton`. Move pkcore's own
   callers: `tests/bot_marathon.rs:226`, `tests/replay_consistency.rs:152`,

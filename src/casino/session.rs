@@ -398,7 +398,9 @@ impl PokerSession {
     /// ```
     pub fn start_hand_with<R: rand::Rng + ?Sized>(&mut self, rng: &mut R) -> Result<(), PKError> {
         self.ensure_no_hand_in_progress()?;
-        self.table.deck.shuffle_in_place_with(rng);
+        // Logs `ShuffleDeck`; the same shuffle call as before, so a seed
+        // still deals the same cards.
+        self.table.act_shuffle_deck_with(rng);
         self.begin_hand()
     }
 
@@ -478,9 +480,11 @@ impl PokerSession {
         Ok(())
     }
 
-    /// Everything a hand start does once the deck is in place: apply the
-    /// pending forced bets, note the deck, post the forced bets, deal.
+    /// Everything a hand start does once the deck is in place: log
+    /// `NewHand`, apply the pending forced bets, note the deck, post the
+    /// forced bets, deal.
     fn begin_hand(&mut self) -> Result<(), PKError> {
+        self.table.act_new_hand();
         if let Some(pending) = self.pending_forced.take() {
             self.table.forced = pending;
         }
@@ -1470,6 +1474,57 @@ mod tests {
 
         assert_eq!(Ok(()), session.start_hand_with_deck(Cards::deck()));
         assert_eq!(2, session.hand_number);
+    }
+
+    // EPIC-124a 1b: the session logs the hand start, in Dealer's order.
+    #[test]
+    fn start_hand_with__logs_shuffle_deck_then_new_hand() {
+        use crate::casino::action::TableAction;
+        use rand::SeedableRng;
+        let mut session = Fixture::seeded_two_player_session();
+        let before = session.table.event_log.len();
+
+        session
+            .start_hand_with(&mut rand::rngs::SmallRng::seed_from_u64(7))
+            .unwrap();
+
+        assert_eq!(
+            [TableAction::ShuffleDeck, TableAction::NewHand],
+            session.table.event_log[before..before + 2]
+        );
+    }
+
+    #[test]
+    fn start_hand_with_deck__logs_new_hand_and_no_shuffle() {
+        use crate::casino::action::TableAction;
+        let mut session = Fixture::seeded_two_player_session();
+        let before = session.table.event_log.len();
+
+        session.start_hand_with_deck(Cards::deck()).unwrap();
+
+        let started = &session.table.event_log[before..];
+        assert_eq!(Some(&TableAction::NewHand), started.first());
+        assert!(!started.contains(&TableAction::ShuffleDeck));
+    }
+
+    #[test]
+    fn start_hand_with__logs_one_new_hand_per_hand() {
+        use crate::casino::action::TableAction;
+        use rand::SeedableRng;
+        let mut session = Fixture::seeded_two_player_session();
+        let mut rng = rand::rngs::SmallRng::seed_from_u64(7);
+
+        session.start_hand_with(&mut rng).unwrap();
+        session.abort_hand().unwrap();
+        session.start_hand_with(&mut rng).unwrap();
+
+        let new_hands = session
+            .table
+            .event_log
+            .iter()
+            .filter(|entry| **entry == TableAction::NewHand)
+            .count();
+        assert_eq!(2, new_hands);
     }
 
     #[test]
