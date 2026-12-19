@@ -26,6 +26,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   changes. When a short deck is passed during a hand, the error is now
   `HandInProgress`, not `InvalidCardCount`. See
   [DEFECT_052](docs/defects/DEFECT_052_start_hand_during_a_hand.md).
+- **A refused out-of-turn action no longer writes to the event log.** When
+  a seat acted out of turn, the table returned `TableActionOutOfOrder` but
+  first logged `InvalidPlayerAction`, so the refusal changed the table. Now
+  it changes nothing, like every other refusal. The error carries the same
+  value as before. `SimTable`'s stall check reads a longer log as progress,
+  so this also stops a refusal from looking like progress. See
+  [DEFECT_053](docs/defects/DEFECT_053_refused_action_writes_the_log.md).
 
 ### Changed
 

@@ -89,7 +89,7 @@ emits it too: `SimTable::run_hand` calls `self.table.button_up()`
 | Fate decided for each of the 25 cases | **Complete** (19 Dec 2026: all as proposed; `ChipAuditFailed` B1, 27 Oct) |
 | `NotEnoughCards`, `TooManyCards` declared on `end_hand`, `abort_hand` | **Complete** (19 Dec 2026; 24 → 22 HARD) |
 | `emits-on-error` in the dkskills checker; `ChipAuditFailed` declared | **Complete** (27 Oct 2026; dkskills change not yet committed) |
-| Out-of-turn rejection stops writing the log (Finding 1) | Planned |
+| Out-of-turn rejection stops writing the log (Finding 1) | **Complete** (`0.25.0`, [DEFECT_053](../defects/DEFECT_053_refused_action_writes_the_log.md)) |
 | `PokerSession` emits `NewHand` and `ShuffleDeck` | Planned |
 | `PokerSession::advance_button` emits `MoveButton` | Planned |
 | Fold-win emits `AllFoldedTo` | Planned |
@@ -230,7 +230,8 @@ then emits it.
 
 ## Findings this breakdown surfaced
 
-1. **A rejected action changes the table.** Each `act_*` logs
+1. ✅ **A rejected action changed the table** — fixed in `0.25.0`,
+   [DEFECT_053](../defects/DEFECT_053_refused_action_writes_the_log.md). Each `act_*` logs
    `InvalidPlayerAction` and then returns `Err` when the seat is out of turn
    (`src/casino/table/actions.rs:286-291`). `log` is a plain push
    (`src/casino/table.rs:1890-1892`), and `Table`'s `PartialEq` includes
@@ -402,10 +403,16 @@ ledger would promise events nobody emits.
 
 ### Phase 1 — Non-breaking fixes (patch or minor)
 
-- [ ] **1a.** DEFECT doc and fix: a refused out-of-turn action writes no log
+- [x] **1a.** DEFECT doc and fix: a refused out-of-turn action writes no log
   entry (Design 1). Failing test first:
   `apply_action__out_of_turn_is_refused_and_changes_nothing` in
-  `src/casino/table/transition.rs`, comparing the whole `Table`.
+  `src/casino/table/transition.rs`, comparing the whole `Table`. *Done
+  19 December 2026,
+  [DEFECT_053](../defects/DEFECT_053_refused_action_writes_the_log.md).* The
+  guard now lives in one place, `ensure_can_act`
+  (`src/casino/table/actions.rs`), since `DEFECT_051`. Finding 2 is covered
+  too: `apply_action_does_not_count_a_rejected_action` (`src/bot/sim.rs`) now
+  checks the log length.
 - [ ] **1b.** `PokerSession` emits `NewHand` and `ShuffleDeck` (Design 2).
   Fix the driver table at `src/casino/mod.rs:38`. Add `NewHand`,
   `ShuffleDeck` to the `start_hand*` `emits`.

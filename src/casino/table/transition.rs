@@ -251,6 +251,32 @@ mod transition_surface_tests {
         assert_ne!(utg, t.next_to_act(), "action should have advanced to the next seat");
     }
 
+    /// `DEFECT_053`: an out-of-turn action was refused but still wrote
+    /// `InvalidPlayerAction` to the event log. A refusal changes nothing.
+    #[test]
+    fn apply_action__out_of_turn_is_refused_and_changes_nothing() {
+        let mut t = nlh_at_utg();
+        let utg = t.next_to_act();
+        let wrong = (0..3u8).find(|&seat| seat != utg).unwrap();
+        let before = t.clone();
+
+        for action in [
+            PlayerAction::Fold,
+            PlayerAction::Check,
+            PlayerAction::Call,
+            PlayerAction::AllIn,
+            PlayerAction::Bet(200),
+            PlayerAction::Raise(300),
+        ] {
+            let result = t.apply_action(wrong, action);
+            assert!(
+                matches!(result, Err(PKError::TableActionOutOfOrder(_))),
+                "{action:?}: expected TableActionOutOfOrder, got {result:?}"
+            );
+            assert_eq!(before, t, "{action:?} from an out-of-turn seat changed the table");
+        }
+    }
+
     /// The crown-jewel invariant of the transition surface: an action reported
     /// as legal is never rejected when applied. Each action is applied to a fresh
     /// table so the mutations do not interfere.

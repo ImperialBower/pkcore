@@ -1527,8 +1527,12 @@ mod tests {
         let turn = sim.table.next_to_act();
         let not_turn = (turn + 1) % 2;
         let mut counts = ActionCounts::default();
+        let log_len_before = sim.table.event_log.len();
         sim.apply_action(not_turn, PlayerAction::Fold, &mut counts);
         assert_eq!(0, counts.total(), "a rejected action must not be counted");
+        // DEFECT_053: `run_street` reads a longer log as progress, so a
+        // rejection must not grow it.
+        assert_eq!(log_len_before, sim.table.event_log.len());
     }
 
     // ── EPIC-36 Phase 3: cash mode (fixed-stack reset per hand) ──────────────
