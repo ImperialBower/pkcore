@@ -20,6 +20,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ([`RELEASE_AUDIT_0.23.1`](docs/releases/RELEASE_AUDIT_0.23.1.md)). The PR
   merged without a version bump or CHANGELOG line; this entry logs it.
 
+### Fixed
+
+- **`bin/secrets-scan` works with betterleaks 2.x.** CI installs the newest
+  betterleaks release, and 2.0 removed `--report-format` / `--report-path`
+  and renamed the `dir` command to `filesystem`, so the `Security` workflow
+  failed on a usage error. The script now passes `--output <file>.json`
+  and uses `filesystem` outside a git work tree. It also stops saying "report
+  written" when betterleaks wrote no report.
+
 ## [0.23.1] - 2026-12-06
 
 ### Changed
