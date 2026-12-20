@@ -15,9 +15,12 @@
   tests in both directions (checks O1–O7), and prints an integrator ledger.
 - **Proves it:** `check_ontology.py .` exits 0 with no HARD finding, and
   `--ledger` renders `docs/PKCORE_LEDGER.md`.
-- **Status:** In progress (0.20.3). Phases 0–7 landed. `--report` gives
-  0 HARD (was 24 before EPIC-124a; its Phase 3 removed the last 18 event cases in `0.25.0`) and 1 WARN (INV-49, held by the
-  compiler). Findings 6–8 fixed as DEFECT_048–050. Phase 8: Make targets and links
+- **Status:** In progress; only CI (8b) is left. `make ontology` (strict)
+  exits 0 with 0 HARD and 0 WARN as of 19 December 2026 (`0.25.0`): EPIC-124a
+  removed the last 18 event cases, and a `compile_fail` doc test pins INV-49.
+  `make ayce` runs it, and `docs/PKCORE_LEDGER.md` is generated (8c). 8b
+  waits on one decision: `folkengine/dkskills` is private, so public CI
+  cannot fetch the checker without a secret. Phases 0–7 landed (0.20.3). Findings 6–8 fixed as DEFECT_048–050. Phase 8: Make targets and links
   done; CI and the ledger wait for the event clean-up. Grounded at `44b484ee`, 26 October 2026.
   3a (preconditions, as comments until the `PKError` split) done 19 December
   2026 at `c0a4e549`; it found Findings 10–12. 4c (`**Inputs:**` on the 20
@@ -93,11 +96,11 @@ the code changes the contract exposes as follow-ups.
 | Preconditions written (3a) | ✅ 26 tables on 7 transitions, 13 `PKError` cases; commented out until the split |
 | Argument classes declared | ✅ in the file and in `**Inputs:**` on all 20 methods; agreement checked by script, not by O7 (Finding 4) |
 | Invariants pruned, `INV-n:` prefixes in `# Domain` blocks | ✅ 87 → 49; all 49 cited |
-| `pins: INV-n` markers in tests | ✅ 48 of 49 pinned; 20 new tests |
+| `pins: INV-n` markers in tests | ✅ 49 of 49 pinned; 20 new tests, plus a `compile_fail` doc test for INV-49 |
 | Obligations and "does not answer" written | ✅ 6 obligations |
-| `make ontology` target | ✅ `ontology`, `ontology-report`, `ontology-ledger`; not in `ayce` while red |
-| CI gate | ⏸ Unblocked by EPIC-124a (0 HARD in `--report`); strict `make ontology` still fails on INV-49 alone |
-| `docs/PKCORE_LEDGER.md` generated | ⛔ Blocked: the checker prints no ledger while a HARD finding remains |
+| `make ontology` target | ✅ `ontology`, `ontology-report`, `ontology-ledger`; in `ayce` since `0.25.0`; `make doctor` requires the dkskills checkout |
+| CI gate | ⏸ `make ontology` is green; CI cannot fetch the checker because `folkengine/dkskills` is private (8b) |
+| `docs/PKCORE_LEDGER.md` generated | ✅ `make ontology-ledger`, 19 December 2026 (`0.25.0`) |
 
 ### Decisions taken (26 October 2026)
 
@@ -172,8 +175,13 @@ is `fact` and its `id` is `entropy`; `legal_actions(seat_id)` is `fact`.
    fixed, [`DEFECT_050`](../defects/DEFECT_050_starting_hands_panics_past_nine_hands.md)
    (`src/arrays/hole_cards/twos.rs:321`, an index out of bounds in library
    code). INV-34 is pinned on the nine-slot array, not on this path.
-9. **INV-49 needs a compile-fail test.** `Deck` has a private field and no
+9. ✅ **INV-49 needs a compile-fail test.** `Deck` has a private field and no
    constructor, so the compiler holds the rule. No `#[test]` can pin it.
+   Fixed in `0.25.0` without trybuild: a rustdoc `compile_fail` example on
+   `Deck` (`src/deck.rs`) tries `Deck(DECK_ARRAY)` and carries
+   `// pins: INV-49`; a plain example beside it uses the same imports, so a
+   typo cannot make the first one fail. Making the field `pub` turns the
+   `compile_fail` test red (checked by hand).
 10. ✅ **A second `start_hand` during a hand corrupted it** — fixed in
     `0.25.0`, [`DEFECT_052`](../defects/DEFECT_052_start_hand_during_a_hand.md). No transition
     refuses "a hand is in progress". `start_hand_with_deck` puts the new deck
@@ -448,10 +456,13 @@ IDs are the stable part, which is the point of the file.
 
 - [x] **8a.** Add a `make ontology` target that runs the checker on `.`, with
   `DKSKILLS` as a Make variable. Add it to `ayce` (`Makefile:262`).
+  *In `ayce` since `0.25.0` (19 December 2026), once it went green.*
 - [ ] **8b.** Add a CI step once the file is stable. CI must fetch the dkskills
   checker (a pinned checkout of `folkengine/dkskills`).
-- [ ] **8c.** Generate `docs/PKCORE_LEDGER.md` with `--ledger`. Mark it
-  generated at the top; regenerate it, never edit it.
+- [x] **8c.** Generate `docs/PKCORE_LEDGER.md` with `--ledger`. Mark it
+  generated at the top; regenerate it, never edit it. *Done 19 December
+  2026 (`0.25.0`) with `make ontology-ledger`. Its pin column cites line
+  numbers, so regenerate it when the code moves.*
 - [x] **8d.** Link `pkcore.ontology.toml` and the ledger from
   `docs/KERNEL_ADR.md` §7 and from `README.md`.
 

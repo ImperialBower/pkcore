@@ -802,7 +802,7 @@ doc = "the 52 cards in canonical order"
 id = "INV-49"
 scope = "Deck"
 doc = "only instance is `POKER_DECK`"
-note = "Held by the compiler: Deck's field is private and it has no public constructor. A #[test] cannot pin it; a compile-fail test (trybuild) could."
+note = "Held by the compiler: Deck's field is private and it has no public constructor. Pinned by a `compile_fail` doc test on `Deck` (src/deck.rs), not by trybuild."
 
 [[invariants]]
 id = "INV-50"

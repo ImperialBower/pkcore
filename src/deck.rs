@@ -16,6 +16,30 @@ use std::array::IntoIter;
 /// - **Invariants:**
 ///   - INV-48: the 52 cards in canonical order
 ///   - INV-49: only instance is `POKER_DECK`
+///
+/// # Examples
+///
+/// The only deck is [`POKER_DECK`]:
+///
+/// ```
+/// use pkcore::deck::{DECK_ARRAY, Deck, POKER_DECK};
+///
+/// let deck: Deck = POKER_DECK;
+/// assert_eq!(POKER_DECK, deck);
+/// assert_eq!(52, DECK_ARRAY.len());
+/// ```
+///
+/// Code outside this module cannot build another one: the field is private
+/// and there is no constructor. The compiler holds INV-49, so a test that
+/// does not compile pins it.
+///
+/// ```compile_fail
+/// // pins: INV-49
+/// use pkcore::deck::{DECK_ARRAY, Deck, POKER_DECK};
+///
+/// let deck = Deck(DECK_ARRAY);
+/// assert_eq!(POKER_DECK, deck);
+/// ```
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct Deck([Card; 52]);
 

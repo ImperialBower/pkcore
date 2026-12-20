@@ -17,8 +17,9 @@ fix.
   breaking release last.
 - **Proves it:** `make ontology` exits 0 with no `--report`, then
   `make ontology-ledger` writes `docs/PKCORE_LEDGER.md`.
-- **Status:** Phases 0–3 done (`0.25.0`). `make ontology-report`: 0 HARD.
-  Next: Phase 4 (the downstream repos) and Phase 5 (INV-49, CI, ledger).
+- **Status:** Phases 0–3 done, and Phase 5 except CI (`0.25.0`).
+  `make ontology` exits 0. Left: Phase 4 (the downstream repos) and the CI
+  step of 5b, which waits on access to the private dkskills repo.
   Phases 0 and 1 done (`0.25.0`). Every fate decided
   (19 December 2026: the proposals below, as written). `NotEnoughCards` and
   `TooManyCards` declared (0c); `PokerSession` logs `ShuffleDeck` and
@@ -104,7 +105,7 @@ emits it too: `SimTable::run_hand` calls `self.table.button_up()`
 | Dead cases deprecated | **Complete** (`0.25.0`, removed in the same version by Phase 3; migration note [DOWNSTREAM_MIGRATION_0.25.0](../releases/DOWNSTREAM_MIGRATION_0.25.0.md)) |
 | Breaking release: cases removed, `SNAPSHOT_VERSION` 2 | **Complete** (`0.25.0`; 18 → 0 HARD) |
 | Downstream migrated (`pkcore.py`, button callers) | Planned |
-| `make ontology` green; in `ayce` and CI; ledger written | Planned |
+| `make ontology` green; in `ayce` and CI; ledger written | Green, in `ayce`, ledger written (`0.25.0`); CI pending: dkskills is private |
 
 ---
 
@@ -529,10 +530,15 @@ removes.
 
 ### Phase 5 — Close EPIC-124
 
-- [ ] **5a.** `make ontology` exits 0 without `--report`.
+- [x] **5a.** `make ontology` exits 0 without `--report`. *0 HARD, 0 WARN,
+  19 December 2026: INV-49 pinned by a `compile_fail` doc test (EPIC-124
+  Finding 9).*
 - [ ] **5b.** Add `ontology` to `ayce` (EPIC-124 8a) and to CI with a
-  pinned dkskills checkout (8b).
-- [ ] **5c.** `make ontology-ledger` (8c).
+  pinned dkskills checkout (8b). *`ayce` done 19 December 2026, and
+  `make doctor` now requires python3 and the dkskills checkout. CI is open:
+  `folkengine/dkskills` is private and pkcore is public, so a CI job needs a
+  read-only secret to fetch the checker (pin `fdac82a`).*
+- [x] **5c.** `make ontology-ledger` (8c). *Done 19 December 2026.*
 
 ---
 
