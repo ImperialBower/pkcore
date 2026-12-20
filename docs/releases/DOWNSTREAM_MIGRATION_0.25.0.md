@@ -21,7 +21,8 @@ The per-repo facts come from the EPIC-124a Downstream table, read on
 
 ## 0. In this repo first
 
-- [ ] Publish `pkcore 0.25.0` to crates.io (or tag it, for path/git consumers).
+- [x] Publish `pkcore 0.25.0` to crates.io (or tag it, for path/git consumers).
+      *`0.25.1` is on crates.io.*
 
 ---
 
@@ -91,12 +92,13 @@ move twice. Code that drives a bare `Table`, with no session, keeps
 
 ### `pkcore.py` (on pkcore `0.11.0`)
 
-- [ ] `kind()` names 11 of the removed cases: `Pause`, `SetButton`,
+- [x] `kind()` names 11 of the removed cases: `Pause`, `SetButton`,
       `ForcedBets`, `ForcedBet`, `ForceDealt`, `SplitPots`, `MainPot`,
       `SidePot`, `SplitPot`, `TakeBoardCards`, `ClosesTheAction` (about
       `:2693`–`:2729`). Delete those arms: they no longer compile.
-- [ ] Give `AllFoldedTo` a `kind()` name if the Python side should see
-      fold-wins.
+- [x] Give `AllFoldedTo` a `kind()` name if the Python side should see
+      fold-wins. *Done in `pkcore.py` `0.25.1` (2026-12-20), with every other
+      current case, and `PokerSession.advance_button()` wrapped.*
 
 ### `pkcore.js` (on pkcore `0.11.0`)
 

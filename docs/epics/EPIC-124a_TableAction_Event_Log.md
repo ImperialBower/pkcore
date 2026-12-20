@@ -523,7 +523,9 @@ removes.
 
 ### Phase 4 — Downstream
 
-- [ ] **4a.** `pkcore.py`: drop the 11 removed arms from `kind()`.
+- [x] **4a.** `pkcore.py`: drop the 11 removed arms from `kind()`. *Done
+  20 December 2026 in `pkcore.py` `0.25.1` (pkcore `0.11.0` → `0.25.1`): arms
+  removed, every current case named, `PokerSession.advance_button()` wrapped.*
 - [ ] **4b.** `pkdealer`, `pkarena0-web`, `pktui`: replace
   `table.button_up()` with `session.advance_button()` where a session exists.
 - [ ] **4c.** Run `audit release` for the new version.
