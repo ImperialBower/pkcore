@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ActionIsntFinished` and changes nothing. This is the same class of bug
   as DEFECT_053.
 
+### Changed
+
+- The `PokerSession` test module is now named `casino__session_tests`, as
+  the house test-naming rule asks. Tests only; no API change.
+
 ## [0.25.0] - 2026-12-19
 
 ### Added

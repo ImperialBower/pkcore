@@ -1330,7 +1330,7 @@ pub struct SessionView {
 
 #[cfg(test)]
 #[allow(non_snake_case)]
-mod tests {
+mod casino__session_tests {
     use super::*;
     use crate::Pile;
     use crate::casino::game::ForcedBets;
