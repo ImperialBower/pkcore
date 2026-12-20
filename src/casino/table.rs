@@ -3256,6 +3256,10 @@ impl Table {
     /// - `PKError::Fubar` if no players are in hand.
     /// - `PKError::ChipAuditFailed` if chips were not conserved.
     pub fn end_hand(&mut self) -> Result<Winnings, PKError> {
+        // DEFECT_055: refuse before logging; `EndHand` still precedes the award events.
+        if !self.is_game_over() {
+            return Err(PKError::ActionIsntFinished);
+        }
         self.log(TableAction::EndHand);
 
         let winnings = self.showdown()?;
@@ -5840,6 +5844,22 @@ mod casino__table_tests {
             .collect();
 
         assert_eq!(vec![2, 0, 0, 2, 0, 0], dealt);
+    }
+
+    /// `DEFECT_055`: a refused `end_hand` wrote `EndHand` to the log.
+    #[test]
+    fn end_hand__before_the_hand_is_over_is_refused_and_changes_nothing() {
+        let mut table = TestData::min_table();
+        table.seats.set_eligible_to_yet_to_act();
+        table.act_new_hand();
+        table.act_forced_bets().unwrap();
+        table.deal_cards_to_seats().unwrap();
+        let before = table.clone();
+
+        assert_eq!(Err(PKError::ActionIsntFinished), table.end_hand());
+
+        assert_eq!(before, table);
+        assert_eq!(0, table.event_count(&TableAction::EndHand));
     }
 
     /// `end_hand` hands the cards back before the next hand starts.

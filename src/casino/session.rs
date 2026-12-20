@@ -387,7 +387,10 @@ impl PokerSession {
     ///   ([`Self::is_hand_in_progress`]). Call [`Self::end_hand`] or
     ///   [`Self::abort_hand`] first. The session is left untouched.
     /// - Otherwise [`PKError`] if forced bets or card dealing fails (e.g. not
-    ///   enough players).
+    ///   enough players). The table's abort hands back every chip posted,
+    ///   and [`hand_number`](PokerSession::hand_number),
+    ///   [`shuffled_deck_str`](PokerSession::shuffled_deck_str) and any
+    ///   pending blinds do not change, so a retry starts clean.
     ///
     /// # Examples
     ///
@@ -534,13 +537,30 @@ impl PokerSession {
     /// Everything a hand start does once the deck is in place: log
     /// `NewHand`, apply the pending forced bets, note the deck, post the
     /// forced bets, deal.
+    ///
+    /// `DEFECT_054`: if the post or the deal fails, the table's abort hands
+    /// back every chip, and the session's own fields keep their old values.
     fn begin_hand(&mut self) -> Result<(), PKError> {
         self.table.act_new_hand();
-        if let Some(pending) = self.pending_forced.take() {
+        let forced_before = self.table.forced;
+        if let Some(pending) = self.pending_forced {
             self.table.forced = pending;
         }
+        let deck = self.table.deck.to_string();
+        if let Err(error) = self.post_and_deal() {
+            self.table.abort_hand()?;
+            self.table.forced = forced_before;
+            return Err(error);
+        }
+        self.pending_forced = None;
         self.forced_at_hand_start = self.table.forced;
-        self.shuffled_deck_str = Some(self.table.deck.to_string());
+        self.shuffled_deck_str = Some(deck);
+        self.hand_number += 1;
+        Ok(())
+    }
+
+    /// The fallible half of [`Self::begin_hand`].
+    fn post_and_deal(&mut self) -> Result<(), PKError> {
         self.table.act_forced_bets()?;
         // EPIC-32 Phase 6: dispatch on family. Hold'em-family games deal
         // all hole cards at once; stud-family games deal 3rd street (2
@@ -554,7 +574,6 @@ impl PokerSession {
                 self.table.deal_cards_to_seats()?;
             }
         }
-        self.hand_number += 1;
         Ok(())
     }
 
@@ -1311,7 +1330,7 @@ pub struct SessionView {
 
 #[cfg(test)]
 #[allow(non_snake_case)]
-mod tests {
+mod casino__session_tests {
     use super::*;
     use crate::Pile;
     use crate::casino::game::ForcedBets;
@@ -1515,6 +1534,45 @@ mod tests {
         assert_eq!(table, session.table);
         assert_eq!(hand_number, session.hand_number);
         assert_eq!(deck_str, session.shuffled_deck_str);
+    }
+
+    // DEFECT_054: the big blind cannot post, so the start fails after the
+    // small blind is in. The small blind stayed in, and a retry posted it
+    // again.
+    #[test]
+    fn start_hand_with_deck__a_failed_blind_post_changes_no_chips() {
+        // pins: INV-8
+        let seats = Seats::new(vec![
+            Seat::new(Player::with_id(uuid::Uuid::from_u128(1), "Alice".to_string(), 10_000)),
+            Seat::new(Player::with_id(uuid::Uuid::from_u128(2), "Bob".to_string(), 0)),
+        ]);
+        let mut session = PokerSession::new(Table::nlh_from_seats_with_id(
+            seats,
+            ForcedBets::new(50, 100),
+            uuid::Uuid::from_u128(42),
+        ));
+        let chips = |session: &PokerSession| -> Vec<(usize, usize)> {
+            session
+                .table
+                .seats
+                .0
+                .iter()
+                .map(|seat| (seat.player.chips, seat.player.chips_in_play))
+                .collect()
+        };
+        let before = chips(&session);
+
+        for _ in 0..2 {
+            assert_eq!(
+                Err(PKError::InsufficientChips),
+                session.start_hand_with_deck(Cards::deck())
+            );
+            assert_eq!(before, chips(&session));
+            assert_eq!(0, session.table.pot);
+            assert!(!session.is_hand_in_progress());
+            assert_eq!(0, session.hand_number);
+            assert_eq!(None, session.shuffled_deck_str);
+        }
     }
 
     #[test]

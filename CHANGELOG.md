@@ -5,6 +5,31 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.25.1] - 2026-12-19
+
+### Fixed
+
+- **A failed hand start no longer keeps the blinds it posted**
+  ([DEFECT_054](docs/defects/DEFECT_054_failed_hand_start_keeps_the_blinds.md)).
+  When `PokerSession::start_hand`, `start_hand_with` or
+  `start_hand_with_deck` failed after a forced bet was posted (for example,
+  a big-blind seat with no chips), the posted chips stayed in. A retry then
+  posted the small blind again. Now the session aborts the hand and hands
+  back every chip. `hand_number`, `shuffled_deck_str` and any pending
+  blinds do not change. The log keeps the abort, and the ontology declares
+  those events as `emits-on-error`.
+- **A refused `end_hand` no longer writes `EndHand` to the log**
+  ([DEFECT_055](docs/defects/DEFECT_055_refused_end_hand_writes_the_log.md)).
+  `Table::end_hand` (and so `PokerSession::end_hand`) logged `EndHand`
+  before it found the hand was not over. Now it refuses with
+  `ActionIsntFinished` and changes nothing. This is the same class of bug
+  as DEFECT_053.
+
+### Changed
+
+- The `PokerSession` test module is now named `casino__session_tests`, as
+  the house test-naming rule asks. Tests only; no API change.
+
 ## [0.25.0] - 2026-12-19
 
 ### Added

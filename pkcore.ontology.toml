@@ -923,6 +923,8 @@ id = "TR-start_hand"
 ref = "casino::session::PokerSession::start_hand"
 doc = "Shuffle with OS randomness and start a hand. Only with the `entropy` feature; start_hand_with is the pure twin."
 emits = ["ShuffleDeck", "NewHand", "ForcedBetSmallBlind", "ForcedBetBigBlind", "BetAnteForced", "ActionTo", "DealingXCards", "DealtPlayers", "Dealt", "StudBringInPost"]
+# DEFECT_054: a failed post or deal aborts the hand; the abort's events stay in the log.
+emits-on-error = ["HandAborted", "ResetTable", "DeckPassesAudit", "NotEnoughCards", "TooManyCards", "MuckCards", "MuckPlayerCards", "TakePlayerCards", "ChipAuditFailed"]
 # Preconditions: as TR-start_hand_with.
 # [[transitions.preconditions]]
 # doc = "no hand is in progress: the last one was ended or aborted (DEFECT_052)"
@@ -955,6 +957,8 @@ id = "TR-start_hand_with"
 ref = "casino::session::PokerSession::start_hand_with"
 doc = "Shuffle with the caller's RNG, post forced bets, deal the first cards."
 emits = ["ShuffleDeck", "NewHand", "ForcedBetSmallBlind", "ForcedBetBigBlind", "BetAnteForced", "ActionTo", "DealingXCards", "DealtPlayers", "Dealt", "StudBringInPost"]
+# DEFECT_054: a failed post or deal aborts the hand; the abort's events stay in the log.
+emits-on-error = ["HandAborted", "ResetTable", "DeckPassesAudit", "NotEnoughCards", "TooManyCards", "MuckCards", "MuckPlayerCards", "TakePlayerCards", "ChipAuditFailed"]
 
 [[transitions.arguments]]
 param = "self"
@@ -991,6 +995,8 @@ id = "TR-start_hand_with_deck"
 ref = "casino::session::PokerSession::start_hand_with_deck"
 doc = "Start a hand from the caller's deck, without shuffling it."
 emits = ["NewHand", "ForcedBetSmallBlind", "ForcedBetBigBlind", "BetAnteForced", "ActionTo", "DealingXCards", "DealtPlayers", "Dealt", "StudBringInPost"]
+# DEFECT_054: a failed post or deal aborts the hand; the abort's events stay in the log.
+emits-on-error = ["HandAborted", "ResetTable", "DeckPassesAudit", "NotEnoughCards", "TooManyCards", "MuckCards", "MuckPlayerCards", "TakePlayerCards", "ChipAuditFailed"]
 # [[transitions.preconditions]]
 # doc = "the deck holds exactly 52 cards"
 # fails-with = "InvalidCardCount"

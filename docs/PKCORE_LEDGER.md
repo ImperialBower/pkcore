@@ -10,16 +10,16 @@ What the kernel already enforces. A shell does not check these again.
 
 | ID | Guarantee | Scope | Pinned by |
 |---|---|---|---|
-| INV-1 | chips are conserved across a hand (`audit_chip_total`) | `Table` | `src/casino/table.rs:4407`, `tests/kernel_determinism.rs:120` |
+| INV-1 | chips are conserved across a hand (`audit_chip_total`) | `Table` | `src/casino/table.rs:4411`, `tests/kernel_determinism.rs:120` |
 | INV-2 | every action in `legal_actions` is accepted by `apply_action` | `Table` | `src/casino/table/transition.rs:318`, `src/casino/table/transition.rs:407`, `src/casino/table/transition.rs:428` |
 | INV-3 | raise count is capped per street under fixed limit | `Table` | `src/casino/table/transition.rs:428`, `src/casino/table/transition.rs:457` |
 | INV-4 | street counters reset at each street | `Table` | `src/casino/table/transition.rs:480`, `tests/tda_conformance.rs:592` |
-| INV-5 | a blind change during a hand waits for the next `start_hand` | `PokerSession` | `src/casino/session.rs:2183`, `src/casino/session.rs:2196` |
-| INV-6 | `forced_at_hand_start` is the blinds this hand posted | `PokerSession` | `src/casino/session.rs:2213` |
-| INV-7 | `shuffled_deck_str` is the deck before any card is drawn | `PokerSession` | `src/casino/session.rs:1430` |
-| INV-8 | `hand_number` counts hands started without error | `PokerSession` | `src/casino/session.rs:1459`, `src/casino/session.rs:1747` |
-| INV-9 | `hole_cards` is `None` unless the viewer owns the seat | `SeatView` | `src/casino/session.rs:2232`, `src/casino/session.rs:2280` |
-| INV-10 | carries no deck | `SessionView` | `src/casino/session.rs:2294` |
+| INV-5 | a blind change during a hand waits for the next `start_hand` | `PokerSession` | `src/casino/session.rs:2241`, `src/casino/session.rs:2254` |
+| INV-6 | `forced_at_hand_start` is the blinds this hand posted | `PokerSession` | `src/casino/session.rs:2271` |
+| INV-7 | `shuffled_deck_str` is the deck before any card is drawn | `PokerSession` | `src/casino/session.rs:1449` |
+| INV-8 | `hand_number` counts hands started without error | `PokerSession` | `src/casino/session.rs:1478`, `src/casino/session.rs:1544`, `src/casino/session.rs:1805` |
+| INV-9 | `hole_cards` is `None` unless the viewer owns the seat | `SeatView` | `src/casino/session.rs:2290`, `src/casino/session.rs:2338` |
+| INV-10 | carries no deck | `SessionView` | `src/casino/session.rs:2352` |
 | INV-11 | one `PlayerEquity` per request seat, in input order | `EquityReport` | `src/analysis/equity/engine.rs:731` |
 | INV-12 | entries with equal chips are merged | `TableEquity` | `src/casino/equity/table_equity.rs:417` |
 | INV-13 | bit `n` is seat `n` | `Seatbit` | `src/casino/equity/seatbit.rs:297` |
@@ -96,18 +96,21 @@ Emits: `MoveButton`
 Shuffle with OS randomness and start a hand. Only with the `entropy` feature; start_hand_with is the pure twin.
 
 Emits: `ShuffleDeck`, `NewHand`, `ForcedBetSmallBlind`, `ForcedBetBigBlind`, `BetAnteForced`, `ActionTo`, `DealingXCards`, `DealtPlayers`, `Dealt`, `StudBringInPost`
+Emits on error: `HandAborted`, `ResetTable`, `DeckPassesAudit`, `NotEnoughCards`, `TooManyCards`, `MuckCards`, `MuckPlayerCards`, `TakePlayerCards`, `ChipAuditFailed`
 
 ### TR-start_hand_with — `casino::session::PokerSession::start_hand_with`
 
 Shuffle with the caller's RNG, post forced bets, deal the first cards.
 
 Emits: `ShuffleDeck`, `NewHand`, `ForcedBetSmallBlind`, `ForcedBetBigBlind`, `BetAnteForced`, `ActionTo`, `DealingXCards`, `DealtPlayers`, `Dealt`, `StudBringInPost`
+Emits on error: `HandAborted`, `ResetTable`, `DeckPassesAudit`, `NotEnoughCards`, `TooManyCards`, `MuckCards`, `MuckPlayerCards`, `TakePlayerCards`, `ChipAuditFailed`
 
 ### TR-start_hand_with_deck — `casino::session::PokerSession::start_hand_with_deck`
 
 Start a hand from the caller's deck, without shuffling it.
 
 Emits: `NewHand`, `ForcedBetSmallBlind`, `ForcedBetBigBlind`, `BetAnteForced`, `ActionTo`, `DealingXCards`, `DealtPlayers`, `Dealt`, `StudBringInPost`
+Emits on error: `HandAborted`, `ResetTable`, `DeckPassesAudit`, `NotEnoughCards`, `TooManyCards`, `MuckCards`, `MuckPlayerCards`, `TakePlayerCards`, `ChipAuditFailed`
 
 ### TR-next_actor — `casino::session::PokerSession::next_actor`
 
