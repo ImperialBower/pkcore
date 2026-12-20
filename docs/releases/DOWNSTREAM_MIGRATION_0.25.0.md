@@ -120,11 +120,15 @@ move twice. Code that drives a bare `Table`, with no session, keeps
 
 ### `pkarena0-web` (on pkcore `0.12.1`)
 
-- [ ] Where a `PokerSession` drives the table, replace `table.button_up()`
+- [x] Where a `PokerSession` drives the table, replace `table.button_up()`
       with `session.advance_button()` (`src/lib.rs:722`, `:741`, `:2712`,
       `:2956`, `:3697`). Fix the stale comment at `:723-728`.
-- [ ] The `Vec<TableAction>` it passes to `HandHistory` now holds the new
+- [x] The `Vec<TableAction>` it passes to `HandHistory` now holds the new
       entries. `HandHistory` skips entries it does not convert.
+      *Both done 2026-12-20 in pkarena0-web `0.2.3` (pkcore `0.12.1` →
+      `0.25.1`). The old walk-to-occupied-seat loop had to go: with the
+      Rule 32 button it skipped a big blind. Also fixed: `next_hand` stuck
+      after an aborted hand, since `end_hand` is now refused there.*
 
 ### `pktui` (on pkcore `0.11.0`)
 

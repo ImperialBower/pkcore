@@ -526,10 +526,10 @@ removes.
 - [x] **4a.** `pkcore.py`: drop the 11 removed arms from `kind()`. *Done
   20 December 2026 in `pkcore.py` `0.25.1` (pkcore `0.11.0` → `0.25.1`): arms
   removed, every current case named, `PokerSession.advance_button()` wrapped.*
-- [ ] **4b.** `pkdealer`, `pkarena0-web`, `pktui`: replace
+- [x] **4b.** `pkdealer`, `pkarena0-web`, `pktui`: replace
   `table.button_up()` with `session.advance_button()` where a session exists.
-  *`pktui` and `pkdealer` done 20 December 2026 (pkcore `0.11.0` →
-  `0.25.1`); `pkarena0-web` open.*
+  *Done 20 December 2026: `pktui` and `pkdealer` from pkcore `0.11.0`,
+  `pkarena0-web` from `0.12.1`, all to `0.25.1`.*
 - [ ] **4c.** Run `audit release` for the new version.
 
 ### Phase 5 — Close EPIC-124
