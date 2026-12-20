@@ -7,7 +7,17 @@
 > Standards source: `CLAUDE.md` (no `unwrap()`/`expect()`/`panic!()` in library
 > code; every public fn needs a doc test + unit test).
 >
-> **Last refreshed 2026-12-18** against `main` @ `11948b5b`, pkcore `0.23.1`.
+> **Last refreshed 2026-12-19** against `main` @ `db901cc3`, pkcore `0.25.0`
+> (tagged). Since `11948b5b`: `0.24.x` (`rusqlite` 0.44, release-workflow
+> publish, `perf/` `serde_json` bump) and `0.25.0` (EPIC-124a: 18 dead
+> `TableAction` cases removed, `PokerSession` logs its own events,
+> DEFECT_052/053 fixed). Markers 58, `fn test_` 329, 31 `#[deprecated]` —
+> unchanged. One new tracked item: deprecated `criterion::black_box` in
+> `benches/preflop_odds.rs`. The 🤖 "`Table::act()` never posts blinds after
+> hand one" finding is still live (`src/casino/table.rs:1934`). Review not
+> re-run (last: 2026-11-15).
+>
+> **Refreshed 2026-12-18** against `main` @ `11948b5b`, pkcore `0.23.1`.
 > Docs-only since `2b95a2b2` (EPIC-79d, 79d-A, crypto landscape notes). No
 > code in `src/` changed. Markers 58, `fn test_` 329, 31 `#[deprecated]`. No
 > new tracked items. Review not re-run (last: 2026-11-15).
@@ -109,6 +119,8 @@
 
 _Sourced from `TODO TD` / `TODO DEFECT` comments in the codebase, and from open
 `docs/defects/` records._
+
+- [ ] **Deprecated `criterion::black_box` in `benches/preflop_odds.rs`** — lines 1, 7 and 14 use it; rustc warns. Use `std::hint::black_box` instead. Not breaking. Added 2026-12-19 (`0.25.0`).
 
 - [ ] **Free functions in `src/hand_history/check.rs`** — `amount_mismatch` (`:389`), `engine_amount` (`:416`), `is_whole_chips` (`:438`), `whole_chips` (`:445`), and every fn in `mod passes` (`:451`–`:1673`: `unsupported`, `cards`, `seats`, `chips`, `money`, `walked_money`, ...) sit outside an `impl`. This breaks the global "no free functions" Rust rule. All are private or `pub(super)`, so moving them is not a breaking change. Named as pre-existing debt in [`DEFECT_051`](defects/DEFECT_051_aikido_pentest_table_guards.md#pre-existing-debt). Added 2026-11-27 (`0.22.0`).
 

@@ -1,23 +1,29 @@
 # Backlog
 
-> Refreshed by the `/backlog` skill on **2026-12-18** against `main` @
-> `11948b5b`, pkcore **`0.23.1`**. Working tree clean. crates.io is at
-> `0.23.1`; `v0.23.1` is tagged. `CHANGELOG.md` has no `[Unreleased]`
-> section (house rule). Items tagged 🤖 are machine-proposed — review before
-> adopting. Tech-debt detail lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
+> Refreshed by the `/backlog` skill on **2026-12-19** against `main` @
+> `db901cc3`, pkcore **`0.25.0`**. Working tree clean. `v0.25.0` is tagged;
+> its Release workflow (which publishes to crates.io since `0.24.3`) was
+> still running at refresh time — crates.io showed `0.24.4`. `CHANGELOG.md`
+> has no `[Unreleased]` section (house rule). Items tagged 🤖 are
+> machine-proposed — review before adopting. Tech-debt detail lives in
+> [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 >
-> **What changed since the `2b95a2b2` pass (2026-12-06):**
+> **What changed since the `11948b5b` pass (2026-12-18):**
 >
-> - **`perf/Cargo.lock` is refreshed** (in `eb60a641`): pkcore `0.23.1`,
->   `pin-project-lite` 0.2.19. That should close Aikido `1329285080`;
->   confirm in Aikido.
-> - **Docs only.** New: [EPIC-79d](epics/EPIC-79d_Adversarial_Kuhn.md)
->   (Adversarial Play-Money Kuhn) and
->   [EPIC-79d-A](epics/EPIC-79d-A_Real_Money_Considerations.md) (parked).
->   EPIC-79 and 79a got a 2026-12 crypto landscape check (quantum risk,
->   hedged nonces).
-> - No code changed in `src/`. Markers 58, `fn test_` 329, `#[deprecated]`
->   31 — all unchanged. Issues unchanged (#49, #51). No open PRs.
+> - **`0.24.0`** — `rusqlite` 0.44 (breaking for `store` callers).
+>   `0.24.1`–`0.24.4`: `ckc` example rename, `make marathon` hand count,
+>   crates.io publish from the release workflow, `serde_json` bump in
+>   `perf/` (RUSTSEC-2026-0649/0650).
+> - **`0.25.0` (breaking)** — EPIC-124a Phases 0–3 and 5 (minus CI):
+>   18 never-logged `TableAction` cases removed; `PokerSession` now logs
+>   `ShuffleDeck`, `NewHand`, `MoveButton` (`advance_button`) and
+>   `AllFoldedTo`; new `PKError::HandInProgress`. `make ontology` exits 0
+>   and is in `ayce`; `docs/PKCORE_LEDGER.md` is generated. Fixed
+>   [DEFECT_052](defects/DEFECT_052_start_hand_during_a_hand.md) and
+>   [DEFECT_053](defects/DEFECT_053_refused_action_writes_the_log.md).
+>   EPIC-124 is complete; its CI gate is **deferred by decision**.
+> - Markers 58, `fn test_` 329, `#[deprecated]` 31 — unchanged. Issues
+>   unchanged (#49, #51). No open PRs.
 >
 > Older pass notes are in git history.
 
@@ -27,23 +33,27 @@
 
 Ranked by risk first, then by how cheap the fix is.
 
-1. **Fix the downstream consumers.** See
+1. **Finish EPIC-124a — Phase 4, downstream** (in progress; the only open
+   phase). 4a: `pkcore.py` drops the 11 removed arms from `kind()`. 4b:
+   `pkdealer`, `pkarena0-web`, `pktui` use `session.advance_button()` in
+   place of `table.button_up()`. 4c: run `audit release` for `0.25.0`.
+   Migration note:
+   [`DOWNSTREAM_MIGRATION_0.25.0`](releases/DOWNSTREAM_MIGRATION_0.25.0.md).
+   Fold this into #2 — same repos.
+2. **Fix the downstream consumers.** See
    [`RELEASE_AUDIT_0.23.1`](releases/RELEASE_AUDIT_0.23.1.md) for the ordered
-   fix list. The `0.22.0` audit shows every
-   published consumer fails `cargo check`. Fix the four new breaks first
-   (bowery, pktui, pkarena0-web, pkdealer client: move to `rand` 0.10). The
-   older breaks (pkcore.py `Pluribus::read_in_log`, pkwasm and pkarena0-web
-   need the `entropy` feature, pkdealer YAML API) come next. All of them
-   also silently get the `0.21.0` table guards.
-2. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
+   fix list. Every published consumer fails `cargo check`. Fix the four
+   newest breaks first (bowery, pktui, pkarena0-web, pkdealer client: move
+   to `rand` 0.10). The older breaks (pkcore.py `Pluribus::read_in_log`,
+   pkwasm and pkarena0-web need the `entropy` feature, pkdealer YAML API)
+   come next. Now add `0.24.0` (`rusqlite` 0.44 for `store` users) and
+   `0.25.0` (removed `TableAction` cases, `HandInProgress`).
+3. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
    criterion 3 (F1–F6 are not raised again). Also confirm `1329285080` is
    closed.
-3. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
-   `src/` (25 from `0.16.0`, the rest older). Breaking. `0.22.0` already
-   broke every consumer, so the next breaking release is a good time.
-4. **EPIC-124a — TableAction Event Log** (8 rows Planned). It clears the 25
-   HARD ontology findings, which unblocks the EPIC-124 CI gate and
-   `docs/PKCORE_LEDGER.md`. EPIC-126 Phase 6 also writes to the ontology.
+4. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
+   `src/` (25 from `0.16.0`, the rest older). Breaking. `0.25.0` already
+   broke consumers; pair it with the next breaking release.
 5. **Fourth-block EPICs** — all still Planned, asked for by bowery:
    [EPIC-120](epics/EPIC-120_Suit_Specific_Ranges.md),
    [EPIC-121](epics/EPIC-121_Hand_Categories.md),
@@ -65,14 +75,19 @@ Ranked by risk first, then by how cheap the fix is.
 11. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
     Phase 0, EPIC-86.
 
-Done since last pass: ~~refresh `perf/Cargo.lock`~~ (`eb60a641`).
+Done since last pass: ~~EPIC-124a Phases 0–3, 5~~ (`0.25.0`); ~~EPIC-124
+CI-gate unblock~~ (gate itself deferred by decision).
 
 ---
 
 ## Release follow-through
 
-- **The repo and crates.io are both at `0.23.1`.** Tags exist from
-  `v0.20.9` to `v0.23.1`. `0.23.1` is a CHANGELOG-only patch.
+- **The repo is at `0.25.0`, tagged.** crates.io showed `0.24.4` while the
+  `v0.25.0` Release run was in progress — confirm it published.
+- **`0.25.0` breaks `TableAction` users** (18 cases removed, postcard
+  indices move, `SNAPSHOT_VERSION` bumped) and adds
+  `PKError::HandInProgress`. **`0.24.0` breaks `store` callers**
+  (`rusqlite` 0.44).
 - **`0.23.0` breaks `store`-feature callers** (`rusqlite` 0.43 types in
   `HUPResult`, `Connect`, `Sqlable`) and needs Rust 1.100.1. Consumers
   that use `store` must move to `rusqlite` 0.43 when they bump.
@@ -99,7 +114,6 @@ Done since last pass: ~~refresh `perf/Cargo.lock`~~ (`eb60a641`).
 Read each EPIC before trusting it as a plan.
 
 - **EPIC-120 / 121 / 122** — fourth block, see **Do next** #5.
-- **EPIC-124a — TableAction Event Log** — 8 rows Planned; see **Do next** #4.
 - **EPIC-126 — Lean Proofs** — **new**, Planned, nothing built. A Lean 4
   model of one hand's betting in `proofs/lean/`, outside the cargo build.
   Proves INV-1–4 and INV-50–52. Phase 7 (Aeneas) is gated on Phase 6. Next
@@ -133,14 +147,15 @@ Read each EPIC before trusting it as a plan.
   Decisions 2 and 9 made, 5 and 10 pending (see **Do next** #8). Work lands in `pkkuhn-mental`
   (Phase 1), `pkmental` (Phase 2) and a new `pkkuhn` crate. **EPIC-79d-A**
   (real money) is parked, reference only.
-- **EPIC-124 — Kernel Ontology** — Phases 0–7 shipped in `0.20.4`; Phase 8
-  (CI gate, ledger) waits on EPIC-124a.
+- **EPIC-124a — TableAction Event Log** — Phases 0–3 and 5 shipped in
+  `0.25.0`; Phase 4 (downstream) open. See **Do next** #1.
 - **EPIC-82 — The Betting Kernel** — drafted on `origin/EPIC-79b`, never
   merged. `docs/epics/EPIC-82_spike-kernel` is still an empty directory.
 
 ## Shipped, not `-CLOSED`-suffixed
 
-EPIC-18, 29, 32, 36, 39, 83, 85, 87, 88, 93 (`0.17.0`) and 123 (`0.20.0`).
+EPIC-18, 29, 32, 36, 39, 83, 85, 87, 88, 93 (`0.17.0`), 123 (`0.20.0`) and
+124 (`0.25.0`, CI gate deferred by decision).
 Cosmetic.
 
 ## Meta / not allocatable work
@@ -154,7 +169,7 @@ documentation. **EPIC-19a** is an exploratory note.
 
 Full detail in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md). ~~Remove the `RUSTSEC-2026-0543` (`chrono`) ignore in
 `deny.toml` by dropping the `clap-repl` dev-dependency~~ — done in `0.20.11`. No new
-markers this pass (2026-12-18). **🤖 Review last re-run
+markers this pass (2026-12-19). **🤖 Review last re-run
 2026-11-15:** of 69 open findings, 1 fixed, 3 partly fixed, 65 still open;
 7 new.
 
