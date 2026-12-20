@@ -15,12 +15,11 @@
   tests in both directions (checks O1–O7), and prints an integrator ledger.
 - **Proves it:** `check_ontology.py .` exits 0 with no HARD finding, and
   `--ledger` renders `docs/PKCORE_LEDGER.md`.
-- **Status:** In progress; only CI (8b) is left. `make ontology` (strict)
-  exits 0 with 0 HARD and 0 WARN as of 19 December 2026 (`0.25.0`): EPIC-124a
-  removed the last 18 event cases, and a `compile_fail` doc test pins INV-49.
-  `make ayce` runs it, and `docs/PKCORE_LEDGER.md` is generated (8c). 8b
-  waits on one decision: `folkengine/dkskills` is private, so public CI
-  cannot fetch the checker without a secret. Phases 0–7 landed (0.20.3). Findings 6–8 fixed as DEFECT_048–050. Phase 8: Make targets and links
+- **Status:** Complete, with CI deferred (`0.25.0`, 19 December 2026).
+  `make ontology` (strict) exits 0 with 0 HARD and 0 WARN: EPIC-124a removed
+  the last 18 event cases, and a `compile_fail` doc test pins INV-49.
+  `make ayce` runs it, and `docs/PKCORE_LEDGER.md` is generated (8c). The
+  check stays local: CI (8b) is deferred by decision, 19 December 2026. Phases 0–7 landed (0.20.3). Findings 6–8 fixed as DEFECT_048–050. Phase 8: Make targets and links
   done; CI and the ledger wait for the event clean-up. Grounded at `44b484ee`, 26 October 2026.
   3a (preconditions, as comments until the `PKError` split) done 19 December
   2026 at `c0a4e549`; it found Findings 10–12. 4c (`**Inputs:**` on the 20
@@ -99,7 +98,7 @@ the code changes the contract exposes as follow-ups.
 | `pins: INV-n` markers in tests | ✅ 49 of 49 pinned; 20 new tests, plus a `compile_fail` doc test for INV-49 |
 | Obligations and "does not answer" written | ✅ 6 obligations |
 | `make ontology` target | ✅ `ontology`, `ontology-report`, `ontology-ledger`; in `ayce` since `0.25.0`; `make doctor` requires the dkskills checkout |
-| CI gate | ⏸ `make ontology` is green; CI cannot fetch the checker because `folkengine/dkskills` is private (8b) |
+| CI gate | **Deferred** (19 Dec 2026): the check stays local (`make ontology`, `make ayce`); see 8b |
 | `docs/PKCORE_LEDGER.md` generated | ✅ `make ontology-ledger`, 19 December 2026 (`0.25.0`) |
 
 ### Decisions taken (26 October 2026)
@@ -458,7 +457,12 @@ IDs are the stable part, which is the point of the file.
   `DKSKILLS` as a Make variable. Add it to `ayce` (`Makefile:262`).
   *In `ayce` since `0.25.0` (19 December 2026), once it went green.*
 - [ ] **8b.** Add a CI step once the file is stable. CI must fetch the dkskills
-  checker (a pinned checkout of `folkengine/dkskills`).
+  checker (a pinned checkout of `folkengine/dkskills`). **Deferred, 19
+  December 2026:** the check stays a local command (`make ontology`, also run
+  by `make ayce`). `folkengine/dkskills` is private and pkcore is public, so
+  a CI job would need a read-only `DKSKILLS_TOKEN` secret. If it is taken up:
+  one `ubuntu-latest` job, no Rust toolchain, Python 3.11+ standard library
+  only, checker pinned at `fdac82a`, skipped on fork pull requests.
 - [x] **8c.** Generate `docs/PKCORE_LEDGER.md` with `--ledger`. Mark it
   generated at the top; regenerate it, never edit it. *Done 19 December
   2026 (`0.25.0`) with `make ontology-ledger`. Its pin column cites line
