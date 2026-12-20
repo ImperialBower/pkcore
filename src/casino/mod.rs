@@ -35,7 +35,8 @@
 //!
 //! | Call | Composes |
 //! |---|---|
-//! | `start_hand` | `act_shuffle_deck` + `act_new_hand` + `act_forced_bets` + `deal_cards_to_seats` |
+//! | `start_hand` / `start_hand_with` | `act_shuffle_deck_with` + `act_new_hand` + `act_forced_bets` + `deal_cards_to_seats` (stud: `deal_stud_3rd_street` + `act_bring_in`) |
+//! | `start_hand_with_deck` | the same, without the shuffle |
 //! | `next_step` | polls `next_to_act` / `is_betting_complete` / `is_game_over` |
 //! | `apply_action` | [`table::Table::apply_action`] |
 //! | `end_hand` | [`table::Table::end_hand`] |

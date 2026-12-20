@@ -15,7 +15,6 @@
 
 use crate::bard::Bard;
 use crate::cards::Cards;
-use crate::prelude::PlayerState;
 use serde::{Deserialize, Serialize};
 use std::fmt::Display;
 use uuid::Uuid;
@@ -91,19 +90,14 @@ impl std::fmt::Display for PlayerAction {
 /// assert_eq!(Some(200), bet.get_amount());
 /// assert_eq!(Some(3), bet.get_seat());
 /// ```
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, Ord, PartialOrd, Eq, Hash, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Ord, PartialOrd, Eq, Hash, PartialEq)]
 #[non_exhaustive] // 0.2.0: this is a serialized wire enum; adding a variant must stay non-breaking.
 pub enum TableAction {
-    #[default]
-    Pause,
     TableOpen(Uuid),
     PlayerSeated(u8, Uuid),
     NewHand,
     ShuffleDeck,
-    SetButton(u8),
     MoveButton(u8),
-    ForcedBets,
-    ForcedBet(u8, usize),
     ForcedBetSmallBlind(u8, usize),
     ForcedBetBigBlind(u8, usize),
     BetAnteForced(u8, usize),
@@ -118,7 +112,6 @@ pub enum TableAction {
     DealtTurn(Bard),
     DealtRiver(Bard),
     DealtPlayers,
-    ForceDealt(u8, Bard),
     BringItIn(usize),
     ActionTo(u8),
     Check(u8),
@@ -128,15 +121,9 @@ pub enum TableAction {
     AllIn(u8, usize),
     Fold(u8),
     PotSize(usize),
-    SplitPots(),
-    MainPot(usize),
-    SidePot(usize),
-    SplitPot(u8, usize), // (number of winners, pot size)
     MuckCards(Bard),
     MuckPlayerCards(u8, Bard),
     TakePlayerCards(u8, Bard),
-    TakeBoardCards(Bard),
-    ClosesTheAction(u8),
     CloseItOut(usize),
     EndHand,
     /// The hand could not be completed and was unwound: every chip committed
@@ -144,20 +131,13 @@ pub enum TableAction {
     /// refunded (`DEFECT_019`).
     HandAborted(usize),
     ResetTable,
-    Showdown(u8),
-    PlayerMucksCards(u8), // At a showdown one player mucks their cards rather than show them.
     AllFoldedTo(u8),
     PlayerWinsSidePot(u8, usize),
     PlayerWinsMainPot(u8, usize),
-    PlayerLosesSidePot(u8, usize),
-    PlayerLosesMainPot(u8, usize),
     PlayerWins(u8, Uuid, Bard, usize, usize), // (seat, player_id, winning_hand, amount_won, in_showdown)
     PlayerLoses(u8, Uuid, Bard, usize),       // (seat, player_id, winning_hand, amount_lost, in_showdown)
-    InvalidAction,
-    InvalidPlayerAction(u8, PlayerState),
     NotEnoughCards,
     TooManyCards,
-    InvalidSeatNumber,
     DeckPassesAudit,
     /// Chip conservation check at end of hand.
     ///
@@ -179,28 +159,18 @@ impl TableAction {
             TableAction::Fold(_) => format!("{name} folds"),
             TableAction::Check(_) => format!("{name} checks"),
             TableAction::PotSize(amount) => format!("{amount} pots size"),
-            TableAction::MainPot(amount) => format!("Main pot {amount}"),
-            TableAction::SidePot(amount) => format!("Side pot {amount}"),
-            TableAction::SplitPot(number, size) => format!("{size} split pot between {number} players"),
             TableAction::Dealt(_, bard) => format!("{name} dealt {}", Cards::from(*bard)),
             TableAction::DealtFlop(bard) => format!("Flop is {}", Cards::from(*bard)),
             TableAction::DealtTurn(bard) => format!("Turn is {}", Cards::from(*bard)),
             TableAction::DealtRiver(bard) => format!("River is {}", Cards::from(*bard)),
             TableAction::EndHand => "Hand over.".to_string(),
             TableAction::ResetTable => "Table reset for next hand.".to_string(),
-            TableAction::PlayerMucksCards(_u8) => format!("{name} mucks their cards."),
             TableAction::AllFoldedTo(_) => format!("Everyone folds to {name}."),
             TableAction::PlayerWinsSidePot(seat, winnings) => {
                 format!("{name} (Seat {seat}) wins side pot of {winnings}")
             }
             TableAction::PlayerWinsMainPot(seat, winnings) => {
                 format!("{name} (Seat {seat}) wins main pot of {winnings}")
-            }
-            TableAction::PlayerLosesSidePot(seat, losses) => {
-                format!("{name} (Seat {seat}) loses side pot of {losses}")
-            }
-            TableAction::PlayerLosesMainPot(seat, losses) => {
-                format!("{name} (Seat {seat}) loses main pot of {losses}")
             }
             TableAction::PlayerWins(seat, _, bard, winnings, pot_size) => {
                 format!(
@@ -253,8 +223,7 @@ impl TableAction {
     #[must_use]
     pub fn get_amount(&self) -> Option<usize> {
         match self {
-            TableAction::ForcedBet(_, amount)
-            | TableAction::ForcedBetSmallBlind(_, amount)
+            TableAction::ForcedBetSmallBlind(_, amount)
             | TableAction::ForcedBetBigBlind(_, amount)
             | TableAction::BetAnteForced(_, amount)
             | TableAction::StudBringInPost(_, amount)
@@ -265,14 +234,10 @@ impl TableAction {
             | TableAction::AllIn(_, amount)
             | TableAction::CloseItOut(amount)
             | TableAction::PotSize(amount)
-            | TableAction::MainPot(amount)
-            | TableAction::SidePot(amount)
             | TableAction::PlayerWins(_, _, _, amount, _)
             | TableAction::PlayerLoses(_, _, _, amount)
             | TableAction::PlayerWinsSidePot(_, amount)
-            | TableAction::PlayerWinsMainPot(_, amount)
-            | TableAction::PlayerLosesSidePot(_, amount)
-            | TableAction::PlayerLosesMainPot(_, amount) => Some(*amount),
+            | TableAction::PlayerWinsMainPot(_, amount) => Some(*amount),
             _ => None,
         }
     }
@@ -282,14 +247,12 @@ impl TableAction {
     pub fn get_seat(&self) -> Option<u8> {
         match self {
             TableAction::PlayerSeated(seat, _)
-            | TableAction::SetButton(seat)
             | TableAction::MoveButton(seat)
             | TableAction::ForcedBetSmallBlind(seat, _)
             | TableAction::ForcedBetBigBlind(seat, _)
             | TableAction::BetAnteForced(seat, _)
             | TableAction::StudBringInPost(seat, _)
             | TableAction::Dealt(seat, _)
-            | TableAction::ForceDealt(seat, _)
             | TableAction::ActionTo(seat)
             | TableAction::Check(seat)
             | TableAction::Bet(seat, _)
@@ -301,7 +264,6 @@ impl TableAction {
             | TableAction::PlayerWins(seat, _, _, _, _)
             | TableAction::PlayerLoses(seat, _, _, _)
             | TableAction::MuckPlayerCards(seat, _)
-            | TableAction::InvalidPlayerAction(seat, _)
             | TableAction::TakePlayerCards(seat, _) => Some(*seat),
 
             _ => None,
@@ -318,7 +280,6 @@ impl TableAction {
                 | TableAction::Fold(_)
                 | TableAction::Check(_)
                 | TableAction::AllIn(_, _)
-                | TableAction::ClosesTheAction(_)
         )
     }
 
@@ -330,8 +291,6 @@ impl TableAction {
                 | Self::PlayerLoses(_, _, _, _)
                 | Self::PlayerWinsMainPot(_, _)
                 | Self::PlayerWinsSidePot(_, _)
-                | Self::PlayerLosesMainPot(_, _)
-                | Self::PlayerLosesSidePot(_, _)
         )
     }
 }
@@ -348,19 +307,13 @@ impl Display for TableAction {
     /// ```
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            TableAction::Pause => write!(f, "Pause"),
             TableAction::TableOpen(table_id) => write!(f, "Table {table_id} is now open"),
             TableAction::PlayerSeated(seat, player_id) => {
                 write!(f, "Player {player_id} is seated at Seat {seat}")
             }
             TableAction::NewHand => write!(f, "New Hand"),
             TableAction::ShuffleDeck => write!(f, "Shuffle Deck"),
-            TableAction::SetButton(seat) => write!(f, "Set Button to Seat {seat}"),
             TableAction::MoveButton(seat) => write!(f, "Move Button to Seat {seat}"),
-            TableAction::ForcedBets => write!(f, "Forced Bets"),
-            TableAction::ForcedBet(seat, amount) => {
-                write!(f, "Seat {seat} puts in forced bet of {amount}")
-            }
             TableAction::ForcedBetSmallBlind(seat, amount) => {
                 write!(f, "Seat {seat} puts in Small Blind of {amount}")
             }
@@ -379,9 +332,6 @@ impl Display for TableAction {
             TableAction::DealtTurn(cards) => write!(f, "Turn is {}", Cards::from(*cards)),
             TableAction::DealtRiver(cards) => write!(f, "River is {}", Cards::from(*cards)),
             TableAction::DealtPlayers => write!(f, "Dealt Players"),
-            TableAction::ForceDealt(seat, cards) => {
-                write!(f, "Seat {seat} is force-dealt {}", Cards::from(*cards))
-            }
             TableAction::BringItIn(amount) => write!(f, "Brings in {amount}"),
             TableAction::ActionTo(seat) => write!(f, "Action to Seat {seat}"),
             TableAction::Check(seat) => write!(f, "Seat {seat} checks"),
@@ -391,12 +341,6 @@ impl Display for TableAction {
             TableAction::AllIn(seat, amount) => write!(f, "Seat {seat} goes all in with {amount}"),
             TableAction::Fold(seat) => write!(f, "Seat {seat} folds"),
             TableAction::PotSize(amount) => write!(f, "Pot size is {amount}"),
-            TableAction::SplitPots() => write!(f, "Split Pots"),
-            TableAction::MainPot(amount) => write!(f, "Main Pot is {amount}"),
-            TableAction::SidePot(amount) => write!(f, "Side Pot is {amount}"),
-            TableAction::SplitPot(number, size) => {
-                write!(f, "{size} split pot between {number} players")
-            }
             TableAction::MuckCards(cards) => write!(f, "Muck cards: {}", Cards::from(*cards)),
             TableAction::MuckPlayerCards(seat, cards) => {
                 write!(f, "Muck player {seat}'s cards: {}", Cards::from(*cards))
@@ -404,24 +348,14 @@ impl Display for TableAction {
             TableAction::TakePlayerCards(seat, cards) => {
                 write!(f, "Take player {seat}'s cards: {}", Cards::from(*cards))
             }
-            TableAction::TakeBoardCards(cards) => write!(f, "Take board cards: {}", Cards::from(*cards)),
-            TableAction::ClosesTheAction(seat) => write!(f, "Seat {seat} closes the action"),
             TableAction::CloseItOut(amount) => write!(f, "Close out the hand with a {amount} pot"),
             TableAction::EndHand => write!(f, "End Hand"),
-            TableAction::Showdown(seat) => write!(f, "{seat} seats in showdown"),
-            TableAction::PlayerMucksCards(seat) => write!(f, "Seat {seat} mucks their cards"),
             TableAction::AllFoldedTo(seat) => write!(f, "All folded to Seat {seat}"),
             TableAction::PlayerWinsSidePot(seat, amount) => {
                 write!(f, "Seat {seat} wins side pot of {amount}")
             }
             TableAction::PlayerWinsMainPot(seat, amount) => {
                 write!(f, "Seat {seat} wins main pot of {amount}")
-            }
-            TableAction::PlayerLosesSidePot(seat, amount) => {
-                write!(f, "Seat {seat} loses side pot of {amount}")
-            }
-            TableAction::PlayerLosesMainPot(seat, amount) => {
-                write!(f, "Seat {seat} loses main pot of {amount}")
             }
             TableAction::PlayerWins(seat, player_id, winning_hand, amount_won, pot_size) => write!(
                 f,
@@ -433,11 +367,8 @@ impl Display for TableAction {
                 "Seat {seat} (Player {player_id}) loses {amount_lost} with {}",
                 Cards::from(*losing_hand)
             ),
-            TableAction::InvalidAction => write!(f, "Invalid Action"),
-            TableAction::InvalidPlayerAction(seat, action) => write!(f, "Invalid action by Seat {seat}: {action}"),
             TableAction::NotEnoughCards => write!(f, "Not enough cards to deal"),
             TableAction::TooManyCards => write!(f, "Too many cards to deal"),
-            TableAction::InvalidSeatNumber => write!(f, "Invalid Seat Number"),
             TableAction::DeckPassesAudit => write!(f, "Deck passes audit"),
             TableAction::ChipAuditFailed(expected, actual) => {
                 write!(f, "Chip audit failed: expected {expected} chips, found {actual}")
@@ -536,8 +467,6 @@ mod tests {
         assert!(TableAction::PlayerLoses(0, Uuid::nil(), Bard::default(), 100).is_result());
         assert!(TableAction::PlayerWinsMainPot(0, 100).is_result());
         assert!(TableAction::PlayerWinsSidePot(0, 100).is_result());
-        assert!(TableAction::PlayerLosesMainPot(0, 100).is_result());
-        assert!(TableAction::PlayerLosesSidePot(0, 100).is_result());
         assert!(!TableAction::Bet(0, 100).is_result());
     }
 }

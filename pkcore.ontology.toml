@@ -802,7 +802,7 @@ doc = "the 52 cards in canonical order"
 id = "INV-49"
 scope = "Deck"
 doc = "only instance is `POKER_DECK`"
-note = "Held by the compiler: Deck's field is private and it has no public constructor. A #[test] cannot pin it; a compile-fail test (trybuild) could."
+note = "Held by the compiler: Deck's field is private and it has no public constructor. Pinned by a `compile_fail` doc test on `Deck` (src/deck.rs), not by trybuild."
 
 [[invariants]]
 id = "INV-50"
@@ -824,8 +824,18 @@ doc = "a full-stack `Bet` or `Raise` obeys the structure ceiling unless the stac
 # Table creator a session wraps. Table's own methods are concepts here.
 #
 # PKError carries no `domain error` role yet (EPIC-124 0d, option A), so no
-# transition has a `fails-with`. The PKError cases each one raises are listed
-# as comments, for the PKError split.
+# transition has a live `fails-with`: O1 refuses one that names a case outside
+# a `domain error`. Each transition's preconditions (EPIC-124 3a) are written
+# below as commented-out tables. When PKError is split, uncomment them and
+# point `fails-with` at the kernel error's case of the same name.
+#
+# Below each block, "Not a precondition" lists the other PKError cases the
+# transition can return and why no caller rule stands behind them:
+# - a guard behind a guard: an earlier check in the same call already refuses
+#   the input, so the later case is never the one returned;
+# - an invariant breach: the kernel broke its own rule; the caller cannot
+#   prevent it;
+# - shell: storage or decoding, not a poker rule.
 # ---------------------------------------------------------------------------
 
 [[transitions]]
@@ -878,6 +888,10 @@ doc = "Change the forced bets; a change during a hand waits for the next start (
 emits = []
 
 [[transitions.arguments]]
+param = "self"
+class = "state"
+
+[[transitions.arguments]]
 param = "forced"
 class = "selection"
 
@@ -887,29 +901,125 @@ ref = "casino::session::PokerSession::eliminate_busted"
 doc = "Remove every seat with no chips, between hands."
 emits = []
 
+[[transitions.arguments]]
+param = "self"
+class = "state"
+
+[[transitions]]
+id = "TR-advance_button"
+ref = "casino::session::PokerSession::advance_button"
+doc = "Move the button between hands so the big blind passes to the next player (TDA 2024 Rule 32)."
+emits = ["MoveButton"]
+# [[transitions.preconditions]]
+# doc = "no hand is in progress: the last one was ended or aborted"
+# fails-with = "HandInProgress"
+
+[[transitions.arguments]]
+param = "self"
+class = "state"
+
 [[transitions]]
 id = "TR-start_hand"
 ref = "casino::session::PokerSession::start_hand"
 doc = "Shuffle with OS randomness and start a hand. Only with the `entropy` feature; start_hand_with is the pure twin."
-emits = ["ForcedBetSmallBlind", "ForcedBetBigBlind", "BetAnteForced", "ActionTo", "DealingXCards", "DealtPlayers", "Dealt", "StudBringInPost"]
-# raises: whatever forced bets or dealing raise, e.g. NotEnoughCards
+emits = ["ShuffleDeck", "NewHand", "ForcedBetSmallBlind", "ForcedBetBigBlind", "BetAnteForced", "ActionTo", "DealingXCards", "DealtPlayers", "Dealt", "StudBringInPost"]
+# Preconditions: as TR-start_hand_with.
+# [[transitions.preconditions]]
+# doc = "no hand is in progress: the last one was ended or aborted (DEFECT_052)"
+# fails-with = "HandInProgress"
+#
+# [[transitions.preconditions]]
+# doc = "every seat that owes the small blind, the big blind or the bring-in has chips to post it"
+# fails-with = "InsufficientChips"
+#
+# [[transitions.preconditions]]
+# doc = "the deck holds a card for every hole-card slot the deal fills"
+# fails-with = "NotEnoughCards"
+#
+# [[transitions.preconditions]]
+# doc = "every seat's hole-card slots are blank"
+# fails-with = "NoBlankSlots"
+#
+# Not a precondition:
+# - InvalidAction, NotDealt (bring-in): guard behind a guard. begin_hand posts
+#   a bring-in only for a stud family, and only after it dealt 3rd street.
+# - InvalidSeatNumber: guard behind a guard. The blind and bring-in seats come
+#   from the table's own seat list.
+
+[[transitions.arguments]]
+param = "self"
+class = "state"
 
 [[transitions]]
 id = "TR-start_hand_with"
 ref = "casino::session::PokerSession::start_hand_with"
 doc = "Shuffle with the caller's RNG, post forced bets, deal the first cards."
-emits = ["ForcedBetSmallBlind", "ForcedBetBigBlind", "BetAnteForced", "ActionTo", "DealingXCards", "DealtPlayers", "Dealt", "StudBringInPost"]
+emits = ["ShuffleDeck", "NewHand", "ForcedBetSmallBlind", "ForcedBetBigBlind", "BetAnteForced", "ActionTo", "DealingXCards", "DealtPlayers", "Dealt", "StudBringInPost"]
+
+[[transitions.arguments]]
+param = "self"
+class = "state"
 
 [[transitions.arguments]]
 param = "rng"
 class = "entropy"
 
+# [[transitions.preconditions]]
+# doc = "no hand is in progress: the last one was ended or aborted (DEFECT_052)"
+# fails-with = "HandInProgress"
+#
+# [[transitions.preconditions]]
+# doc = "every seat that owes the small blind, the big blind or the bring-in has chips to post it"
+# fails-with = "InsufficientChips"
+#
+# [[transitions.preconditions]]
+# doc = "the deck holds a card for every hole-card slot the deal fills"
+# fails-with = "NotEnoughCards"
+#
+# [[transitions.preconditions]]
+# doc = "every seat's hole-card slots are blank"
+# fails-with = "NoBlankSlots"
+#
+# Not a precondition:
+# - InvalidAction, NotDealt (bring-in): guard behind a guard. begin_hand posts
+#   a bring-in only for a stud family, and only after it dealt 3rd street.
+# - InvalidSeatNumber: guard behind a guard. The blind and bring-in seats come
+#   from the table's own seat list.
+
 [[transitions]]
 id = "TR-start_hand_with_deck"
 ref = "casino::session::PokerSession::start_hand_with_deck"
 doc = "Start a hand from the caller's deck, without shuffling it."
-emits = ["ForcedBetSmallBlind", "ForcedBetBigBlind", "BetAnteForced", "ActionTo", "DealingXCards", "DealtPlayers", "Dealt", "StudBringInPost"]
-# raises: InvalidCardCount when the deck is not 52 cards
+emits = ["NewHand", "ForcedBetSmallBlind", "ForcedBetBigBlind", "BetAnteForced", "ActionTo", "DealingXCards", "DealtPlayers", "Dealt", "StudBringInPost"]
+# [[transitions.preconditions]]
+# doc = "the deck holds exactly 52 cards"
+# fails-with = "InvalidCardCount"
+#
+# [[transitions.preconditions]]
+# doc = "no hand is in progress: the last one was ended or aborted (DEFECT_052)"
+# fails-with = "HandInProgress"
+#
+# [[transitions.preconditions]]
+# doc = "every seat that owes the small blind, the big blind or the bring-in has chips to post it"
+# fails-with = "InsufficientChips"
+#
+# [[transitions.preconditions]]
+# doc = "the deck holds a card for every hole-card slot the deal fills"
+# fails-with = "NotEnoughCards"
+#
+# [[transitions.preconditions]]
+# doc = "every seat's hole-card slots are blank"
+# fails-with = "NoBlankSlots"
+#
+# Not a precondition:
+# - InvalidAction, NotDealt (bring-in): guard behind a guard. begin_hand posts
+#   a bring-in only for a stud family, and only after it dealt 3rd street.
+# - InvalidSeatNumber: guard behind a guard. The blind and bring-in seats come
+#   from the table's own seat list.
+
+[[transitions.arguments]]
+param = "self"
+class = "state"
 
 [[transitions.arguments]]
 param = "deck"
@@ -920,23 +1030,111 @@ id = "TR-next_actor"
 ref = "casino::session::PokerSession::next_actor"
 doc = "Name the seat to act; when betting on a street is closed, sweep the bets and deal the next street first."
 emits = ["BringItIn", "PotSize", "DealtFlop", "DealtTurn", "DealtRiver", "DealingXCards", "Dealt"]
-# raises: NotEnoughCards, AlreadyDealt — after the sweep, so the street can
-# half-happen (OB-5, docs/KERNEL_ADR.md §5)
+# [[transitions.preconditions]]
+# doc = "the deck holds what the next street needs: a burn card and the board cards, or one card for each seat still in a stud hand"
+# fails-with = "NotEnoughCards"
+#
+# [[transitions.preconditions]]
+# doc = "on a stud street, each seat still in the hand has a blank hole-card slot"
+# fails-with = "NoBlankSlots"
+#
+# Both fail after the bets are swept, so the street half-happens (OB-5,
+# docs/KERNEL_ADR.md §5).
+#
+# Not a precondition:
+# - InvalidAction when no street is left: on the last street this is the end
+#   of the hand, so the call answers "no seat" (Ok(None), or HandComplete),
+#   not an error (DEFECT_019).
+# - InvalidAction (hand over) and ActionIsntFinished from the sweep: guard
+#   behind a guard. The call sweeps only while the hand is live and betting is
+#   closed.
+
+[[transitions.arguments]]
+param = "self"
+class = "state"
 
 [[transitions]]
 id = "TR-next_step"
 ref = "casino::session::PokerSession::next_step"
 doc = "As next_actor, but folds every outcome into one SessionStep."
 emits = ["BringItIn", "PotSize", "DealtFlop", "DealtTurn", "DealtRiver", "DealingXCards", "Dealt"]
+# Preconditions: as TR-next_actor. The error comes back inside
+# SessionStep::Failed, not as a Result.
+# [[transitions.preconditions]]
+# doc = "the deck holds what the next street needs: a burn card and the board cards, or one card for each seat still in a stud hand"
+# fails-with = "NotEnoughCards"
+#
+# [[transitions.preconditions]]
+# doc = "on a stud street, each seat still in the hand has a blank hole-card slot"
+# fails-with = "NoBlankSlots"
+#
+# Both fail after the bets are swept, so the street half-happens (OB-5,
+# docs/KERNEL_ADR.md §5).
+#
+# Not a precondition:
+# - InvalidAction when no street is left: on the last street this is the end
+#   of the hand, so the call answers "no seat" (Ok(None), or HandComplete),
+#   not an error (DEFECT_019).
+# - InvalidAction (hand over) and ActionIsntFinished from the sweep: guard
+#   behind a guard. The call sweeps only while the hand is live and betting is
+#   closed.
+
+[[transitions.arguments]]
+param = "self"
+class = "state"
 
 [[transitions]]
 id = "TR-apply_action"
 ref = "casino::session::PokerSession::apply_action"
 doc = "One seat acts: changes that seat, the bet and the street counters; never the board or the phase."
 emits = ["Check", "Bet", "Call", "Raise", "AllIn", "Fold", "ActionTo", "BringItIn", "PotSize", "MuckPlayerCards", "TakePlayerCards"]
-# raises: NoActionPending, TableActionOutOfOrder, BettingNotReopened,
-# InsufficientChips, InvalidBetSize, RaiseCapReached, ExceedsBettingCap,
-# InvalidAction, ...
+# Checked in this order; the first that fails is returned and nothing changes.
+#
+# [[transitions.preconditions]]
+# doc = "a betting street is open and some seat owes an action"
+# fails-with = "NoActionPending"
+#
+# [[transitions.preconditions]]
+# doc = "seat is the seat that owes the action"
+# fails-with = "TableActionOutOfOrder"
+#
+# [[transitions.preconditions]]
+# doc = "a Check comes from a seat whose bet already matches the table's bet"
+# fails-with = "InvalidTableAction"
+#
+# [[transitions.preconditions]]
+# doc = "a seat that TDA 47-A bars from raising (it faces only a short all-in) does not Bet or Raise unless it is all-in"
+# fails-with = "BettingNotReopened"
+#
+# [[transitions.preconditions]]
+# doc = "a Bet or Raise that is not all-in reaches at least min_raise_to"
+# fails-with = "InsufficientIncrement"
+#
+# [[transitions.preconditions]]
+# doc = "a Bet or Raise that is not all-in comes while the street's raise cap is open"
+# fails-with = "RaiseCapReached"
+#
+# [[transitions.preconditions]]
+# doc = "a Bet or Raise that is not all-in stays at or under the structure's ceiling"
+# fails-with = "ExceedsBettingCap"
+#
+# [[transitions.preconditions]]
+# doc = "a Bet or Raise is no more than the seat's stack"
+# fails-with = "InsufficientChips"
+#
+# Not a precondition:
+# - InvalidSeatNumber: guard behind a guard. TableActionOutOfOrder refuses a
+#   seat that is not the one to act.
+# - InvalidAction (a zero amount): guard behind a guard. Bet(0) and Raise(0)
+#   fail InsufficientIncrement first.
+# - InvalidTableAction from the player's own state (fold or all-in from a seat
+#   not in the hand): guard behind a guard. The seat to act is in the hand.
+# - A Call that owes nothing is played as a Check, so it never fails the Check
+#   rule.
+
+[[transitions.arguments]]
+param = "self"
+class = "state"
 
 [[transitions.arguments]]
 param = "seat"
@@ -950,19 +1148,39 @@ class = "judgment"
 id = "TR-end_hand"
 ref = "casino::session::PokerSession::end_hand"
 doc = "Show down, pay the pots, audit the chips and reset the table for the next hand."
-emits = ["PlayerWins", "PlayerLoses", "PlayerWinsMainPot", "PlayerWinsSidePot", "CloseItOut", "BringItIn", "PotSize", "EndHand", "ResetTable", "DeckPassesAudit", "MuckCards", "MuckPlayerCards", "TakePlayerCards"]
+emits = ["PlayerWins", "PlayerLoses", "PlayerWinsMainPot", "PlayerWinsSidePot", "AllFoldedTo", "CloseItOut", "BringItIn", "PotSize", "EndHand", "ResetTable", "DeckPassesAudit", "NotEnoughCards", "TooManyCards", "MuckCards", "MuckPlayerCards", "TakePlayerCards"]
 # The failed audit stays in the log beside the hand it broke (EPIC-124a, B1).
 emits-on-error = ["ChipAuditFailed"]
-# raises: ActionIsntFinished when the hand is not over; ChipAuditFailed
+# [[transitions.preconditions]]
+# doc = "the hand is over: one seat is left, or the last street's betting is closed"
+# fails-with = "ActionIsntFinished"
+#
+# Not a precondition:
+# - ChipAuditFailed: an invariant breach (INV-1). Showdown has paid the pots
+#   when the audit runs, so no caller rule can prevent it. The split needs a
+#   home for this case that no `fails-with` names (EPIC-124 Finding 11).
+# - Fubar: an invariant breach. Showdown found no seat in the hand.
+
+[[transitions.arguments]]
+param = "self"
+class = "state"
 
 [[transitions]]
 id = "TR-abort_hand"
 ref = "casino::session::PokerSession::abort_hand"
 doc = "Refund every chip put in this hand and reset the table."
-emits = ["HandAborted", "ResetTable", "DeckPassesAudit", "MuckCards", "MuckPlayerCards", "TakePlayerCards"]
+emits = ["HandAborted", "ResetTable", "DeckPassesAudit", "NotEnoughCards", "TooManyCards", "MuckCards", "MuckPlayerCards", "TakePlayerCards"]
 # The refund and reset have happened when the audit fails (EPIC-124a, B1).
 emits-on-error = ["ChipAuditFailed"]
-# raises: ChipAuditFailed when the unwind does not balance
+# No preconditions: abort_hand is valid in any state.
+#
+# Not a precondition:
+# - ChipAuditFailed: an invariant breach (INV-1). The refund and reset have
+#   happened when the audit runs (EPIC-124 Finding 11).
+
+[[transitions.arguments]]
+param = "self"
+class = "state"
 
 # ---------------------------------------------------------------------------
 # Reads — ask
@@ -972,6 +1190,10 @@ emits-on-error = ["ChipAuditFailed"]
 id = "RD-view"
 ref = "casino::session::PokerSession::view"
 answers = "What may this viewer see of the table right now?"
+
+[[reads.arguments]]
+param = "self"
+class = "state"
 
 [[reads.arguments]]
 param = "viewer"
@@ -985,6 +1207,10 @@ where = "analysis::equity, or Table::equity, on the unredacted table. A view car
 id = "RD-legal_actions"
 ref = "casino::table::Table::legal_actions"
 answers = "Which actions may this seat take now?"
+
+[[reads.arguments]]
+param = "self"
+class = "state"
 
 [[reads.arguments]]
 param = "seat_id"
@@ -1078,8 +1304,5 @@ about = "casino::session::PokerSession::next_actor"
 doc = "On an error from next_actor or next_step, call abort_hand. Do not continue the hand."
 rationale = "Advancing a street sweeps the bets, then deals. If the deal fails, the street is half done and no GamePhase names that state (docs/KERNEL_ADR.md §5, purity audit fix 5)."
 
-[[obligations]]
-id = "OB-6"
-about = "casino::table::Table::button_up"
-doc = "Move the button between hands: call session.table.button_up() after end_hand. This is the one table write OB-1 allows today."
-rationale = "PokerSession never moves the button; only Dealer does. Until a session step owns it, no transition on this surface emits MoveButton (EPIC-124 follow-up)."
+# OB-6 is retired: TR-advance_button moves the button (EPIC-124a 1c). It said
+# to call session.table.button_up() after end_hand. Never reuse the id.

@@ -149,7 +149,7 @@ fn bot_selfplay_replay_roundtrip() {
         )
         .with_table_size(session.table.seats.size() as usize);
         collection.push(history);
-        session.table.button_up();
+        session.advance_button().unwrap();
     }
 
     assert!(!collection.is_empty(), "at least one hand should have been played");
@@ -306,7 +306,7 @@ fn flhe_bot_selfplay_replay_roundtrip() {
         .with_betting_structure(table_betting)
         .with_table_size(session.table.seats.size() as usize);
         collection.push(history);
-        session.table.button_up();
+        session.advance_button().unwrap();
     }
 
     assert!(!collection.is_empty(), "at least one FLHE hand should play");
@@ -471,7 +471,7 @@ fn plo_bot_selfplay_replay_roundtrip() {
         .with_betting_structure(table_betting)
         .with_table_size(session.table.seats.size() as usize);
         collection.push(history);
-        session.table.button_up();
+        session.advance_button().unwrap();
     }
 
     assert!(!collection.is_empty(), "at least one PLO hand should play");
@@ -713,7 +713,7 @@ fn stud_hi_bot_selfplay_replay_roundtrip() {
         }
 
         collection.push(history);
-        session.table.button_up();
+        session.advance_button().unwrap();
     }
 
     assert!(!collection.is_empty(), "at least one Stud hand should play");
@@ -939,7 +939,7 @@ fn razz_bot_selfplay_replay_roundtrip() {
         }
 
         collection.push(history);
-        session.table.button_up();
+        session.advance_button().unwrap();
     }
 
     assert!(!collection.is_empty(), "at least one Razz hand should play");

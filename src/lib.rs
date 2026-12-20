@@ -427,7 +427,7 @@ use std::hash::Hash;
 use crate::analysis::gto::combo::Combo;
 use crate::analysis::gto::combo_pairs::ComboPairs;
 use crate::analysis::gto::twos::Twos;
-use crate::prelude::{PlayerState, TableAction};
+use crate::prelude::PlayerState;
 use crate::rank::Rank;
 use crate::ranks::Ranks;
 use crate::suit::Suit;
@@ -620,7 +620,12 @@ pub enum PKError {
         expected: u16,
     },
     SqlError,
-    TableActionOutOfOrder(TableAction),
+    /// A seat acted when another seat owes the action. Carries the seat and
+    /// what it tried (EPIC-124a: before 0.25.0 it carried a `TableAction`).
+    TableActionOutOfOrder {
+        seat: u8,
+        attempted: PlayerState,
+    },
     TableFull,
     TooManyCards,
     TooManyHands,
@@ -697,6 +702,9 @@ pub enum PKError {
     /// `DEFECT_051`: TDA 2024 Rule 47-A. The seat already acted and faces only a
     /// short all-in, so the betting is not re-opened for it: call or fold only.
     BettingNotReopened,
+    /// `DEFECT_052`: a hand was started while another is in progress. End or
+    /// abort the current hand first.
+    HandInProgress,
 }
 
 impl Display for PKError {
@@ -748,8 +756,8 @@ impl Display for PKError {
                 &*format!("Snapshot Version Error: found {found}, this build reads {expected}")
             }
             PKError::SqlError => "SQL Error",
-            PKError::TableActionOutOfOrder(table_action) => {
-                &*format!("Table Action Out of Order Error: {table_action}")
+            PKError::TableActionOutOfOrder { seat, attempted } => {
+                &*format!("Table Action Out of Order Error: Invalid action by Seat {seat}: {attempted}")
             }
             PKError::TableFull => "Table Full Error",
             PKError::TableNotFound => "Table Not Found Error",
@@ -770,6 +778,7 @@ impl Display for PKError {
             }
             PKError::NoActionPending => "No seat owes an action now",
             PKError::BettingNotReopened => "Betting is not re-opened for this seat: call or fold only",
+            PKError::HandInProgress => "A hand is in progress: end or abort it first",
         };
         write!(f, "{msg}")
     }
@@ -1585,6 +1594,26 @@ mod lib_tests {
         assert_eq!(
             "Betting is not re-opened for this seat: call or fold only",
             PKError::BettingNotReopened.to_string()
+        );
+    }
+
+    #[test]
+    fn pkerror_display_table_action_out_of_order() {
+        assert_eq!(
+            "Table Action Out of Order Error: Invalid action by Seat 2: Check",
+            PKError::TableActionOutOfOrder {
+                seat: 2,
+                attempted: PlayerState::Check,
+            }
+            .to_string()
+        );
+    }
+
+    #[test]
+    fn pkerror_display_hand_in_progress() {
+        assert_eq!(
+            "A hand is in progress: end or abort it first",
+            PKError::HandInProgress.to_string()
         );
     }
 

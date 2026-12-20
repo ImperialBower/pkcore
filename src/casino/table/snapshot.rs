@@ -48,7 +48,10 @@ use uuid::Uuid;
 /// Wire-format version. Bump on any breaking change to [`TableState`]'s shape;
 /// [`Table::restore`] refuses a version it does not recognise before reading
 /// any other field.
-pub const SNAPSHOT_VERSION: u16 = 1;
+///
+/// Version 2 (EPIC-124a): `TableAction` lost 18 cases, so a version-1 event
+/// log can name a case this build no longer has.
+pub const SNAPSHOT_VERSION: u16 = 2;
 
 /// Postcard-safe mirror of [`BettingStructure`].
 ///
@@ -457,6 +460,19 @@ mod casino__table__snapshot_tests {
                 expected: SNAPSHOT_VERSION,
             },
             err
+        );
+    }
+
+    /// EPIC-124a 3c: version 2 removed 18 `TableAction` cases, so a version-1
+    /// event log can name a case this build no longer has.
+    #[test]
+    fn restore_rejects_a_version_1_snapshot() {
+        let mut state = TableState::from(&mid_hand_table());
+        state.version = 1;
+
+        assert_eq!(
+            Err(PKError::SnapshotVersion { found: 1, expected: 2 }),
+            Table::try_from(&state)
         );
     }
 

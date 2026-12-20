@@ -2314,8 +2314,9 @@ impl Streets {
         match event {
             TableAction::ForcedBetSmallBlind(seat, amount)
             | TableAction::ForcedBetBigBlind(seat, amount)
-            | TableAction::BetAnteForced(seat, amount)
-            | TableAction::ForcedBet(seat, amount) => Some(make(*seat, ActionType::Post, Some(*amount as f64), None)),
+            | TableAction::BetAnteForced(seat, amount) => {
+                Some(make(*seat, ActionType::Post, Some(*amount as f64), None))
+            }
             TableAction::Check(seat) => Some(make(*seat, ActionType::Check, None, None)),
             TableAction::Bet(seat, amount) => Some(make(*seat, ActionType::Bet, Some(*amount as f64), None)),
             TableAction::Call(seat, amount) => Some(make(*seat, ActionType::Call, Some(*amount as f64), None)),

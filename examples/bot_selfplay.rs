@@ -90,7 +90,7 @@ fn main() {
         let (_winnings, history) = run_hand(&mut session, &profiles, &mut rng);
         collection.push(history);
 
-        session.table.button_up();
+        session.advance_button().expect("the hand has ended");
         print_stacks(&session.table, &profiles);
     }
 

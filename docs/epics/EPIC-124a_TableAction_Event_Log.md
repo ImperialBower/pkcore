@@ -17,8 +17,19 @@ fix.
   breaking release last.
 - **Proves it:** `make ontology` exits 0 with no `--report`, then
   `make ontology-ledger` writes `docs/PKCORE_LEDGER.md`.
-- **Status:** Planned; `ChipAuditFailed` settled (B1, 24 HARD left).
-  Grounded at `90e81567`, 27 October 2026.
+- **Status:** Phases 0–3 done, and Phase 5 except CI (`0.25.0`).
+  `make ontology` exits 0. Left: Phase 4 (the downstream repos). The CI
+  step of 5b is deferred: the check stays local (EPIC-124 8b).
+  Phases 0 and 1 done (`0.25.0`). Every fate decided
+  (19 December 2026: the proposals below, as written). `NotEnoughCards` and
+  `TooManyCards` declared (0c); `PokerSession` logs `ShuffleDeck` and
+  `NewHand` (1b); `PokerSession::advance_button` logs `MoveButton` (1c); a
+  fold-win logs `AllFoldedTo` (1d). 18 HARD left: exactly the 18 cases
+  Design 5 removes. Phase 2 done: the 18 are `#[deprecated]` (2a) and the
+  downstream note is written (2b). Phase 3 removed them in the same
+  version: every downstream user is ours, so no release carries the
+  deprecations (decided 19 December 2026). Grounded at `90e81567`, 27 October 2026; re-checked
+  against `3c4e44cd` (`0.25.0`), 19 December 2026.
 
 ---
 
@@ -84,16 +95,17 @@ emits it too: `SimTable::run_hand` calls `self.table.button_up()`
 | Component | Status |
 |---|---|
 | EPIC-124 text corrected (nubibus, `SimTable`) | **Complete** (27 Oct 2026) |
-| Fate decided for each of the 25 cases | 🟡 `ChipAuditFailed` decided (B1); the rest proposed |
+| Fate decided for each of the 25 cases | **Complete** (19 Dec 2026: all as proposed; `ChipAuditFailed` B1, 27 Oct) |
+| `NotEnoughCards`, `TooManyCards` declared on `end_hand`, `abort_hand` | **Complete** (19 Dec 2026; 24 → 22 HARD) |
 | `emits-on-error` in the dkskills checker; `ChipAuditFailed` declared | **Complete** (27 Oct 2026; dkskills change not yet committed) |
-| Out-of-turn rejection stops writing the log (Finding 1) | Planned |
-| `PokerSession` emits `NewHand` and `ShuffleDeck` | Planned |
-| `PokerSession::advance_button` emits `MoveButton` | Planned |
-| Fold-win emits `AllFoldedTo` | Planned |
-| Dead cases deprecated | Planned |
-| Breaking release: cases removed, `SNAPSHOT_VERSION` 2 | Planned |
+| Out-of-turn rejection stops writing the log (Finding 1) | **Complete** (`0.25.0`, [DEFECT_053](../defects/DEFECT_053_refused_action_writes_the_log.md)) |
+| `PokerSession` emits `NewHand` and `ShuffleDeck` | **Complete** (`0.25.0`; 22 → 20 HARD) |
+| `PokerSession::advance_button` emits `MoveButton` | **Complete** (`0.25.0`; 20 → 19 HARD; OB-6 retired) |
+| Fold-win emits `AllFoldedTo` | **Complete** (`0.25.0`; 19 → 18 HARD) |
+| Dead cases deprecated | **Complete** (`0.25.0`, removed in the same version by Phase 3; migration note [DOWNSTREAM_MIGRATION_0.25.0](../releases/DOWNSTREAM_MIGRATION_0.25.0.md)) |
+| Breaking release: cases removed, `SNAPSHOT_VERSION` 2 | **Complete** (`0.25.0`; 18 → 0 HARD) |
 | Downstream migrated (`pkcore.py`, button callers) | Planned |
-| `make ontology` green; in `ayce` and CI; ledger written | Planned |
+| `make ontology` green; in `ayce` and CI; ledger written | **Complete** (`0.25.0`): green, in `ayce`, ledger written; CI **Deferred** (local only, 19 Dec 2026) |
 
 ---
 
@@ -227,7 +239,8 @@ then emits it.
 
 ## Findings this breakdown surfaced
 
-1. **A rejected action changes the table.** Each `act_*` logs
+1. ✅ **A rejected action changed the table** — fixed in `0.25.0`,
+   [DEFECT_053](../defects/DEFECT_053_refused_action_writes_the_log.md). Each `act_*` logs
    `InvalidPlayerAction` and then returns `Err` when the seat is out of turn
    (`src/casino/table/actions.rs:286-291`). `log` is a plain push
    (`src/casino/table.rs:1890-1892`), and `Table`'s `PartialEq` includes
@@ -321,6 +334,7 @@ impl PokerSession {
     /// # Errors
     ///
     /// `PKError::ActionIsntFinished` while a hand is in progress.
+    /// (Shipped with `PKError::HandInProgress`, which DEFECT_052 added.)
     pub fn advance_button(&mut self) -> Result<(), PKError> {
         if self.is_hand_in_progress() {
             return Err(PKError::ActionIsntFinished);
@@ -381,28 +395,69 @@ ledger would promise events nobody emits.
 
 - [x] **0a.** Correct EPIC-124 Finding 1 (`nubibus` reads, never builds) and
   the `MoveButton` claim (`SimTable` emits it too).
-- [ ] **0b.** Decide the fate of each case (the three tables above).
-  `ChipAuditFailed`: B1, decided 27 October 2026.
-- [ ] **0c.** Declare `NotEnoughCards` and `TooManyCards` in the `emits` of
+- [x] **0b.** Decide the fate of each case (the three tables above).
+  `ChipAuditFailed`: B1, decided 27 October 2026. *Decided 19 December
+  2026: every other case takes the Fate column as written.* Before deciding,
+  the tables were re-checked against `3c4e44cd`: the 16 dead Group A cases
+  still have no builder outside `action.rs` and `nubibus.rs`;
+  `ensure_can_act` still logs `InvalidPlayerAction` before it returns `Err`
+  (`src/casino/table/actions.rs:312`); `reset` still logs the deck audit
+  (`src/casino/table.rs:2427-2432`); `NewHand`, `ShuffleDeck` and
+  `MoveButton` are still built only in `act_new_hand`,
+  `act_shuffle_deck_with` and `button_up` (`src/casino/table.rs:1615`,
+  `:1668`, `:2388`, `:2394`). Line numbers in the tables above are from
+  27 October and have drifted.
+- [x] **0c.** Declare `NotEnoughCards` and `TooManyCards` in the `emits` of
   `TR-end_hand` and `TR-abort_hand`. Check: `make ontology-report` drops
   from 24 to 22 HARD.
 
 ### Phase 1 — Non-breaking fixes (patch or minor)
 
-- [ ] **1a.** DEFECT doc and fix: a refused out-of-turn action writes no log
+- [x] **1a.** DEFECT doc and fix: a refused out-of-turn action writes no log
   entry (Design 1). Failing test first:
   `apply_action__out_of_turn_is_refused_and_changes_nothing` in
-  `src/casino/table/transition.rs`, comparing the whole `Table`.
-- [ ] **1b.** `PokerSession` emits `NewHand` and `ShuffleDeck` (Design 2).
+  `src/casino/table/transition.rs`, comparing the whole `Table`. *Done
+  19 December 2026,
+  [DEFECT_053](../defects/DEFECT_053_refused_action_writes_the_log.md).* The
+  guard now lives in one place, `ensure_can_act`
+  (`src/casino/table/actions.rs`), since `DEFECT_051`. Finding 2 is covered
+  too: `apply_action_does_not_count_a_rejected_action` (`src/bot/sim.rs`) now
+  checks the log length.
+- [x] **1b.** `PokerSession` emits `NewHand` and `ShuffleDeck` (Design 2).
   Fix the driver table at `src/casino/mod.rs:38`. Add `NewHand`,
   `ShuffleDeck` to the `start_hand*` `emits`.
-- [ ] **1c.** `PokerSession::advance_button` (Design 3), with a
+  *Done 19 December 2026.* `start_hand_with` calls `act_shuffle_deck_with`,
+  which runs the same `shuffle_in_place_with` as before, so a seed deals the
+  same cards (`tests/kernel_determinism.rs` and the five ignored
+  `tests/replay_consistency.rs` round trips pass). `begin_hand` calls
+  `act_new_hand`. The order is `ShuffleDeck`, then `NewHand`, as in
+  `Dealer::start_hand`. `start_hand_with_deck` logs `NewHand` only. Three
+  tests in `src/casino/session.rs`. `make ontology-report`: 22 → 20 HARD.
+- [x] **1c.** `PokerSession::advance_button` (Design 3), with a
   `TR-advance_button` transition that emits `MoveButton`. Move pkcore's own
   callers: `tests/bot_marathon.rs:226`, `tests/replay_consistency.rs:152`,
   `:309`, `:474`, `:716`, `:942`, `examples/player_stats_review.rs:85`,
-  `examples/bot_selfplay.rs:93`. Then delete OB-6.
-- [ ] **1d.** `showdown_single_seat` logs `AllFoldedTo` (Design 4); add it to
+  `examples/bot_selfplay.rs:93`. Then delete OB-6. *Done 19 December 2026.*
+  One change from Design 3: the refusal during a hand is
+  `PKError::HandInProgress` (added by DEFECT_052 for the same rule on
+  `start_hand*`), not `ActionIsntFinished`, which means "the betting is not
+  done". It shares the guard `ensure_no_hand_in_progress`. All 8 callers
+  above, plus one session test, now call `advance_button`. `Dealer`,
+  `SimTable`, `examples/interactive_play.rs` and the `Table` tests drive a
+  bare `Table` and keep `button_up`. OB-6 is retired, with a comment so its
+  id is not reused. Three tests and a doc example in
+  `src/casino/session.rs`; the marathon (200 hands) and the five replay
+  round trips pass. `make ontology-report`: 20 → 19 HARD.
+- [x] **1d.** `showdown_single_seat` logs `AllFoldedTo` (Design 4); add it to
   `TR-end_hand`. Check what `replay.rs:899`'s workaround still needs.
+  *Done 19 December 2026.* `showdown_single_seat` logs `AllFoldedTo(seat)`
+  after it pays the pot; `TR-end_hand` emits it. The `replay.rs` workaround
+  stays: `AllFoldedTo` carries the seat but not the chips, so
+  `Replay::awards` still takes a fold-win's share from the chips the seat
+  gained. Two tests in `src/casino/session.rs`: a fold-win logs exactly one
+  `AllFoldedTo` for the winner; a showdown logs none.
+  `make ontology-report`: 19 → 18 HARD, and the 18 left are exactly the
+  Design 5 removals.
 - [x] **1e.** B1: `emits-on-error` added to the dkskills checker (O1, O2,
   ledger, `format.md`, `checks.md`, three tests) and used on `TR-end_hand`
   and `TR-abort_hand`. `make ontology-report`: 25 → 24 HARD.
@@ -412,26 +467,59 @@ removes.
 
 ### Phase 2 — Deprecate (minor)
 
-- [ ] **2a.** `#[deprecated]` on the 18 cases, with the note "never emitted;
-  removed in 0.21.0". Allow the warning where pkcore still matches them:
+- [x] **2a.** `#[deprecated]` on the 18 cases, with the note "never emitted;
+  removed in the next breaking release" (0.26.0 at the earliest; 3d fixes
+  the number). Allow the warning where pkcore still matches them:
   `Display` and the helpers in `src/casino/action.rs`, `nubibus.rs`'s export
   match, `hand_history.rs:2313`.
-- [ ] **2b.** A migration note per downstream repo (the Downstream table),
+- [x] **2b.** A migration note per downstream repo (the Downstream table),
   linked from `CHANGELOG.md`.
+
+  *2a and 2b done 19 December 2026.* The note reads "never emitted; removed in
+  the next breaking release", with `since = "0.25.0"`; it is kept under
+  rustfmt's attribute width, because a wrapped attribute broke the dkskills
+  case reader (EPIC-124 Finding 13). Every `#[allow(deprecated)]` carries an
+  "EPIC-124a Phase 2" comment, so Phase 3 finds them with one grep. Besides the
+  sites listed in 2a, two more needed one: `ensure_can_act`
+  (`src/casino/table/actions.rs`), whose `TableActionOutOfOrder` error still
+  carries `InvalidPlayerAction`, and `player_mucks_cards`
+  (`src/casino/table.rs`), which logs `InvalidAction` on its unreachable path.
+  `Default` is now hand-written (the derive named `Pause`); the new test
+  `default_is_pause` pins that nothing changed. The note is
+  [DOWNSTREAM_MIGRATION_0.25.0](../releases/DOWNSTREAM_MIGRATION_0.25.0.md),
+  linked from the `0.25.0` Deprecated entry. `make ontology-report`: still 18
+  HARD.
 
 ### Phase 3 — The breaking release
 
-- [ ] **3a.** Remove the 18 cases and `Default` (Design 5). Fold the
+- [x] **3a.** Remove the 18 cases and `Default` (Design 5). Fold the
   `ForceDealt` arm of `nubibus` into `Dealt`; drop the `ForcedBet` arm of
   `table_action_to_hand_action` and the `ClosesTheAction` arm of
   `is_player_action`.
-- [ ] **3b.** `PKError::TableActionOutOfOrder { seat, attempted }`; update its
+- [x] **3b.** `PKError::TableActionOutOfOrder { seat, attempted }`; update its
   `Display` (`src/lib.rs:745-746`) and the two matches in tests
   (`src/casino/table.rs:5840`, `:5853`).
-- [ ] **3c.** `SNAPSHOT_VERSION = 2`. Test: a version-1 header is refused.
-- [ ] **3d.** Version bump. Under Cargo's rules for `0.x`, `0.20` → `0.21` is
+- [x] **3c.** `SNAPSHOT_VERSION = 2`. Test: a version-1 header is refused.
+- [x] **3d.** Version bump. Under Cargo's rules for `0.x`, `0.20` → `0.21` is
   the breaking bump; `CLAUDE.md` says "major", so confirm which number before
   release.
+
+  *Phase 3 done 19 December 2026, in `0.25.0`.* 3d: the branch was already
+  `0.25.0` against `0.24.4` on main, which is the `0.x` breaking bump, and
+  `0.25.0` was not released; so Phase 3 shares it (one bump per branch).
+  3a: `TableAction` is 58 → 40 cases; `nubibus` folds `ForceDealt` into
+  `Dealt`; `table_action_to_hand_action` drops `ForcedBet`;
+  `is_player_action` drops `ClosesTheAction`; `is_result`, `get_amount` and
+  `get_seat` drop their dead arms; `player_mucks_cards` no longer logs
+  `InvalidAction` on its unreachable path. Every Phase 2
+  `#[allow(deprecated)]` is gone. 3b: the `Display` text did not change
+  (`pkerror_display_table_action_out_of_order`); the out-of-turn test in
+  `src/casino/table/actions.rs` now asserts the exact seat and action.
+  3c: `restore_rejects_a_version_1_snapshot` in
+  `src/casino/table/snapshot.rs` failed before the bump.
+  `make ontology-report`: 18 → **0 HARD**, 1 WARN (INV-49, Phase 5). The
+  marathon (200 hands), the five replay round trips, 1,809 module tests and
+  850 doc tests pass.
 
 ### Phase 4 — Downstream
 
@@ -442,10 +530,14 @@ removes.
 
 ### Phase 5 — Close EPIC-124
 
-- [ ] **5a.** `make ontology` exits 0 without `--report`.
+- [x] **5a.** `make ontology` exits 0 without `--report`. *0 HARD, 0 WARN,
+  19 December 2026: INV-49 pinned by a `compile_fail` doc test (EPIC-124
+  Finding 9).*
 - [ ] **5b.** Add `ontology` to `ayce` (EPIC-124 8a) and to CI with a
-  pinned dkskills checkout (8b).
-- [ ] **5c.** `make ontology-ledger` (8c).
+  pinned dkskills checkout (8b). *`ayce` done 19 December 2026, and
+  `make doctor` now requires python3 and the dkskills checkout. CI deferred
+  by decision, 19 December 2026: the check stays local (EPIC-124 8b).*
+- [x] **5c.** `make ontology-ledger` (8c). *Done 19 December 2026.*
 
 ---
 

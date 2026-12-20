@@ -82,7 +82,7 @@ fn run_session(num_hands: usize, rng: &mut impl Rng) {
             None => continue,
         };
         registry.ingest_hand(&history);
-        session.table.button_up();
+        session.advance_button().expect("the hand has ended");
         completed += 1;
     }
 

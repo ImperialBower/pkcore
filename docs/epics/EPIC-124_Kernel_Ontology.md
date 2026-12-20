@@ -15,10 +15,15 @@
   tests in both directions (checks O1–O7), and prints an integrator ledger.
 - **Proves it:** `check_ontology.py .` exits 0 with no HARD finding, and
   `--ledger` renders `docs/PKCORE_LEDGER.md`.
-- **Status:** In progress (0.20.3). Phases 0–7 landed. `--report` gives
-  25 HARD (O2: event cases no step emits) and 1 WARN (INV-49, held by the
-  compiler). Findings 6–8 fixed as DEFECT_048–050. Phase 8: Make targets and links
+- **Status:** Complete, with CI deferred (`0.25.0`, 19 December 2026).
+  `make ontology` (strict) exits 0 with 0 HARD and 0 WARN: EPIC-124a removed
+  the last 18 event cases, and a `compile_fail` doc test pins INV-49.
+  `make ayce` runs it, and `docs/PKCORE_LEDGER.md` is generated (8c). The
+  check stays local: CI (8b) is deferred by decision, 19 December 2026. Phases 0–7 landed (0.20.3). Findings 6–8 fixed as DEFECT_048–050. Phase 8: Make targets and links
   done; CI and the ledger wait for the event clean-up. Grounded at `44b484ee`, 26 October 2026.
+  3a (preconditions, as comments until the `PKError` split) done 19 December
+  2026 at `c0a4e549`; it found Findings 10–12. 4c (`**Inputs:**` on the 20
+  transition and read methods) done the same day.
 
 ---
 
@@ -85,15 +90,16 @@ the code changes the contract exposes as follow-ups.
 | dddocs HARD finding fixed (`hup_cache.rs:63`) | ✅ 0.20.3 |
 | Kernel scope decided; `[[not-this-kernel]]` written | ✅ (B) default features; 11 entries |
 | Surface decided (`Table` vs `PokerSession`) | ✅ `PokerSession` |
-| Transitions and reads declared by hand | ✅ 13 transitions, 7 reads; 25 event cases unmapped |
+| Transitions and reads declared by hand | ✅ 14 transitions (`TR-advance_button` added by EPIC-124a 1c), 7 reads; the 25 unmapped event cases are settled by EPIC-124a (7 now emitted, 18 removed) |
 | Error strategy for `PKError` decided | ✅ (A) ontology first, split later |
-| Argument classes declared | ✅ in the file; not in `**Inputs:**` (see Findings) |
+| Preconditions written (3a) | ✅ 26 tables on 7 transitions, 13 `PKError` cases; commented out until the split |
+| Argument classes declared | ✅ in the file and in `**Inputs:**` on all 20 methods; agreement checked by script, not by O7 (Finding 4) |
 | Invariants pruned, `INV-n:` prefixes in `# Domain` blocks | ✅ 87 → 49; all 49 cited |
-| `pins: INV-n` markers in tests | ✅ 48 of 49 pinned; 20 new tests |
+| `pins: INV-n` markers in tests | ✅ 49 of 49 pinned; 20 new tests, plus a `compile_fail` doc test for INV-49 |
 | Obligations and "does not answer" written | ✅ 6 obligations |
-| `make ontology` target | ✅ `ontology`, `ontology-report`, `ontology-ledger`; not in `ayce` while red |
-| CI gate | ⏸ Deferred until the 25 event cases are fixed |
-| `docs/PKCORE_LEDGER.md` generated | ⛔ Blocked: the checker prints no ledger while a HARD finding remains |
+| `make ontology` target | ✅ `ontology`, `ontology-report`, `ontology-ledger`; in `ayce` since `0.25.0`; `make doctor` requires the dkskills checkout |
+| CI gate | **Deferred** (19 Dec 2026): the check stays local (`make ontology`, `make ayce`); see 8b |
+| `docs/PKCORE_LEDGER.md` generated | ✅ `make ontology-ledger`, 19 December 2026 (`0.25.0`) |
 
 ### Decisions taken (26 October 2026)
 
@@ -130,18 +136,27 @@ is `fact` and its `id` is `entropy`; `legal_actions(seat_id)` is `fact`.
      `src/bot/sim.rs:617`).
    - Case-by-case breakdown and plan:
      [EPIC-124a](EPIC-124a_TableAction_Event_Log.md).
-2. **`PokerSession` never moves the button.** Only `Dealer` calls
+2. ✅ **`PokerSession` never moved the button** — fixed in `0.25.0` by
+   EPIC-124a 1c: `PokerSession::advance_button`, and OB-6 is retired. Only `Dealer` called
    `Table::button_up`. Every session caller (`examples/bot_selfplay.rs:93`,
    `tests/replay_consistency.rs:152`) writes `session.table.button_up()` by
    hand. The file records this as OB-6.
-3. **The driver table in `src/casino/mod.rs:38` is wrong.** It says
+3. ✅ **The driver table in `src/casino/mod.rs:38` was wrong** — fixed in
+   `0.25.0` by EPIC-124a 1b: the session now does what the table says. It said
    `PokerSession::start_hand` composes `act_shuffle_deck` and `act_new_hand`.
    It calls neither: it shuffles the deck in place, so no `ShuffleDeck` or
    `NewHand` event is logged.
 4. **The checker skips O7 for method refs.** It looks a ref up by bare item
    name, so `casino::session::PokerSession::apply_action` never meets its
    `# Domain` block. Roles and `**Inputs:**` on methods are not compared.
-   This is a dkskills gap, not a pkcore one.
+   This is a dkskills gap, not a pkcore one. *Found during 4c (19 December
+   2026):* the cause is one layer down. The dddocs scanner records only
+   top-level items; a method's `# Domain` block is format-checked but never
+   recorded (`check_dddocs.py`, `scan_file`, `is_required = is_pub and
+   top_level`). So no lookup fix in `check_ontology.py` alone can reach a
+   method: the scanner must record methods that carry a block. Until then a
+   scratch script did the O7 comparison for 4c (20 of 20 agree; a deliberate
+   wrong class makes it fail).
 5. **`analysis::player_stats` depends on `hand_history` and `bot::sim`**,
    which are not this kernel. Under scope (B) a kernel type reads shell types.
 6. ✅ **INV-31 and INV-33 were not true** — fixed,
@@ -159,17 +174,52 @@ is `fact` and its `id` is `entropy`; `legal_actions(seat_id)` is `fact`.
    fixed, [`DEFECT_050`](../defects/DEFECT_050_starting_hands_panics_past_nine_hands.md)
    (`src/arrays/hole_cards/twos.rs:321`, an index out of bounds in library
    code). INV-34 is pinned on the nine-slot array, not on this path.
-9. **INV-49 needs a compile-fail test.** `Deck` has a private field and no
+9. ✅ **INV-49 needs a compile-fail test.** `Deck` has a private field and no
    constructor, so the compiler holds the rule. No `#[test]` can pin it.
+   Fixed in `0.25.0` without trybuild: a rustdoc `compile_fail` example on
+   `Deck` (`src/deck.rs`) tries `Deck(DECK_ARRAY)` and carries
+   `// pins: INV-49`; a plain example beside it uses the same imports, so a
+   typo cannot make the first one fail. Making the field `pub` turns the
+   `compile_fail` test red (checked by hand).
+10. ✅ **A second `start_hand` during a hand corrupted it** — fixed in
+    `0.25.0`, [`DEFECT_052`](../defects/DEFECT_052_start_hand_during_a_hand.md). No transition
+    refuses "a hand is in progress". `start_hand_with_deck` puts the new deck
+    on the table (`src/casino/session.rs:405`) and `start_hand_with`
+    reshuffles the live deck (`:353`) before `begin_hand` runs (`:411`). Then
+    `act_forced_bets` (`:417`) fails: the small blind already has its bet in,
+    so the post adds no chips and `act_bet_internal` returns
+    `InsufficientChips` (`src/casino/table/player.rs:307`). A scratch program
+    showed it on 19 December 2026: the deck went from 46 to 52 cards, and the
+    error named the wrong rule. The fix adds `PKError::HandInProgress` and
+    a guard before the deck is touched.
+11. **An invariant breach is not a precondition.** `ChipAuditFailed`
+    (INV-1) and `Fubar` (`src/casino/table.rs:3115`) report that the kernel
+    broke its own rule. No caller rule can prevent them, so no `fails-with`
+    fits. O2 still demands that a `fails-with` name every case of a
+    `domain error`. When `PKError` splits, these cases need a home outside the
+    kernel's `domain error`, or the dkskills format needs a field for them.
+    A dkskills gap, like Finding 4.
+12. ✅ **Two `# raises:` comments named cases that are never returned.**
+    `next_actor` named `AlreadyDealt`; the hole-card deal raises
+    `NoBlankSlots` (`src/arrays/sliced.rs:67`) and the board deal checks
+    nothing. `apply_action` named `InvalidBetSize`; `validate_raise` raises
+    `InsufficientIncrement` (`src/casino/table/actions.rs:366`). Both fixed in
+    the file by 3a.
+13. **The case reader misreads a wrapped attribute.** `item_cases` in
+    `check_ontology.py` skips a line only when it starts with `#[`. When
+    rustfmt wraps a long `#[deprecated(...)]` on an enum case over several
+    lines, the inner lines (`since = ...`, `note = ...`) are read as cases. On
+    `TableAction` this left two cases, `since` and `note`, and the report went
+    from 18 to 86 HARD. pkcore keeps each note short enough to stay on one
+    line (EPIC-124a 2a). A dkskills gap, like Finding 4.
 
 ### Follow-ups
 
 - Decide the 25 event cases: see
   [EPIC-124a](EPIC-124a_TableAction_Event_Log.md).
-- Make the button a session step (`PokerSession::end_hand` or `start_hand`),
-  so it emits `MoveButton` and OB-6 can go.
-- Fix the `src/casino/mod.rs` driver table.
-- Report finding 4 to dkskills.
+- Report findings 4, 11 and 13 to dkskills.
+- When `PKError` splits: uncomment the 3a precondition tables and point each
+  `fails-with` at the kernel error.
 - Once the event cases are fixed: add `ontology` to `ayce` and to CI (8b),
   and run `make ontology-ledger` (8c).
 
@@ -341,8 +391,13 @@ IDs are the stable part, which is the point of the file.
 
 ### Phase 3 — Preconditions
 
-- [ ] **3a.** For each error case the 0d choice keeps in the kernel, write the
+- [x] **3a.** For each error case the 0d choice keeps in the kernel, write the
   rule it stands for as a precondition on the transition that raises it.
+  *Done as commented-out tables:* 0d chose (A), so `PKError` carries no
+  `domain error` role and O1 refuses a live `fails-with`. Each transition also
+  lists the cases it returns that are not preconditions (a guard behind a
+  guard, an invariant breach, or shell). An uncommented copy parses as TOML
+  with 26 tables and 13 distinct cases (`HandInProgress` added by DEFECT_052).
 - [x] **3b.** An error with no rule belongs to the shell. List it in the
   follow-up for the `PKError` split.
 
@@ -357,8 +412,15 @@ IDs are the stable part, which is the point of the file.
   - `start_hand_with(rng)` and `Table::act_shuffle_deck_with(rng)`
     (`src/casino/table.rs:1621`) — `entropy`.
   - `start_hand_with_deck(deck)` — `fact` (a replayed deck) or `entropy`?
-- [ ] **4c.** Make the `**Inputs:**` bullets in the `# Domain` blocks agree
-  (check O7).
+- [x] **4c.** Make the `**Inputs:**` bullets in the `# Domain` blocks agree
+  (check O7). *Done 19 December 2026:* all 20 transition and read methods
+  had no `# Domain` block; each now has a role (`creator (DDD: factory)`,
+  `decider`, `specification` or `read model`) and `**Inputs:**`. One rule for
+  the receiver: every method that takes `self` lists `self: state`, so 12
+  file entries gained that argument. O7 cannot see methods (Finding 4), so
+  the agreement was checked by a script; `/dddocs` reports 0 HARD.
+  `legal_actions` needs `#[allow(clippy::doc_markdown)]`, because the
+  `**Inputs:**` bullet must name `seat_id` without backticks.
 
 ### Phase 5 — Invariants
 
@@ -393,10 +455,18 @@ IDs are the stable part, which is the point of the file.
 
 - [x] **8a.** Add a `make ontology` target that runs the checker on `.`, with
   `DKSKILLS` as a Make variable. Add it to `ayce` (`Makefile:262`).
+  *In `ayce` since `0.25.0` (19 December 2026), once it went green.*
 - [ ] **8b.** Add a CI step once the file is stable. CI must fetch the dkskills
-  checker (a pinned checkout of `folkengine/dkskills`).
-- [ ] **8c.** Generate `docs/PKCORE_LEDGER.md` with `--ledger`. Mark it
-  generated at the top; regenerate it, never edit it.
+  checker (a pinned checkout of `folkengine/dkskills`). **Deferred, 19
+  December 2026:** the check stays a local command (`make ontology`, also run
+  by `make ayce`). `folkengine/dkskills` is private and pkcore is public, so
+  a CI job would need a read-only `DKSKILLS_TOKEN` secret. If it is taken up:
+  one `ubuntu-latest` job, no Rust toolchain, Python 3.11+ standard library
+  only, checker pinned at `fdac82a`, skipped on fork pull requests.
+- [x] **8c.** Generate `docs/PKCORE_LEDGER.md` with `--ledger`. Mark it
+  generated at the top; regenerate it, never edit it. *Done 19 December
+  2026 (`0.25.0`) with `make ontology-ledger`. Its pin column cites line
+  numbers, so regenerate it when the code moves.*
 - [x] **8d.** Link `pkcore.ontology.toml` and the ledger from
   `docs/KERNEL_ADR.md` §7 and from `README.md`.
 

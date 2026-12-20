@@ -304,14 +304,16 @@ impl Table {
     ///
     /// - `PKError::NoActionPending` if no seat owes an action.
     /// - `PKError::TableActionOutOfOrder` if another seat does.
-    fn ensure_can_act(&mut self, seat_number: u8, attempted: PlayerState) -> Result<(), PKError> {
+    fn ensure_can_act(&self, seat_number: u8, attempted: PlayerState) -> Result<(), PKError> {
         let Some(next) = self.try_next_to_act() else {
             return Err(PKError::NoActionPending);
         };
         if seat_number != next {
-            let err = TableAction::InvalidPlayerAction(seat_number, attempted);
-            self.log(err);
-            return Err(PKError::TableActionOutOfOrder(err));
+            // `DEFECT_053`: a refusal writes nothing, the log included.
+            return Err(PKError::TableActionOutOfOrder {
+                seat: seat_number,
+                attempted,
+            });
         }
         Ok(())
     }
@@ -1152,7 +1154,13 @@ mod casino__table__actions_tests {
         ));
         let utg = t.determine_utg();
         let bb = t.determine_big_blind();
-        assert!(matches!(t.act_check(bb), Err(PKError::TableActionOutOfOrder(_))));
+        assert_eq!(
+            Err(PKError::TableActionOutOfOrder {
+                seat: bb,
+                attempted: PlayerState::Check,
+            }),
+            t.act_check(bb)
+        );
 
         t.act_call(utg).unwrap();
         let sb = t.next_to_act();

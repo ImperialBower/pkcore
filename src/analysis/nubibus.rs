@@ -541,7 +541,7 @@ impl From<&Table> for Harvest {
                 TableAction::ForcedBetSmallBlind(seat, amount) | TableAction::ForcedBetBigBlind(seat, amount) => {
                     commit(*seat, *amount, &mut street);
                 }
-                TableAction::Dealt(seat, bard) | TableAction::ForceDealt(seat, bard) => {
+                TableAction::Dealt(seat, bard) => {
                     if let Some(hand) = dealt.get_mut(*seat as usize) {
                         hand.extend(Cards::from(*bard).iter().copied());
                     }
@@ -573,15 +573,11 @@ impl From<&Table> for Harvest {
                     }
                 }
                 // Explicitly nothing: the format cannot express any of these.
-                TableAction::Pause
-                | TableAction::TableOpen(_)
+                TableAction::TableOpen(_)
                 | TableAction::PlayerSeated(_, _)
                 | TableAction::NewHand
                 | TableAction::ShuffleDeck
-                | TableAction::SetButton(_)
                 | TableAction::MoveButton(_)
-                | TableAction::ForcedBets
-                | TableAction::ForcedBet(_, _)
                 | TableAction::BetAnteForced(_, _)
                 | TableAction::StudBringInPost(_, _)
                 | TableAction::DealingXCards(_)
@@ -589,33 +585,20 @@ impl From<&Table> for Harvest {
                 | TableAction::BringItIn(_)
                 | TableAction::ActionTo(_)
                 | TableAction::PotSize(_)
-                | TableAction::SplitPots()
-                | TableAction::MainPot(_)
-                | TableAction::SidePot(_)
-                | TableAction::SplitPot(_, _)
                 | TableAction::MuckCards(_)
                 | TableAction::MuckPlayerCards(_, _)
                 | TableAction::TakePlayerCards(_, _)
-                | TableAction::TakeBoardCards(_)
-                | TableAction::ClosesTheAction(_)
                 | TableAction::CloseItOut(_)
                 | TableAction::EndHand
                 | TableAction::HandAborted(_)
                 | TableAction::ResetTable
-                | TableAction::Showdown(_)
-                | TableAction::PlayerMucksCards(_)
                 | TableAction::AllFoldedTo(_)
                 | TableAction::PlayerWinsSidePot(_, _)
                 | TableAction::PlayerWinsMainPot(_, _)
-                | TableAction::PlayerLosesSidePot(_, _)
-                | TableAction::PlayerLosesMainPot(_, _)
                 | TableAction::PlayerWins(_, _, _, _, _)
                 | TableAction::PlayerLoses(_, _, _, _)
-                | TableAction::InvalidAction
-                | TableAction::InvalidPlayerAction(_, _)
                 | TableAction::NotEnoughCards
                 | TableAction::TooManyCards
-                | TableAction::InvalidSeatNumber
                 | TableAction::DeckPassesAudit
                 | TableAction::ChipAuditFailed(_, _) => {} // Deliberately no `_` arm. `TableAction` is
                                                            // `#[non_exhaustive]`, but that only binds other crates —

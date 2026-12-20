@@ -5,6 +5,120 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.25.0] - 2026-12-19
+
+### Added
+
+- **`PKError::HandInProgress`.** `PokerSession::start_hand`,
+  `start_hand_with` and `start_hand_with_deck` return it when a hand is
+  already in progress. Call `end_hand` or `abort_hand` first. The case is
+  added last, so the numbers of the other cases do not change in binary
+  formats. `PKError` is `#[non_exhaustive]`, so no downstream `match`
+  breaks.
+- **`PokerSession::advance_button`** (EPIC-124a, 1c). Moves the button
+  between hands under TDA 2024 Rule 32, as `Table::button_up` does, and logs
+  `MoveButton`. It returns `HandInProgress` during a hand. Use it in place
+  of `session.table.button_up()`, which writes the table from outside the
+  session; never call both for one hand. pkcore's own tests and examples
+  now use it. The ontology adds `TR-advance_button` and retires OB-6, the
+  obligation that told shells to call `button_up` by hand.
+
+### Removed
+
+- **Breaking: 18 `TableAction` cases that pkcore never logged**
+  (EPIC-124a, Phase 3): `Pause`, `SetButton`, `ForcedBets`, `ForcedBet`,
+  `ForceDealt`, `SplitPots`, `MainPot`, `SidePot`, `SplitPot`,
+  `TakeBoardCards`, `ClosesTheAction`, `Showdown`, `PlayerMucksCards`,
+  `PlayerLosesSidePot`, `PlayerLosesMainPot`, `InvalidSeatNumber`,
+  `InvalidAction`, `InvalidPlayerAction`. `TableAction` goes from 58 cases
+  to 40, and every case left is one pkcore logs. `TableAction` no longer
+  implements `Default`: the default was `Pause`, and a log entry has no
+  sensible default. Delete match arms that name these cases; they never ran.
+  What each downstream repo must change:
+  [DOWNSTREAM_MIGRATION_0.25.0](docs/releases/DOWNSTREAM_MIGRATION_0.25.0.md).
+
+### Changed (breaking)
+
+- **`PKError::TableActionOutOfOrder { seat, attempted }`** (EPIC-124a, 3b).
+  It carried a `TableAction::InvalidPlayerAction(seat, attempted)`, a case
+  that is now removed; it now holds the two fields itself. The `Display`
+  text is the same as before.
+- **`SNAPSHOT_VERSION` is `2`** (EPIC-124a, 3c). A version-1 snapshot can
+  hold an event-log case this build no longer has, so `Table::restore` and
+  `PokerSession::restore` refuse it with `PKError::SnapshotVersion`.
+
+### Fixed
+
+- **A second start during a hand no longer swaps the live deck.** Before,
+  `start_hand_with` reshuffled the deck in play and `start_hand_with_deck`
+  replaced it, and only then did the call fail, with `InsufficientChips`.
+  The hand stayed in progress with a 52-card deck that held cards already
+  dealt. Now the call is refused with `HandInProgress` before anything
+  changes. When a short deck is passed during a hand, the error is now
+  `HandInProgress`, not `InvalidCardCount`. See
+  [DEFECT_052](docs/defects/DEFECT_052_start_hand_during_a_hand.md).
+- **A refused out-of-turn action no longer writes to the event log.** When
+  a seat acted out of turn, the table returned `TableActionOutOfOrder` but
+  first logged `InvalidPlayerAction`, so the refusal changed the table. Now
+  it changes nothing, like every other refusal. The error carries the same
+  value as before. `SimTable`'s stall check reads a longer log as progress,
+  so this also stops a refusal from looking like progress. See
+  [DEFECT_053](docs/defects/DEFECT_053_refused_action_writes_the_log.md).
+
+### Changed
+
+- **The ontology now writes down each transition's preconditions**
+  (EPIC-124, 3a). `pkcore.ontology.toml` states the rule behind each kernel
+  error a transition can return: 26 rules on 7 transitions, over 13
+  `PKError` cases. Examples: "seat is the seat that owes the action"
+  (`TableActionOutOfOrder`) and "a Bet or Raise is no more than the seat's
+  stack" (`InsufficientChips`). The rules are commented out for now.
+  `PKError` has no `domain error` role until it is split, and the checker
+  refuses a `fails-with` without one. Each transition also lists the errors
+  that are not caller rules, and says why. Two old comments named errors that
+  are never returned (`AlreadyDealt`, `InvalidBetSize`); they now name the
+  real ones (`NoBlankSlots`, `InsufficientIncrement`). See
+  [EPIC-124](docs/epics/EPIC-124_Kernel_Ontology.md).
+- **Each kernel step now says in its docs how its inputs enter the kernel**
+  (EPIC-124, 4c). The 20 `PokerSession` and `Table` methods the ontology
+  names as transitions or reads have a `# Domain` section with a role
+  (`creator`, `decider`, `specification` or `read model`) and an `Inputs`
+  list: for example, `apply_action` takes `seat` as a fact and `action` as a
+  player's judgment. The list matches `pkcore.ontology.toml`, which now also
+  lists `self: state` for every method that takes `self`.
+- **The ontology declares the deck audit's failure events** (EPIC-124a,
+  0c). `end_hand` and `abort_hand` reset the table, and the reset logs
+  `NotEnoughCards` or `TooManyCards` when the deck is the wrong size, then
+  carries on. Both are now in those transitions' `emits`, beside
+  `DeckPassesAudit`. `make ontology-report` drops from 24 to 22 HARD.
+  EPIC-124a also records the decided fate of every other unemitted event
+  case: delete the dead ones in one breaking release, and have the kernel
+  emit `AllFoldedTo`, `NewHand`, `ShuffleDeck` and `MoveButton`. See
+  [EPIC-124a](docs/epics/EPIC-124a_TableAction_Event_Log.md).
+- **`PokerSession` now logs the start of each hand** (EPIC-124a, 1b).
+  `start_hand` and `start_hand_with` add `ShuffleDeck` and then `NewHand` to
+  the event log, the same two entries, in the same order, as
+  `Dealer::start_hand`. `start_hand_with_deck` does not shuffle, so it adds
+  `NewHand` only. The shuffle is unchanged, so a seed still deals the same
+  cards. A consumer that counts or prints a session's log sees the new
+  entries; `pkdealer`'s `GetEventLog` text gains two lines per hand.
+- **A fold-win is now in the event log** (EPIC-124a, 1d). When everyone
+  folds to one player, `end_hand` pays that player and logs
+  `AllFoldedTo(seat)`. Before, a showdown logged its winners but a fold-win
+  logged no result at all. The entry carries the seat, not the chips; the
+  chips are in the `Winnings` that `end_hand` returns.
+- **The kernel ontology check is green and gates `make ayce`** (EPIC-124,
+  EPIC-124a Phase 5). `make ontology` exits 0 with no finding. A
+  `compile_fail` doc example on `Deck` pins INV-49 ("the only deck is
+  `POKER_DECK`"), which only the compiler can hold. `make doctor` now needs
+  python3 and a dkskills checkout for `ayce`. The integrator ledger,
+  [`docs/PKCORE_LEDGER.md`](docs/PKCORE_LEDGER.md), is generated by
+  `make ontology-ledger`: regenerate it, never edit it.
+- The test setup helpers in `casino::session`, `casino::table::transition`
+  and `bot::sim` are now associated functions of a `Fixture` unit struct,
+  not free functions, to match the house rule. Tests only; no behaviour
+  change.
+
 ## [0.24.4] - 2026-12-19
 
 ### Security

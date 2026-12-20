@@ -33,7 +33,7 @@ help:
 	@echo "  make test-kernel     - the bare kernel, as CI runs it: the suite with only entropy, plus kernel_determinism with nothing"
 	@echo "  make test-serial     - Run the test suite with parallel OFF (exercises the serial arms)"
 	@echo "  make check-features  - cargo check each feature alone on top of --no-default-features"
-	@echo "  make ayce            - Run fmt, actionlint, build_test, test-kernel, test-serial, check-features, check-purity, check-wasm, clippy, and docs"
+	@echo "  make ayce            - Run fmt, actionlint, build_test, test-kernel, test-serial, check-features, check-purity, check-wasm, clippy, docs and ontology"
 	@echo "  make help            - Display this help message"
 	@echo ""
 	@echo "Nightly:"
@@ -309,7 +309,7 @@ check-features:
 
 ayce: export RUSTFLAGS := -Dwarnings
 ayce: export CARGO_INCREMENTAL := 0
-ayce: fmt actionlint build_test test-kernel test-serial check-features check-purity check-wasm clippy create_docs
+ayce: fmt actionlint build_test test-kernel test-serial check-features check-purity check-wasm clippy create_docs ontology
 
 # Install required tools
 install-tools:
@@ -343,10 +343,11 @@ doctor:
 	check "clippy" "cargo clippy --version" "rustup component add clippy" required; \
 	check "wasm32-unknown-unknown" "rustup target list --installed | grep -qx wasm32-unknown-unknown" "rustup target add wasm32-unknown-unknown" required; \
 	check "cargo-nextest" "cargo nextest --version" "cargo install --locked cargo-nextest" required; \
+	check "python3" "command -v python3" "brew install python" required; \
+	check "dkskills checkout" "test -f $(ONTOLOGY_CHECK)" "git clone folkengine/dkskills, then set DKSKILLS" required; \
 	echo "Optional targets:"; \
 	check "actionlint" "command -v actionlint" "brew install actionlint"; \
 	check "uv or python3" "command -v uv || command -v python3" "brew install uv"; \
-	check "dkskills checkout" "test -f $(ONTOLOGY_CHECK)" "git clone folkengine/dkskills, then set DKSKILLS"; \
 	check "nightly toolchain" "rustup run nightly rustc --version" "rustup toolchain install nightly"; \
 	check "cargo-deny" "cargo deny --version" "make install-tools"; \
 	check "cargo-udeps" "cargo +nightly udeps --version" "make install-tools"; \

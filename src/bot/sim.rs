@@ -1232,26 +1232,31 @@ mod tests {
     use crate::casino::game::ForcedBets;
     use crate::casino::table::{Player, Seat, Seats, Table};
 
-    fn two_player_sim() -> SimTable {
-        let seats = Seats::new(vec![
-            Seat::new(Player::new_with_chips("gto".to_string(), 5_000)),
-            Seat::new(Player::new_with_chips("lag".to_string(), 5_000)),
-        ]);
-        let table = Table::nlh_from_seats(seats, ForcedBets::new(50, 100));
-        let bots = vec![(0_u8, BotProfile::gto()), (1_u8, BotProfile::loose_aggressive())];
-        SimTable::with_rule_based(table, bots)
+    /// Shared setup for these tests.
+    struct Fixture;
+
+    impl Fixture {
+        fn two_player_sim() -> SimTable {
+            let seats = Seats::new(vec![
+                Seat::new(Player::new_with_chips("gto".to_string(), 5_000)),
+                Seat::new(Player::new_with_chips("lag".to_string(), 5_000)),
+            ]);
+            let table = Table::nlh_from_seats(seats, ForcedBets::new(50, 100));
+            let bots = vec![(0_u8, BotProfile::gto()), (1_u8, BotProfile::loose_aggressive())];
+            SimTable::with_rule_based(table, bots)
+        }
     }
 
     #[test]
     fn test_run_hand_produces_winnings() {
-        let mut sim = two_player_sim();
+        let mut sim = Fixture::two_player_sim();
         let result = sim.run_hand().unwrap();
         assert!(!result.winnings.is_empty());
     }
 
     #[test]
     fn test_run_hand_records_actions() {
-        let mut sim = two_player_sim();
+        let mut sim = Fixture::two_player_sim();
         let result = sim.run_hand().unwrap();
         let total: usize = result.actions.values().map(ActionCounts::total).sum();
         // At minimum the blinds will have triggered some state; actual actions ≥ 0
@@ -1260,7 +1265,7 @@ mod tests {
 
     #[test]
     fn test_run_n_hands_count() {
-        let mut sim = two_player_sim();
+        let mut sim = Fixture::two_player_sim();
         let result = sim.run_n_hands(5).unwrap();
         assert!(result.hands_played > 0);
         assert!(result.hands_played <= 5);
@@ -1268,14 +1273,14 @@ mod tests {
 
     #[test]
     fn test_run_n_hands_zero_is_noop() {
-        let mut sim = two_player_sim();
+        let mut sim = Fixture::two_player_sim();
         let result = sim.run_n_hands(0).unwrap();
         assert_eq!(0, result.hands_played);
     }
 
     #[test]
     fn test_run_n_hands_net_chips_sum_to_zero() {
-        let mut sim = two_player_sim();
+        let mut sim = Fixture::two_player_sim();
         let result = sim.run_n_hands(10).unwrap();
         let total: i64 = result.net_chips.values().sum();
         assert_eq!(0, total, "chips are conserved across the session");
@@ -1369,7 +1374,7 @@ mod tests {
     #[cfg(feature = "player-stats")]
     #[test]
     fn stats_returns_none_when_no_registry() {
-        let sim = two_player_sim();
+        let sim = Fixture::two_player_sim();
         assert!(sim.stats().is_none());
     }
 
@@ -1520,15 +1525,19 @@ mod tests {
     /// record a phantom action for a table that never mutated.
     #[test]
     fn apply_action_does_not_count_a_rejected_action() {
-        let mut sim = two_player_sim();
+        let mut sim = Fixture::two_player_sim();
         sim.table.act_forced_bets().unwrap();
         sim.table.deal_cards_to_seats().unwrap();
 
         let turn = sim.table.next_to_act();
         let not_turn = (turn + 1) % 2;
         let mut counts = ActionCounts::default();
+        let log_len_before = sim.table.event_log.len();
         sim.apply_action(not_turn, PlayerAction::Fold, &mut counts);
         assert_eq!(0, counts.total(), "a rejected action must not be counted");
+        // DEFECT_053: `run_street` reads a longer log as progress, so a
+        // rejection must not grow it.
+        assert_eq!(log_len_before, sim.table.event_log.len());
     }
 
     // ── EPIC-36 Phase 3: cash mode (fixed-stack reset per hand) ──────────────
