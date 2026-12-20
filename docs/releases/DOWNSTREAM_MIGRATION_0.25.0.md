@@ -108,12 +108,15 @@ move twice. Code that drives a bare `Table`, with no session, keeps
 
 ### `pkdealer` (on pkcore `0.11.0`)
 
-- [ ] Replace `session.table.button_up()` with `session.advance_button()?`
+- [x] Replace `session.table.button_up()` with `session.advance_button()?`
       (`crates/pkdealer_service/src/main.rs:2049`,
       `crates/pkdealer_client/examples/demo.rs:309`).
-- [ ] `GetEventLog` sends each entry's `Display` text
+- [x] `GetEventLog` sends each entry's `Display` text
       (`main.rs:2427-2441`). Check the tests that count lines
-      (`:3992-4040`): a session hand now has more entries.
+      (`:3992-4040`): a session hand now has more entries. *Both done
+      2026-12-20 in pkdealer `0.1.27` (pkcore `0.11.0` → `0.25.1`); the line
+      tests use `>` and still pass. Also fixed: a failed idle `start_hand`
+      leaked its blind posts into the next hand's record.*
 
 ### `pkarena0-web` (on pkcore `0.12.1`)
 

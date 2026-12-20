@@ -528,8 +528,8 @@ removes.
   removed, every current case named, `PokerSession.advance_button()` wrapped.*
 - [ ] **4b.** `pkdealer`, `pkarena0-web`, `pktui`: replace
   `table.button_up()` with `session.advance_button()` where a session exists.
-  *`pktui` done 20 December 2026 (pkcore `0.11.0` → `0.25.1`); `pkdealer` and
-  `pkarena0-web` open.*
+  *`pktui` and `pkdealer` done 20 December 2026 (pkcore `0.11.0` →
+  `0.25.1`); `pkarena0-web` open.*
 - [ ] **4c.** Run `audit release` for the new version.
 
 ### Phase 5 — Close EPIC-124
