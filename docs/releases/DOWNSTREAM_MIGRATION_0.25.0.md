@@ -125,9 +125,10 @@ move twice. Code that drives a bare `Table`, with no session, keeps
 
 ### `pktui` (on pkcore `0.11.0`)
 
-- [ ] Where a `PokerSession` drives the table, replace `button_up` with
+- [x] Where a `PokerSession` drives the table, replace `button_up` with
       `advance_button` (`src/modes/play.rs:454`, `src/modes/arena.rs:365`,
-      `:389`).
+      `:389`). *Done 2026-12-20 with the move from pkcore `0.11.0` to `0.25.1`
+      (also `rand` 0.10, Rust 1.100.1).*
 
 ### `pkmental`, `pkwasm`, `pkgto-web`, `pkkuhn-web`, `pkodds`
 
