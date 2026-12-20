@@ -2314,7 +2314,6 @@ impl Table {
                     None
                 }
             } else {
-                self.log(TableAction::InvalidAction);
                 return;
             }
         };
@@ -5879,7 +5878,7 @@ mod casino__table_tests {
         let result = table.act_bet(1, 200);
 
         assert!(
-            matches!(result, Err(PKError::TableActionOutOfOrder(_))),
+            matches!(result, Err(PKError::TableActionOutOfOrder { .. })),
             "expected TableActionOutOfOrder, got {result:?}"
         );
     }
@@ -5892,7 +5891,7 @@ mod casino__table_tests {
         let result = table.act_all_in(1);
 
         assert!(
-            matches!(result, Err(PKError::TableActionOutOfOrder(_))),
+            matches!(result, Err(PKError::TableActionOutOfOrder { .. })),
             "expected TableActionOutOfOrder, got {result:?}"
         );
     }

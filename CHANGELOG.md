@@ -23,6 +23,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   now use it. The ontology adds `TR-advance_button` and retires OB-6, the
   obligation that told shells to call `button_up` by hand.
 
+### Removed
+
+- **Breaking: 18 `TableAction` cases that pkcore never logged**
+  (EPIC-124a, Phase 3): `Pause`, `SetButton`, `ForcedBets`, `ForcedBet`,
+  `ForceDealt`, `SplitPots`, `MainPot`, `SidePot`, `SplitPot`,
+  `TakeBoardCards`, `ClosesTheAction`, `Showdown`, `PlayerMucksCards`,
+  `PlayerLosesSidePot`, `PlayerLosesMainPot`, `InvalidSeatNumber`,
+  `InvalidAction`, `InvalidPlayerAction`. `TableAction` goes from 58 cases
+  to 40, and every case left is one pkcore logs. `TableAction` no longer
+  implements `Default`: the default was `Pause`, and a log entry has no
+  sensible default. Delete match arms that name these cases; they never ran.
+  What each downstream repo must change:
+  [DOWNSTREAM_MIGRATION_0.25.0](docs/releases/DOWNSTREAM_MIGRATION_0.25.0.md).
+
+### Changed (breaking)
+
+- **`PKError::TableActionOutOfOrder { seat, attempted }`** (EPIC-124a, 3b).
+  It carried a `TableAction::InvalidPlayerAction(seat, attempted)`, a case
+  that is now removed; it now holds the two fields itself. The `Display`
+  text is the same as before.
+- **`SNAPSHOT_VERSION` is `2`** (EPIC-124a, 3c). A version-1 snapshot can
+  hold an event-log case this build no longer has, so `Table::restore` and
+  `PokerSession::restore` refuse it with `PKError::SnapshotVersion`.
+
 ### Fixed
 
 - **A second start during a hand no longer swaps the live deck.** Before,

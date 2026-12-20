@@ -310,10 +310,10 @@ impl Table {
         };
         if seat_number != next {
             // `DEFECT_053`: a refusal writes nothing, the log included.
-            return Err(PKError::TableActionOutOfOrder(TableAction::InvalidPlayerAction(
-                seat_number,
+            return Err(PKError::TableActionOutOfOrder {
+                seat: seat_number,
                 attempted,
-            )));
+            });
         }
         Ok(())
     }
@@ -1154,7 +1154,13 @@ mod casino__table__actions_tests {
         ));
         let utg = t.determine_utg();
         let bb = t.determine_big_blind();
-        assert!(matches!(t.act_check(bb), Err(PKError::TableActionOutOfOrder(_))));
+        assert_eq!(
+            Err(PKError::TableActionOutOfOrder {
+                seat: bb,
+                attempted: PlayerState::Check,
+            }),
+            t.act_check(bb)
+        );
 
         t.act_call(utg).unwrap();
         let sb = t.next_to_act();

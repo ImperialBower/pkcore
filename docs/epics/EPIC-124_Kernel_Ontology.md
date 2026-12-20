@@ -16,7 +16,7 @@
 - **Proves it:** `check_ontology.py .` exits 0 with no HARD finding, and
   `--ledger` renders `docs/PKCORE_LEDGER.md`.
 - **Status:** In progress (0.20.3). Phases 0–7 landed. `--report` gives
-  18 HARD (O2: the 18 event cases EPIC-124a's breaking release removes; was 24 before EPIC-124a Phases 0–1) and 1 WARN (INV-49, held by the
+  0 HARD (was 24 before EPIC-124a; its Phase 3 removed the last 18 event cases in `0.25.0`) and 1 WARN (INV-49, held by the
   compiler). Findings 6–8 fixed as DEFECT_048–050. Phase 8: Make targets and links
   done; CI and the ledger wait for the event clean-up. Grounded at `44b484ee`, 26 October 2026.
   3a (preconditions, as comments until the `PKError` split) done 19 December
@@ -88,7 +88,7 @@ the code changes the contract exposes as follow-ups.
 | dddocs HARD finding fixed (`hup_cache.rs:63`) | ✅ 0.20.3 |
 | Kernel scope decided; `[[not-this-kernel]]` written | ✅ (B) default features; 11 entries |
 | Surface decided (`Table` vs `PokerSession`) | ✅ `PokerSession` |
-| Transitions and reads declared by hand | ✅ 13 transitions, 7 reads; 25 event cases unmapped |
+| Transitions and reads declared by hand | ✅ 14 transitions (`TR-advance_button` added by EPIC-124a 1c), 7 reads; the 25 unmapped event cases are settled by EPIC-124a (7 now emitted, 18 removed) |
 | Error strategy for `PKError` decided | ✅ (A) ontology first, split later |
 | Preconditions written (3a) | ✅ 26 tables on 7 transitions, 13 `PKError` cases; commented out until the split |
 | Argument classes declared | ✅ in the file and in `**Inputs:**` on all 20 methods; agreement checked by script, not by O7 (Finding 4) |
@@ -96,7 +96,7 @@ the code changes the contract exposes as follow-ups.
 | `pins: INV-n` markers in tests | ✅ 48 of 49 pinned; 20 new tests |
 | Obligations and "does not answer" written | ✅ 6 obligations |
 | `make ontology` target | ✅ `ontology`, `ontology-report`, `ontology-ledger`; not in `ayce` while red |
-| CI gate | ⏸ Deferred until EPIC-124a removes the last 18 event cases |
+| CI gate | ⏸ Unblocked by EPIC-124a (0 HARD in `--report`); strict `make ontology` still fails on INV-49 alone |
 | `docs/PKCORE_LEDGER.md` generated | ⛔ Blocked: the checker prints no ledger while a HARD finding remains |
 
 ### Decisions taken (26 October 2026)
@@ -198,12 +198,19 @@ is `fact` and its `id` is `entropy`; `legal_actions(seat_id)` is `fact`.
     nothing. `apply_action` named `InvalidBetSize`; `validate_raise` raises
     `InsufficientIncrement` (`src/casino/table/actions.rs:366`). Both fixed in
     the file by 3a.
+13. **The case reader misreads a wrapped attribute.** `item_cases` in
+    `check_ontology.py` skips a line only when it starts with `#[`. When
+    rustfmt wraps a long `#[deprecated(...)]` on an enum case over several
+    lines, the inner lines (`since = ...`, `note = ...`) are read as cases. On
+    `TableAction` this left two cases, `since` and `note`, and the report went
+    from 18 to 86 HARD. pkcore keeps each note short enough to stay on one
+    line (EPIC-124a 2a). A dkskills gap, like Finding 4.
 
 ### Follow-ups
 
 - Decide the 25 event cases: see
   [EPIC-124a](EPIC-124a_TableAction_Event_Log.md).
-- Report findings 4 and 11 to dkskills.
+- Report findings 4, 11 and 13 to dkskills.
 - When `PKError` splits: uncomment the 3a precondition tables and point each
   `fails-with` at the kernel error.
 - Once the event cases are fixed: add `ontology` to `ayce` and to CI (8b),

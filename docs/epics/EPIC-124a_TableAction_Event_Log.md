@@ -17,12 +17,17 @@ fix.
   breaking release last.
 - **Proves it:** `make ontology` exits 0 with no `--report`, then
   `make ontology-ledger` writes `docs/PKCORE_LEDGER.md`.
-- **Status:** Phases 0 and 1 done (`0.25.0`). Every fate decided
+- **Status:** Phases 0–3 done (`0.25.0`). `make ontology-report`: 0 HARD.
+  Next: Phase 4 (the downstream repos) and Phase 5 (INV-49, CI, ledger).
+  Phases 0 and 1 done (`0.25.0`). Every fate decided
   (19 December 2026: the proposals below, as written). `NotEnoughCards` and
   `TooManyCards` declared (0c); `PokerSession` logs `ShuffleDeck` and
   `NewHand` (1b); `PokerSession::advance_button` logs `MoveButton` (1c); a
   fold-win logs `AllFoldedTo` (1d). 18 HARD left: exactly the 18 cases
-  Design 5 removes. Next: Phase 2 (deprecate). Grounded at `90e81567`, 27 October 2026; re-checked
+  Design 5 removes. Phase 2 done: the 18 are `#[deprecated]` (2a) and the
+  downstream note is written (2b). Phase 3 removed them in the same
+  version: every downstream user is ours, so no release carries the
+  deprecations (decided 19 December 2026). Grounded at `90e81567`, 27 October 2026; re-checked
   against `3c4e44cd` (`0.25.0`), 19 December 2026.
 
 ---
@@ -96,8 +101,8 @@ emits it too: `SimTable::run_hand` calls `self.table.button_up()`
 | `PokerSession` emits `NewHand` and `ShuffleDeck` | **Complete** (`0.25.0`; 22 → 20 HARD) |
 | `PokerSession::advance_button` emits `MoveButton` | **Complete** (`0.25.0`; 20 → 19 HARD; OB-6 retired) |
 | Fold-win emits `AllFoldedTo` | **Complete** (`0.25.0`; 19 → 18 HARD) |
-| Dead cases deprecated | Planned |
-| Breaking release: cases removed, `SNAPSHOT_VERSION` 2 | Planned |
+| Dead cases deprecated | **Complete** (`0.25.0`, removed in the same version by Phase 3; migration note [DOWNSTREAM_MIGRATION_0.25.0](../releases/DOWNSTREAM_MIGRATION_0.25.0.md)) |
+| Breaking release: cases removed, `SNAPSHOT_VERSION` 2 | **Complete** (`0.25.0`; 18 → 0 HARD) |
 | Downstream migrated (`pkcore.py`, button callers) | Planned |
 | `make ontology` green; in `ayce` and CI; ledger written | Planned |
 
@@ -461,27 +466,59 @@ removes.
 
 ### Phase 2 — Deprecate (minor)
 
-- [ ] **2a.** `#[deprecated]` on the 18 cases, with the note "never emitted;
+- [x] **2a.** `#[deprecated]` on the 18 cases, with the note "never emitted;
   removed in the next breaking release" (0.26.0 at the earliest; 3d fixes
   the number). Allow the warning where pkcore still matches them:
   `Display` and the helpers in `src/casino/action.rs`, `nubibus.rs`'s export
   match, `hand_history.rs:2313`.
-- [ ] **2b.** A migration note per downstream repo (the Downstream table),
+- [x] **2b.** A migration note per downstream repo (the Downstream table),
   linked from `CHANGELOG.md`.
+
+  *2a and 2b done 19 December 2026.* The note reads "never emitted; removed in
+  the next breaking release", with `since = "0.25.0"`; it is kept under
+  rustfmt's attribute width, because a wrapped attribute broke the dkskills
+  case reader (EPIC-124 Finding 13). Every `#[allow(deprecated)]` carries an
+  "EPIC-124a Phase 2" comment, so Phase 3 finds them with one grep. Besides the
+  sites listed in 2a, two more needed one: `ensure_can_act`
+  (`src/casino/table/actions.rs`), whose `TableActionOutOfOrder` error still
+  carries `InvalidPlayerAction`, and `player_mucks_cards`
+  (`src/casino/table.rs`), which logs `InvalidAction` on its unreachable path.
+  `Default` is now hand-written (the derive named `Pause`); the new test
+  `default_is_pause` pins that nothing changed. The note is
+  [DOWNSTREAM_MIGRATION_0.25.0](../releases/DOWNSTREAM_MIGRATION_0.25.0.md),
+  linked from the `0.25.0` Deprecated entry. `make ontology-report`: still 18
+  HARD.
 
 ### Phase 3 — The breaking release
 
-- [ ] **3a.** Remove the 18 cases and `Default` (Design 5). Fold the
+- [x] **3a.** Remove the 18 cases and `Default` (Design 5). Fold the
   `ForceDealt` arm of `nubibus` into `Dealt`; drop the `ForcedBet` arm of
   `table_action_to_hand_action` and the `ClosesTheAction` arm of
   `is_player_action`.
-- [ ] **3b.** `PKError::TableActionOutOfOrder { seat, attempted }`; update its
+- [x] **3b.** `PKError::TableActionOutOfOrder { seat, attempted }`; update its
   `Display` (`src/lib.rs:745-746`) and the two matches in tests
   (`src/casino/table.rs:5840`, `:5853`).
-- [ ] **3c.** `SNAPSHOT_VERSION = 2`. Test: a version-1 header is refused.
-- [ ] **3d.** Version bump. Under Cargo's rules for `0.x`, `0.20` → `0.21` is
+- [x] **3c.** `SNAPSHOT_VERSION = 2`. Test: a version-1 header is refused.
+- [x] **3d.** Version bump. Under Cargo's rules for `0.x`, `0.20` → `0.21` is
   the breaking bump; `CLAUDE.md` says "major", so confirm which number before
   release.
+
+  *Phase 3 done 19 December 2026, in `0.25.0`.* 3d: the branch was already
+  `0.25.0` against `0.24.4` on main, which is the `0.x` breaking bump, and
+  `0.25.0` was not released; so Phase 3 shares it (one bump per branch).
+  3a: `TableAction` is 58 → 40 cases; `nubibus` folds `ForceDealt` into
+  `Dealt`; `table_action_to_hand_action` drops `ForcedBet`;
+  `is_player_action` drops `ClosesTheAction`; `is_result`, `get_amount` and
+  `get_seat` drop their dead arms; `player_mucks_cards` no longer logs
+  `InvalidAction` on its unreachable path. Every Phase 2
+  `#[allow(deprecated)]` is gone. 3b: the `Display` text did not change
+  (`pkerror_display_table_action_out_of_order`); the out-of-turn test in
+  `src/casino/table/actions.rs` now asserts the exact seat and action.
+  3c: `restore_rejects_a_version_1_snapshot` in
+  `src/casino/table/snapshot.rs` failed before the bump.
+  `make ontology-report`: 18 → **0 HARD**, 1 WARN (INV-49, Phase 5). The
+  marathon (200 hands), the five replay round trips, 1,809 module tests and
+  850 doc tests pass.
 
 ### Phase 4 — Downstream
 

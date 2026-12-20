@@ -303,7 +303,7 @@ mod transition_surface_tests {
         ] {
             let result = t.apply_action(wrong, action);
             assert!(
-                matches!(result, Err(PKError::TableActionOutOfOrder(_))),
+                matches!(result, Err(PKError::TableActionOutOfOrder { .. })),
                 "{action:?}: expected TableActionOutOfOrder, got {result:?}"
             );
             assert_eq!(before, t, "{action:?} from an out-of-turn seat changed the table");
