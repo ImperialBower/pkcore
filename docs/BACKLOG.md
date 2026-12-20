@@ -170,8 +170,11 @@ documentation. **EPIC-19a** is an exploratory note.
 Full detail in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md). ~~Remove the `RUSTSEC-2026-0543` (`chrono`) ignore in
 `deny.toml` by dropping the `clap-repl` dev-dependency~~ — done in `0.20.11`. No new
 markers this pass (2026-12-19). **🤖 Review last re-run
-2026-11-15:** of 69 open findings, 1 fixed, 3 partly fixed, 65 still open;
-7 new.
+2026-12-19:** of 73 open findings, 0 fixed, several partly fixed (rescoped
+in place); 6 new. Two new ones are confirmed by hand and come from the
+`0.25.0` session work: `PokerSession::begin_hand` is not atomic (a failed
+blind can be posted twice on retry), and `Table::end_hand` logs `EndHand`
+before it checks the hand is over (same class as DEFECT_053).
 
 The ones that read as more than cleanup:
 
