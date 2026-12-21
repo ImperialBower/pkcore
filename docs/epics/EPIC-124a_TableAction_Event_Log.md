@@ -17,8 +17,10 @@ fix.
   breaking release last.
 - **Proves it:** `make ontology` exits 0 with no `--report`, then
   `make ontology-ledger` writes `docs/PKCORE_LEDGER.md`.
-- **Status:** Phases 0–3 done, and Phase 5 except CI (`0.25.0`).
-  `make ontology` exits 0. Left: Phase 4 (the downstream repos). The CI
+- **Status:** Phases 0–4 done, and Phase 5 except CI (`0.25.0`; Phase 4
+  closed 20 December 2026 with
+  [RELEASE_AUDIT_0.25.1](../releases/RELEASE_AUDIT_0.25.1.md)).
+  `make ontology` exits 0. The CI
   step of 5b is deferred: the check stays local (EPIC-124 8b).
   Phases 0 and 1 done (`0.25.0`). Every fate decided
   (19 December 2026: the proposals below, as written). `NotEnoughCards` and
@@ -530,7 +532,10 @@ removes.
   `table.button_up()` with `session.advance_button()` where a session exists.
   *Done 20 December 2026: `pktui` and `pkdealer` from pkcore `0.11.0`,
   `pkarena0-web` from `0.12.1`, all to `0.25.1`.*
-- [ ] **4c.** Run `audit release` for the new version.
+- [x] **4c.** Run `audit release` for the new version. *Done 20 December
+  2026: [RELEASE_AUDIT_0.25.1](../releases/RELEASE_AUDIT_0.25.1.md). No
+  consumer build breaks on 0.25.x; bowery still walks the button with a
+  `button_up` loop.*
 
 ### Phase 5 — Close EPIC-124
 
