@@ -1,6 +1,6 @@
 ---
 name: audit-release
-description: Audit downstream repos that depend on pkcore's public contract after a release. Checks the working-tree consumers (pkmental) and the published ones (pkdealer, pkarena0-web, pkwasm, pkgto-web, pkkuhn-web, pktui, pkcore.py, pkcore.js, pkodds) for breakage from renamed types, removed APIs, new error variants, and silent behavioural changes. Writes docs/RELEASE_AUDIT_<version>.md. Triggered by "audit release".
+description: Audit downstream repos that depend on pkcore's public contract after a release. Checks the working-tree consumers (pkmental, pksrv) and the published ones (pkdealer, pkarena0-web, pkgto-web, pkkuhn-web, pktui, pkcore.py, pkcore.js) for breakage from renamed types, removed APIs, new error variants, and silent behavioural changes. Writes docs/RELEASE_AUDIT_<version>.md. Triggered by "audit release".
 user-invocable: true
 allowed-tools: Bash(cargo check *) Bash(cargo build *) Bash(cargo tree *) Bash(grep *) Bash(cp *) Bash(rm *) Bash(mkdir *) Bash(python3 *) Bash(git -C * status *) Bash(git -C * log *) Bash(git tag *) Bash(git diff *) Read Write Glob Grep
 ---
@@ -22,7 +22,6 @@ Audit these **first**. They do not wait for a publish.
 | Repo | Type | pkcore dependency | Notes |
 |------|------|-------------------|-------|
 | `pkmental` | Rust crate | `path = "../pkcore"`, `default-features = false` | Mental-poker **proof of concept** (EPIC-79). Builds the working tree, so a broken `main` breaks it the same minute. Its `default-features = false` also makes it the cheapest lean-build canary. |
-| `pkrange` | Rust crate | `git = "ssh://…/pkcore.git"` (default branch) | Tracks the remote default branch. |
 | `pksrv` | Rust crate | `git = "…/pkcore.git", branch = "main"` | Tracks `main`. |
 
 ### Tier 2 — published consumers (break at bump time)
@@ -31,23 +30,14 @@ Audit these **first**. They do not wait for a publish.
 |------|------|------------------------|
 | `pkdealer` | Rust workspace, **7 crates** | `crates/pkdealer_{service,client,boss,costsim,agent_core,agent_rules,agent_boss}/Cargo.toml` |
 | `pkarena0-web` | Rust WASM crate | `Cargo.toml` — already `default-features = false` |
-| `pkwasm` | Rust WASM crate (EPIC-86 browser bindings) | `Cargo.toml` — already `default-features = false` |
 | `pkgto-web` | Rust WASM crate | `Cargo.toml` — **uses default features; see the WASM rule below** |
 | `pkkuhn-web` | Rust WASM crate | `Cargo.toml` — **uses default features; see the WASM rule below** |
 | `pktui` | Rust binary | `Cargo.toml` |
 | `pkcore.py` | Rust crate (Python bindings, was `pkpy`) | `Cargo.toml` |
 | `pkcore.js` | Rust crate (Node bindings, napi-rs) | `Cargo.toml` |
-| `pkodds` | Rust workspace (gRPC equity service) | `crates/pkodds_service/Cargo.toml` |
 | `pknotebook` | Python notebooks | none — depends on `pkcore.py` |
 
-**`pkodds` needs a behavioural read, not just a compile.** It is an equity
-*service* whose documented contract is that a zero/unset option field means
-"use the engine default" (`crates/pkodds_service/src/main.rs`). Any change to an
-`EquityOptions` default therefore changes answers for every client that omits
-the field, with nothing failing to compile. Check `EquityOptions::default()`
-against the previous release on every audit.
-
-### Tier 3 — stale or retired (record, do not audit)
+### Tier 3 — paused, stale or retired (record, do not audit)
 
 Note their pins in the report and move on; do not attempt a compile.
 
@@ -59,6 +49,9 @@ Note their pins in the report and move on; do not attempt a compile.
 | `expkcalc` | 0.0.23 | Stale |
 | `pkkuhn-orig` | 0.0.39 | Superseded by `pkkuhn-web` |
 | `pktest` | `=0.0.17` (git branch) | Pinned to an ancient exact version |
+| `pkrange` | `git` (default branch) | **Paused** (2026-12-20). Its work tree is missing `src/combos.rs` and `src/ranges.rs`. |
+| `pkwasm` | `0.11.0`, lean | **Paused** (2026-12-20). EPIC-86 browser bindings; needs `entropy` before it builds on 0.15+. |
+| `pkodds` | `0.1.4`, `equity` | **Paused** (2026-12-20). When it returns, it needs a behavioural read, not just a compile: a zero or unset option means "use the engine default" (`crates/pkodds_service/src/main.rs`), so check `EquityOptions::default()` against the previous release. |
 
 ### The WASM rule
 
@@ -68,7 +61,7 @@ failure appears at runtime in the browser rather than at compile time
 (0.11.0 / EPIC-88). Every WASM consumer must declare
 `default-features = false` and list what it needs.
 
-`pkarena0-web` and `pkwasm` already do. **`pkgto-web` and `pkkuhn-web` do not** —
+`pkarena0-web` already does (paused `pkwasm` does too). **`pkgto-web` and `pkkuhn-web` do not** —
 flag them in every audit until they are fixed. Confirm with:
 
 ```
@@ -107,9 +100,9 @@ method, or variant. This is the grep target for downstream repos.
 
 ### 3. Per-repo audit
 
-For each Rust repo in Tier 1 then Tier 2 (`pkmental`, `pkrange`, `pksrv`, then
-`pkdealer`, `pkarena0-web`, `pkwasm`, `pkgto-web`, `pkkuhn-web`, `pktui`,
-`pkcore.py`, `pkcore.js`, `pkodds`):
+For each Rust repo in Tier 1 then Tier 2 (`pkmental`, `pksrv`, then
+`pkdealer`, `pkarena0-web`, `pkgto-web`, `pkkuhn-web`, `pktui`,
+`pkcore.py`, `pkcore.js`):
 
 #### 3a. Check pinned version
 
@@ -223,19 +216,16 @@ Write to `$BASE/pkcore/docs/RELEASE_AUDIT_<version>.md` using the template below
 | Tier | Repo | Pinned | Breakage hits | cargo check (resolved version) | Action required |
 |------|------|--------|---------------|-------------------------------|-----------------|
 | 1 | pkmental | `path` | N | PASS/FAIL @ `<version>` | ... |
-| 1 | pkrange | `git` | N | PASS/FAIL @ `<version>` | ... |
 | 1 | pksrv | `git` | N | PASS/FAIL @ `<version>` | ... |
 | 2 | pkdealer (7 crates) | ... | N | PASS/FAIL @ `<version>` | ... |
 | 2 | pkarena0-web | ... | N | PASS/FAIL @ `<version>`, rayon=0 | ... |
-| 2 | pkwasm | ... | N | PASS/FAIL @ `<version>`, rayon=0 | ... |
 | 2 | pkgto-web | ... | N | PASS/FAIL @ `<version>`, rayon=? | ... |
 | 2 | pkkuhn-web | ... | N | PASS/FAIL @ `<version>`, rayon=? | ... |
 | 2 | pktui | ... | N | PASS/FAIL @ `<version>` | ... |
 | 2 | pkcore.py | ... | N | PASS/FAIL @ `<version>` | ... |
 | 2 | pkcore.js | ... | N | PASS/FAIL @ `<version>` | ... |
-| 2 | pkodds | ... | N | PASS/FAIL @ `<version>` | **behavioural read required** |
 | 2 | pknotebook | (via pkcore.py) | N | N/A | ... |
-| 3 | pkmentalold, cardroom, exgto, expkcalc, pkkuhn-orig, pktest | ... | — | SKIP (stale/retired) | none |
+| 3 | pkmentalold, cardroom, exgto, expkcalc, pkkuhn-orig, pktest, pkrange, pkwasm, pkodds | ... | — | SKIP (paused/stale/retired) | none |
 
 ## Silent behavioural changes
 
