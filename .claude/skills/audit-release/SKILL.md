@@ -1,6 +1,6 @@
 ---
 name: audit-release
-description: Audit downstream repos that depend on pkcore's public contract after a release. Checks the working-tree consumers (pkmental, pksrv) and the published ones (pkdealer, pkarena0-web, pkgto-web, pkkuhn-web, pktui, pkcore.py, pkcore.js) for breakage from renamed types, removed APIs, new error variants, and silent behavioural changes. Writes docs/RELEASE_AUDIT_<version>.md. Triggered by "audit release".
+description: Audit downstream repos that depend on pkcore's public contract after a release. Checks the working-tree consumers (pkmental, pksrv) and the published ones (pkdealer, pkarena0-web, pkgto-web, pkkuhn-web, pktui, pkcore.py, pkcore.js, pkkuhn-mental, bowery, bower) for breakage from renamed types, removed APIs, new error variants, and silent behavioural changes. Writes docs/RELEASE_AUDIT_<version>.md. Triggered by "audit release".
 user-invocable: true
 allowed-tools: Bash(cargo check *) Bash(cargo build *) Bash(cargo tree *) Bash(grep *) Bash(cp *) Bash(rm *) Bash(mkdir *) Bash(python3 *) Bash(git -C * status *) Bash(git -C * log *) Bash(git tag *) Bash(git diff *) Read Write Glob Grep
 ---
@@ -36,6 +36,9 @@ Audit these **first**. They do not wait for a publish.
 | `pkcore.py` | Rust crate (Python bindings, was `pkpy`) | `Cargo.toml` |
 | `pkcore.js` | Rust crate (Node bindings, napi-rs) | `Cargo.toml` |
 | `pknotebook` | Python notebooks | none — depends on `pkcore.py` |
+| `pkkuhn-mental` | Rust crate (Kuhn-poker mental-poker study crate) | `Cargo.toml` — `default-features = false`. Learner `todo!()` stubs are on purpose: a compile check is enough, do not fill them in |
+| `bowery` | Rust crate, rlib + WASM cdylib (hand-history SVG element) | `Cargo.toml` — `default-features = false`. **Behavioural read:** `src/game.rs` `move_button` loops `button_up`, which skips a big blind since pkcore 0.20.2 (TDA Rule 32). Check it until fixed |
+| `bower` | Rust workspace (book / essays) | root `Cargo.toml` — pins pkcore **and** `bowery`. Audit after `bowery`. In the scratch copy, also rewrite `bowery` to a path dep on a scratch `bowery`, or the tree holds two pkcore copies. Has its own `rust-toolchain.toml`; note its channel |
 
 ### Tier 3 — paused, stale or retired (record, do not audit)
 
@@ -61,7 +64,7 @@ failure appears at runtime in the browser rather than at compile time
 (0.11.0 / EPIC-88). Every WASM consumer must declare
 `default-features = false` and list what it needs.
 
-`pkarena0-web` already does (paused `pkwasm` does too). **`pkgto-web` and `pkkuhn-web` do not** —
+`pkarena0-web` and `bowery` already do (paused `pkwasm` does too). **`pkgto-web` and `pkkuhn-web` do not** —
 flag them in every audit until they are fixed. Confirm with:
 
 ```
@@ -102,7 +105,7 @@ method, or variant. This is the grep target for downstream repos.
 
 For each Rust repo in Tier 1 then Tier 2 (`pkmental`, `pksrv`, then
 `pkdealer`, `pkarena0-web`, `pkgto-web`, `pkkuhn-web`, `pktui`,
-`pkcore.py`, `pkcore.js`):
+`pkcore.py`, `pkcore.js`, `pkkuhn-mental`, `bowery`, `bower`):
 
 #### 3a. Check pinned version
 
@@ -186,7 +189,7 @@ modified:
 for r in <repos>; do git -C $BASE/$r status --short | grep Cargo.toml; done
 ```
 
-#### 3d. pknotebook (special case)#### 3d. pknotebook (special case)
+#### 3d. pknotebook (special case)
 
 `pknotebook` is Python notebooks driving `pkcore.py` (the crate formerly called
 `pkpy`). It has no `Cargo.toml`. Instead:
@@ -225,6 +228,9 @@ Write to `$BASE/pkcore/docs/RELEASE_AUDIT_<version>.md` using the template below
 | 2 | pkcore.py | ... | N | PASS/FAIL @ `<version>` | ... |
 | 2 | pkcore.js | ... | N | PASS/FAIL @ `<version>` | ... |
 | 2 | pknotebook | (via pkcore.py) | N | N/A | ... |
+| 2 | pkkuhn-mental | ... | N | PASS/FAIL @ `<version>` | ... |
+| 2 | bowery | ... | N | PASS/FAIL @ `<version>`, rayon=0 | **behavioural read: `move_button`** |
+| 2 | bower | ... (+ bowery) | N | PASS/FAIL @ `<version>` | ... |
 | 3 | pkmentalold, cardroom, exgto, expkcalc, pkkuhn-orig, pktest, pkrange, pkwasm, pkodds | ... | — | SKIP (paused/stale/retired) | none |
 
 ## Silent behavioural changes
