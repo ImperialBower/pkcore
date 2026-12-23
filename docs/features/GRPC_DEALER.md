@@ -1,5 +1,9 @@
 # Converting dealer_repl to gRPC Service
 
+> **Retired.** pkcore has no `grpc` feature and no `dealer_grpc_*` examples now, so
+> the commands below do not run. The gRPC dealer service lives in the
+> [`pkdealer`](https://github.com/ImperialBower/pkdealer) repo.
+
 This guide explains how to transform the interactive `dealer_repl` REPL into a 
 message-driven gRPC service.
 

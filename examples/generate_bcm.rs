@@ -4,7 +4,7 @@ use pkcore::analysis::store::bcm::binary_card_map::SevenFiveBCM;
 /// five-card hand and its Cactus Kev score. The file is typically ~300–600 MB, compared to the
 /// ~5 GB CSV equivalent.
 ///
-/// RUST_LOG=trace cargo run --example generate_bcm
+/// RUST_LOG=trace cargo run --features store --example generate_bcm
 fn main() {
     let now = std::time::Instant::now();
     env_logger::init();

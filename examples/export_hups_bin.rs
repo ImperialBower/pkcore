@@ -6,7 +6,7 @@
 //!
 //! Run with:
 //! ```sh
-//! cargo run --example export_hups_bin
+//! cargo run --features store --example export_hups_bin
 //! ```
 
 use pkcore::analysis::store::db::hup::HUPResult;

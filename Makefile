@@ -33,7 +33,7 @@ help:
 	@echo "  make test-kernel     - the bare kernel, as CI runs it: the suite with only entropy, plus kernel_determinism with nothing"
 	@echo "  make test-serial     - Run the test suite with parallel OFF (exercises the serial arms)"
 	@echo "  make check-features  - cargo check each feature alone on top of --no-default-features"
-	@echo "  make ayce            - Run fmt, actionlint, build_test, test-kernel, test-serial, check-features, check-purity, check-wasm, clippy, docs and ontology"
+	@echo "  make ayce            - Run fmt, actionlint, build_test, test-kernel, test-serial, check-features, check-purity, check-wasm, clippy, docs and ontology (needs DKSKILLS, a private checkout; without it use lint and test)"
 	@echo "  make help            - Display this help message"
 	@echo ""
 	@echo "Nightly:"
@@ -68,10 +68,21 @@ help:
 	@echo "Datasets:"
 	@echo "  make pokerbench-data    - Download the full PokerBench dataset (EPIC-43, ~720MB)"
 	@echo ""
+	@echo "Performance (the standalone perf/ crate):"
+	@echo "  make perf-native     - Measure the pure kernel, write docs/perf/results/"
+	@echo "  make perf-native-all - The same with all perf features on"
+	@echo "  make perf-sweep      - Measure the parallel workloads at several thread counts"
+	@echo "  make perf-report     - Regenerate docs/perf/RESULTS.md from the results files"
+	@echo "  make perf-bench      - The nano workloads under Criterion and Divan"
+	@echo "  make perf-profile    - Profile one workload with samply: WORKLOAD=<name>"
+	@echo "  make perf-check      - fmt + clippy + test the perf/ crate"
+	@echo "  make perf-build      - Build the pure-kernel runner"
+	@echo "  make perf-build-all  - Build the runner with all perf features on"
+	@echo ""
 	@echo "Tools and Workflow:"
-	@echo "  make install-tools   - Install cargo-deny, cargo-udeps, cargo-mutants, and cargo-llvm-cov"
+	@echo "  make install-tools   - Install cargo-nextest, cargo-deny, cargo-audit, cargo-udeps, cargo-mutants, and cargo-llvm-cov"
 	@echo "  make doctor          - Check which tools the targets here need are installed"
-	@echo "  make watch           - Run cargo-watch for check/test loop"
+	@echo "  make watch           - Run cargo-watch for check/test loop (default features only; make test runs them all)"
 	@echo "  make install-watch   - Install cargo-watch"
 	@echo "  make mutants         - Run cargo-mutants on the whole codebase (slow)"
 	@echo "  make mutants-diff    - Run cargo-mutants only on files changed vs main"
@@ -209,8 +220,7 @@ validate-okf:
 
 # EPIC-124: check pkcore.ontology.toml, the kernel's written contract, against
 # the code and the tests. The checker lives in a dkskills checkout; set DKSKILLS
-# to point at it. Not in ayce yet: 25 TableAction cases that no PokerSession
-# step emits keep the check red.
+# to point at it. In ayce since 0.25.0, so ayce needs that checkout too.
 DKSKILLS ?= ../../folkengine/dkskills
 ONTOLOGY_CHECK := $(DKSKILLS)/skills/kernel-ontology/scripts/check_ontology.py
 PKCORE_LEDGER := docs/PKCORE_LEDGER.md
@@ -241,9 +251,10 @@ unused-deps:
 	@echo "Checking for unused dependencies..."
 	cargo +nightly udeps --workspace --all-features
 
-# Create documentation
+# Create documentation. `ayce` sets DOC_ENV, so a rustdoc warning (a broken doc
+# link) fails there, as it does in CI's Doc job.
 create_docs:
-	cargo doc --no-deps $(FULL)
+	$(DOC_ENV) cargo doc --no-deps $(FULL)
 
 # Open documentation in browser
 docs: create_docs
@@ -309,12 +320,15 @@ check-features:
 
 ayce: export RUSTFLAGS := -Dwarnings
 ayce: export CARGO_INCREMENTAL := 0
+ayce: DOC_ENV := RUSTDOCFLAGS=-Dwarnings
 ayce: fmt actionlint build_test test-kernel test-serial check-features check-purity check-wasm clippy create_docs ontology
 
 # Install required tools
 install-tools:
 	@echo "Installing development tools..."
+	cargo install --locked cargo-nextest
 	cargo install cargo-deny
+	cargo install --locked cargo-audit
 	cargo install cargo-udeps
 	cargo install --locked cargo-mutants
 	cargo install cargo-llvm-cov
@@ -349,7 +363,9 @@ doctor:
 	check "actionlint" "command -v actionlint" "brew install actionlint"; \
 	check "uv or python3" "command -v uv || command -v python3" "brew install uv"; \
 	check "nightly toolchain" "rustup run nightly rustc --version" "rustup toolchain install nightly"; \
+	check "betterleaks" "command -v betterleaks" "brew install betterleaks"; \
 	check "cargo-deny" "cargo deny --version" "make install-tools"; \
+	check "cargo-audit" "cargo audit --version" "make install-tools"; \
 	check "cargo-udeps" "cargo +nightly udeps --version" "make install-tools"; \
 	check "cargo-mutants" "cargo mutants --version" "make install-tools"; \
 	check "cargo-llvm-cov" "cargo llvm-cov --version" "make install-tools"; \

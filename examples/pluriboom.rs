@@ -3,7 +3,7 @@ use pkcore::analysis::nubibus::Pluribus;
 use pkcore::prelude::Nubificus;
 use rayon::prelude::*;
 
-/// `cargo run --example pluriboom [concurrency]`
+/// `cargo run --features persistence --example pluriboom [concurrency]`
 ///
 /// Runs all Pluribus game logs simultaneously across N threads.
 /// Defaults to the number of logical CPUs when no argument is given.
@@ -11,9 +11,9 @@ use rayon::prelude::*;
 /// # Examples
 ///
 /// ```bash
-/// cargo run --example pluriboom        # use all CPUs
-/// cargo run --example pluriboom 1      # sequential baseline
-/// cargo run --example pluriboom 8      # 8 threads
+/// cargo run --features persistence --example pluriboom        # use all CPUs
+/// cargo run --features persistence --example pluriboom 1      # sequential baseline
+/// cargo run --features persistence --example pluriboom 8      # 8 threads
 /// ```
 fn main() -> Result<(), PKError> {
     let concurrency: usize = std::env::args()

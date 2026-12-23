@@ -189,7 +189,7 @@ fn resolve_path() -> PathBuf {
     }
     most_recent_yaml("generated").unwrap_or_else(|| {
         eprintln!("error: no YAML file given and no YAML files found in generated/.");
-        eprintln!("  Usage: cargo run --features hand-histories --example yaml_audit -- <file.yaml>");
+        eprintln!("  Usage: cargo run --features hand-histories,bot-profiles --example yaml_audit -- <file.yaml>");
         process::exit(1);
     })
 }
