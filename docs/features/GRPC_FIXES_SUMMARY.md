@@ -1,5 +1,9 @@
 # gRPC Examples - Error Fixes and Refactoring Complete
 
+> **Retired.** pkcore has no `grpc` feature and no `dealer_grpc_*` examples now, so
+> the commands below do not run. The gRPC dealer service lives in the
+> [`pkdealer`](https://github.com/ImperialBower/pkdealer) repo.
+
 ## Summary
 
 Successfully fixed all compilation errors in the gRPC examples and refactored the client code to be more maintainable.
