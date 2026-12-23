@@ -8,10 +8,10 @@
 //! **Usage:**
 //! ```text
 //! # replay most recent file in generated/
-//! cargo run --features hand-histories --example replay_play
+//! cargo run --features full --example replay_play
 //!
 //! # replay a specific file
-//! cargo run --features hand-histories --example replay_play -- generated/interactive_play_1234567890.yaml
+//! cargo run --features full --example replay_play -- generated/interactive_play_1234567890.yaml
 //! ```
 //!
 //! When running in a terminal the viewer pauses between hands. Pipe the output

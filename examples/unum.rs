@@ -1,7 +1,7 @@
 //! EPIC-87 corpus verifier: round-trips every logged hand back out through
 //! [`Unumable`] and reports what did not survive the trip.
 //!
-//! `cargo run --example unum`
+//! `cargo run --features persistence --example unum`
 //!
 //! This is the only file in EPIC-87 that touches the filesystem — the writer
 //! itself is pure `String` formatting, and the kernel keeps it that way.

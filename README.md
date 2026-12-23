@@ -24,32 +24,47 @@ This code is a complete rewrite from scratch of my [Fudd](https://github.com/Imp
 * ~~Removed [cardpack.rs](https://github.com/ImperialBower/cardpack.rs) dependency~~
   * Added it back in for some utility functions, but it's not a core dependency of the library.
 
+## Use it
+
+```shell
+cargo add pkcore
+```
+
+```rust
+use pkcore::prelude::*;
+
+let hand: Cards = "As Ks".parse().unwrap();
+let board: Cards = "Qs Js Ts".parse().unwrap();
+
+let remaining = hand.remaining_after(&board);
+assert_eq!(47, remaining.len());
+```
+
+This is part of a doc test in [`src/lib.rs`](src/lib.rs). To run the longer
+version from a clone: `cargo run --example simple_collections_example`.
+
+The default features are the pure kernel: evaluation, equity, the table engine
+and player stats. `--features full` adds YAML for bot profiles and hand
+histories, JSON, CSV, file helpers, threads and the SQLite store. [`Cargo.toml`](Cargo.toml) describes
+each feature.
+
 ## Setup
 
-This program uses [cargo make](https://github.com/sagiegurari/cargo-make) to manage tasks. Install it with:
+**Prerequisites:** [rustup](https://rustup.rs/) and `make`. The Rust version is
+`1.100.1`, pinned in [`rust-toolchain.toml`](rust-toolchain.toml); rustup installs
+it on the first `cargo` command. `make doctor` checks the rest of the tools and
+prints how to install each one that is missing.
 
 ```shell
-cargo install cargo-make
+make help      # list every target
+make test      # run the whole test suite
+make lint      # format, then clippy with warnings denied
+make docs      # build the API docs and open them in your browser
 ```
 
-The default `cargo make` runs the following tasks:
-
-* `cargo fmt`
-* `cargo clean`
-* `cargo build`
-* `cargo test`
-* `cargo clippy` with `clippy::pedantic` lint settings
-* `cargo doc --no-deps`
-
-```shell
-❯ cargo make
-````
-
-To open the generated docs in your browser:
-
-```shell
-❯ cargo make docs
-```
+A bare `make` runs `make ayce`, the full gate. It is slow, and its last step
+(`make ontology`) needs a checkout of `folkengine/dkskills`, which is a private
+repo. Without that checkout, use `make lint` and `make test`.
 
 ### What's in the box
 
@@ -66,12 +81,16 @@ To open the generated docs in your browser:
 ### Configuration
 
 The optional SQLite HUP store reads its path from the `HUPS_DB_PATH` environment
-variable (default: `generated/hups.db`). Export it in your shell before running
-the examples that use the store:
+variable (default: `generated/hups.db`). `HUPResult::open_connection` uses it, and
+so does the `preflop` example. The `audit`, `export_hups_bin` and
+`insert_distinct` examples do not: their path is in the source.
 
 ```shell
 export HUPS_DB_PATH=generated/hups.db
 ```
+
+`preflop` also needs `DISTINCT_KEY_PATH`, the path of a CSV of distinct
+heads-up matchups. It has no default, and `preflop` stops without it.
 
 (`pkcore` no longer loads a `.env` file — the `dotenvy` dependency was dropped in
 0.2.0, so set the variable in your environment directly.)
@@ -143,89 +162,126 @@ of poker. Here it is running [the famous hand](https://www.youtube.com/watch?v=v
 house between Gus Hansen and Daniel Negreanu on High Stakes Poker:
 
 ```shell
-❯ cargo run --example calc -- -d "6s 6h 5d 5c" -b "9c 6d 5h 5d 8d"
-    Finished dev [unoptimized + debuginfo] target(s) in 0.10s
-     Running `target/debug/examples/calc -d '6s 6h 5d 5c' -b '9c 6d 5h 5d 8d'`
-DEALT: [6♠ 6♥, 5♦ 5♣] FLOP: 9♣ 6♦ 5♥, TURN: 5♦, RIVER: 8♦
+❯ cargo run --example calc -- -d "6s 6h 5d 5c" -b "9c 6d 5h 5s 8s"
+DEALT: [6♠ 6♥, 5♦ 5♣] FLOP: 9♣ 6♦ 5♥, TURN: 5♠, RIVER: 8♠
+
+Preflop Odds:
+Method: Hup (1712304 samples)
+Player #0: 6♠ 6♥  win 79.73% / tie 1.88% / equity 80.67%
+Player #1: 5♦ 5♣  win 18.39% / tie 1.88% / equity 19.33%
 
 The Flop: 9♣ 6♦ 5♥
-  Player #1 [6♠ 6♥] 95.7% (94.04%/1.62%) [931/16]
-     6♠ 6♥ 6♦ 9♣ 5♥ (2185-ThreeSixes)
-  Player #2 [5♦ 5♣] 6.0% (4.34%/1.62%) [43/16]
-     5♥ 5♦ 5♣ 9♣ 6♦ (2251-ThreeFives)
+  Player #0 [6♠ 6♥] 95.7% (94.04%/1.62%) [931/16]
+     6♠ 6♥ 6♦ 9♣ 5♥ (2185: ThreeSixes)
+  Player #1 [5♦ 5♣] 6.0% (4.34%/1.62%) [43/16]
+     5♥ 5♦ 5♣ 9♣ 6♦ (2251: ThreeFives)
 
-The Turn: 5♦
-  Player #1 [6♠ 6♥] 97.8% (97.78%/0.00%) [44/0]
-    HAND: 6♠ 6♥ 6♦ 5♥ 5♦ (271-SixesOverFives)
-  Player #2 [5♦ 5♣] 2.2% (2.22%/0.00%) [1/0]
-    HAND: 5♥ 5♦ 5♣ 9♣ 6♦ (2251-ThreeFives)
-    OUTS: 5♠
+The Turn: 9♣ 6♦ 5♥ 5♠
+  Player #0 [6♠ 6♥] 2.3% (2.27%/0.00%) [1/0]
+    HAND: 6♠ 6♥ 6♦ 5♠ 5♥ (271: SixesOverFives)
+  Player #1 [5♦ 5♣] 97.7% (97.73%/0.00%) [43/0]
+    HAND: 5♠ 5♥ 5♦ 5♣ 9♣ (124: FourFives)
+    OUTS: 6♣
 
-The River: 8♦
- Winning Hand: 271-SixesOverFives
-   Player #1: 6♠ 6♥ 6♦ 5♥ 5♦ - 271-SixesOverFives WINS!
-   Player #2: 5♥ 5♦ 5♣ 9♣ 8♦ - 2249-ThreeFives
+The Nuts @ Turn (top 10):
+  #1: 9♠ 9♥ 9♦ 9♣ 6♦ - 78: FourNines
+  #2: 6♠ 6♥ 6♦ 6♣ 9♣ - 112: FourSixes
+  #3: 5♠ 5♥ 5♦ 5♣ A♠ - 119: FourFives
+  #4: A♠ A♥ A♦ 5♠ 5♥ - 175: AcesOverFives
+  #5: K♠ K♥ K♦ 5♠ 5♥ - 187: KingsOverFives
+  #6: Q♠ Q♥ Q♦ 5♠ 5♥ - 199: QueensOverFives
+  #7: J♠ J♥ J♦ 5♠ 5♥ - 211: JacksOverFives
+  #8: T♠ T♥ T♦ 5♠ 5♥ - 223: TensOverFives
+  #9: 9♠ 9♥ 9♣ 6♠ 6♦ - 234: NinesOverSixes
+  #10: 9♠ 9♥ 9♣ 5♠ 5♥ - 235: NinesOverFives
 
-cargo run --example calc -- -d  "6♠ 6♥ 5♦ 5♣" -b "9♣ 6♦ 5♥ 5♦ 8♦"
-Elapsed: 467.50ms
+The River: 9♣ 6♦ 5♥ 5♠ 8♠
+ Winning Hand: 124: FourFives
+   Player #0: 6♠ 6♥ 6♦ 5♠ 5♥ - 271: SixesOverFives
+   Player #1: 5♠ 5♥ 5♦ 5♣ 9♣ - 124: FourFives has the best hand!
+
+cargo run --example calc -- -d  "6♠ 6♥ 5♦ 5♣" -b "9♣ 6♦ 5♥ 5♠ 8♠"
+Elapsed: 1.48s
 ```
 
 Add the -n flag and it will add all possible hands at the flop, sorted by strength:
 
 ```shell
-❯ cargo run --example calc -- -d "6s 6h 5d 5c" -b "9c 6d 5h 5d 8d" -n
-    Finished dev [unoptimized + debuginfo] target(s) in 0.09s
-     Running `target/debug/examples/calc -d '6s 6h 5d 5c' -b '9c 6d 5h 5d 8d' -n`
-DEALT: [6♠ 6♥, 5♦ 5♣] FLOP: 9♣ 6♦ 5♥, TURN: 5♦, RIVER: 8♦
+❯ cargo run --example calc -- -d "6s 6h 5d 5c" -b "9c 6d 5h 5s 8s" -n
+DEALT: [6♠ 6♥, 5♦ 5♣] FLOP: 9♣ 6♦ 5♥, TURN: 5♠, RIVER: 8♠
+
+Preflop Odds:
+Method: Hup (1712304 samples)
+Player #0: 6♠ 6♥  win 79.73% / tie 1.88% / equity 80.67%
+Player #1: 5♦ 5♣  win 18.39% / tie 1.88% / equity 19.33%
 
 The Flop: 9♣ 6♦ 5♥
-  Player #1 [6♠ 6♥] 95.7% (94.04%/1.62%) [931/16]
-     6♠ 6♥ 6♦ 9♣ 5♥ (2185-ThreeSixes)
-  Player #2 [5♦ 5♣] 6.0% (4.34%/1.62%) [43/16]
-     5♥ 5♦ 5♣ 9♣ 6♦ (2251-ThreeFives)
+  Player #0 [6♠ 6♥] 95.7% (94.04%/1.62%) [931/16]
+     6♠ 6♥ 6♦ 9♣ 5♥ (2185: ThreeSixes)
+  Player #1 [5♦ 5♣] 6.0% (4.34%/1.62%) [43/16]
+     5♥ 5♦ 5♣ 9♣ 6♦ (2251: ThreeFives)
 
 The Nuts @ Flop:
-  #1: 9♣ 8♠ 7♠ 6♦ 5♥ - 1605-NineHighStraight
-  #2: 9♠ 9♥ 9♣ 6♦ 5♥ - 1996-ThreeNines
-  #3: 6♠ 6♥ 6♦ 9♣ 5♥ - 2185-ThreeSixes
-  #4: 5♠ 5♥ 5♦ 9♣ 6♦ - 2251-ThreeFives
-  #5: 9♠ 9♣ 6♠ 6♦ 5♥ - 3047-NinesAndSixes
-  #6: 9♠ 9♣ 5♠ 5♥ 6♦ - 3058-NinesAndFives
-  #7: 6♠ 6♦ 5♠ 5♥ 9♣ - 3221-SixesAndFives
-  #8: A♠ A♥ 9♣ 6♦ 5♥ - 3501-PairOfAces
-  #9: K♠ K♥ 9♣ 6♦ 5♥ - 3721-PairOfKings
-  #10: Q♠ Q♥ 9♣ 6♦ 5♥ - 3941-PairOfQueens
-  #11: J♠ J♥ 9♣ 6♦ 5♥ - 4161-PairOfJacks
-  #12: T♠ T♥ 9♣ 6♦ 5♥ - 4381-PairOfTens
-  #13: 9♠ 9♣ A♠ 6♦ 5♥ - 4471-PairOfNines
-  #14: 8♠ 8♥ 9♣ 6♦ 5♥ - 4836-PairOfEights
-  #15: 7♠ 7♥ 9♣ 6♦ 5♥ - 5056-PairOfSevens
-  #16: 6♠ 6♦ A♠ 9♣ 5♥ - 5122-PairOfSixes
-  #17: 5♠ 5♥ A♠ 9♣ 6♦ - 5342-PairOfFives
-  #18: 4♠ 4♣ 9♣ 6♦ 5♥ - 5720-PairOfFours
-  #19: 3♠ 3♥ 9♣ 6♦ 5♥ - 5940-PairOfTreys
-  #20: 2♠ 2♥ 9♣ 6♦ 5♥ - 6160-PairOfDeuces
-  #21: A♠ K♠ 9♣ 6♦ 5♥ - 6305-AceHigh
-  #22: K♠ Q♠ 9♣ 6♦ 5♥ - 6753-KingHigh
-  #23: Q♠ J♠ 9♣ 6♦ 5♥ - 7046-QueenHigh
-  #24: J♠ T♠ 9♣ 6♦ 5♥ - 7227-JackHigh
-  #25: T♠ 9♣ 8♠ 6♦ 5♥ - 7346-TenHigh
-  #26: 9♣ 8♠ 6♦ 5♥ 4♠ - 7420-NineHigh
+  #1: 9♣ 8♠ 7♠ 6♦ 5♥ - 1605: NineHighStraight
+  #2: 9♠ 9♥ 9♣ 6♦ 5♥ - 1996: ThreeNines
+  #3: 6♠ 6♥ 6♦ 9♣ 5♥ - 2185: ThreeSixes
+  #4: 5♠ 5♥ 5♦ 9♣ 6♦ - 2251: ThreeFives
+  #5: 9♠ 9♣ 6♠ 6♦ 5♥ - 3047: NinesAndSixes
+  #6: 9♠ 9♣ 5♠ 5♥ 6♦ - 3058: NinesAndFives
+  #7: 6♠ 6♦ 5♠ 5♥ 9♣ - 3221: SixesAndFives
+  #8: A♠ A♥ 9♣ 6♦ 5♥ - 3501: PairOfAces
+  #9: K♠ K♥ 9♣ 6♦ 5♥ - 3721: PairOfKings
+  #10: Q♠ Q♥ 9♣ 6♦ 5♥ - 3941: PairOfQueens
+  #11: J♠ J♥ 9♣ 6♦ 5♥ - 4161: PairOfJacks
+  #12: T♠ T♥ 9♣ 6♦ 5♥ - 4381: PairOfTens
+  #13: 9♠ 9♣ A♠ 6♦ 5♥ - 4471: PairOfNines
+  #14: 8♠ 8♥ 9♣ 6♦ 5♥ - 4836: PairOfEights
+  #15: 7♠ 7♥ 9♣ 6♦ 5♥ - 5056: PairOfSevens
+  #16: 6♠ 6♦ A♠ 9♣ 5♥ - 5122: PairOfSixes
+  #17: 5♠ 5♥ A♠ 9♣ 6♦ - 5342: PairOfFives
+  #18: 4♠ 4♥ 9♣ 6♦ 5♥ - 5720: PairOfFours
+  #19: 3♠ 3♥ 9♣ 6♦ 5♥ - 5940: PairOfTreys
+  #20: 2♠ 2♥ 9♣ 6♦ 5♥ - 6160: PairOfDeuces
+  #21: A♠ K♠ 9♣ 6♦ 5♥ - 6305: AceHigh
+  #22: K♠ Q♠ 9♣ 6♦ 5♥ - 6753: KingHigh
+  #23: Q♠ J♠ 9♣ 6♦ 5♥ - 7046: QueenHigh
+  #24: J♠ T♠ 9♣ 6♦ 5♥ - 7227: JackHigh
+  #25: T♠ 9♣ 8♠ 6♦ 5♥ - 7346: TenHigh
+  #26: 9♣ 8♠ 6♦ 5♥ 4♠ - 7420: NineHigh
 
-The Turn: 5♦
-  Player #1 [6♠ 6♥] 97.8% (97.78%/0.00%) [44/0]
-    HAND: 6♠ 6♥ 6♦ 5♥ 5♦ (271-SixesOverFives)
-  Player #2 [5♦ 5♣] 2.2% (2.22%/0.00%) [1/0]
-    HAND: 5♥ 5♦ 5♣ 9♣ 6♦ (2251-ThreeFives)
-    OUTS: 5♠
+The Turn: 9♣ 6♦ 5♥ 5♠
+  Player #0 [6♠ 6♥] 2.3% (2.27%/0.00%) [1/0]
+    HAND: 6♠ 6♥ 6♦ 5♠ 5♥ (271: SixesOverFives)
+  Player #1 [5♦ 5♣] 97.7% (97.73%/0.00%) [43/0]
+    HAND: 5♠ 5♥ 5♦ 5♣ 9♣ (124: FourFives)
+    OUTS: 6♣
 
-The River: 8♦
- Winning Hand: 271-SixesOverFives
-   Player #1: 6♠ 6♥ 6♦ 5♥ 5♦ - 271-SixesOverFives WINS!
-   Player #2: 5♥ 5♦ 5♣ 9♣ 8♦ - 2249-ThreeFives
+The Turn: 9♣ 6♦ 5♥ 5♠
+  Player #0 [6♠ 6♥] 2.3% (2.27%/0.00%) [1/0]
+    HAND: 6♠ 6♥ 6♦ 5♠ 5♥ (271: SixesOverFives)
+  Player #1 [5♦ 5♣] 97.7% (97.73%/0.00%) [43/0]
+    HAND: 5♠ 5♥ 5♦ 5♣ 9♣ (124: FourFives)
+    OUTS: 6♣
 
-cargo run --example calc -- -d  "6♠ 6♥ 5♦ 5♣" -b "9♣ 6♦ 5♥ 5♦ 8♦"
-Elapsed: 484.90ms
+The Nuts @ Turn (top 10):
+  #1: 9♠ 9♥ 9♦ 9♣ 6♦ - 78: FourNines
+  #2: 6♠ 6♥ 6♦ 6♣ 9♣ - 112: FourSixes
+  #3: 5♠ 5♥ 5♦ 5♣ A♠ - 119: FourFives
+  #4: A♠ A♥ A♦ 5♠ 5♥ - 175: AcesOverFives
+  #5: K♠ K♥ K♦ 5♠ 5♥ - 187: KingsOverFives
+  #6: Q♠ Q♥ Q♦ 5♠ 5♥ - 199: QueensOverFives
+  #7: J♠ J♥ J♦ 5♠ 5♥ - 211: JacksOverFives
+  #8: T♠ T♥ T♦ 5♠ 5♥ - 223: TensOverFives
+  #9: 9♠ 9♥ 9♣ 6♠ 6♦ - 234: NinesOverSixes
+  #10: 9♠ 9♥ 9♣ 5♠ 5♥ - 235: NinesOverFives
+
+The River: 9♣ 6♦ 5♥ 5♠ 8♠
+ Winning Hand: 124: FourFives
+   Player #0: 6♠ 6♥ 6♦ 5♠ 5♥ - 271: SixesOverFives
+   Player #1: 5♠ 5♥ 5♦ 5♣ 9♣ - 124: FourFives has the best hand!
+
+cargo run --example calc -- -d  "6♠ 6♥ 5♦ 5♣" -b "9♣ 6♦ 5♥ 5♠ 8♠"
+Elapsed: 1.51s
 ```
 
 ### GTO
@@ -255,7 +311,7 @@ struct Args {
   nuts: bool,
 }
 
-/// `cargo run -- -p "K♠ K♥" -v "66+,AJs+,KQs,AJo+,KQo"`
+/// `cargo run --example gto -- -p "K♠ K♥" -v "66+,AJs+,KQs,AJo+,KQo"`
 fn main() -> Result<(), PKError> {
   let now = std::time::Instant::now();
   env_logger::init();
@@ -313,9 +369,9 @@ fn main() -> Result<(), PKError> {
 produces:
 
 ```shell
-❯ cargo run -- -p "K♠ K♥" -v "66+,AJs+,KQs,AJo+,KQo"                                                                                                      ─╯
+❯ cargo run --example gto -- -p "K♠ K♥" -v "66+,AJs+,KQs,AJo+,KQo"                                                                                                      ─╯
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.40s
-     Running `target/debug/gto -p 'K♠ K♥' -v 66+,AJs+,KQs,AJo+,KQo`
+     Running `target/debug/examples/gto -p 'K♠ K♥' -v 66+,AJs+,KQs,AJo+,KQo`
 Solver { hero: K♠ K♥, villain: 66+, KQs, AJs+, AJo+, KQo }
 
 Villain combos before your blockers:
@@ -465,20 +521,20 @@ Elapsed: 2.72s
 
 ### Bot Self-Play & Hand History Replay
 
-Three examples cover bot simulation and session replay.  They require the
-optional `bot-profiles` and/or `hand-histories` feature flags to be enabled.
+Three examples cover bot simulation and session replay.  They need
+optional features, and `--features full` turns all of them on.
 
-**`bot_selfplay`** — all-bot simulation (8 profiles, up to 50 hands):
+**`bot_selfplay`** — all-bot simulation (8 profiles, up to 500 hands):
 
 ```shell
-cargo run --features bot-profiles --example bot_selfplay
+cargo run --features full --example bot_selfplay
 ```
 
 **`interactive_play`** — play against bots in a REPL; session saved to
 `generated/*.yaml`:
 
 ```shell
-cargo run --features bot-profiles,hand-histories --example interactive_play
+cargo run --features full --example interactive_play
 ```
 
 **`replay_play`** — load a saved session and replay every hand through the
@@ -486,10 +542,10 @@ engine to verify consistency:
 
 ```shell
 # replay most recent file in generated/
-cargo run --features hand-histories --example replay_play
+cargo run --features full --example replay_play
 
 # replay a specific file
-cargo run --features hand-histories --example replay_play -- generated/session.yaml
+cargo run --features full --example replay_play -- generated/session.yaml
 ```
 
 See [`docs/epics/EPIC-19_Bot_Self_Play-CLOSED.md`](docs/epics/EPIC-19_Bot_Self_Play-CLOSED.md) for the

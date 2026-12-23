@@ -5,6 +5,43 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.25.2] - 2026-12-23
+
+Docs, help text, dev targets and one error hint. No library change. The findings are in
+[`docs/PLASTIC_AUDIT.md`](docs/PLASTIC_AUDIT.md).
+
+### Added
+
+- README: a "Use it" section (install line, a short tested example, what `full`
+  adds) and the prerequisites: rustup, `make` and the pinned Rust version.
+- `make help` lists the nine `perf-*` targets.
+
+### Changed
+
+- README Setup teaches the `Makefile`. It taught `cargo make`, whose config file
+  is gone, so the command ran cargo-make's built-in tasks instead of the listed
+  ones.
+- The README and `make help` say that `make ayce`, the default target, needs a
+  private `folkengine/dkskills` checkout. `make help` also says that
+  `make watch` tests the default features only.
+- `make ayce` fails on a rustdoc warning, such as a broken doc link, as CI's Doc
+  job does. `make docs` alone stays lenient.
+- `make install-tools` also installs cargo-nextest and cargo-audit.
+  `make doctor` also checks for betterleaks and cargo-audit.
+- The gRPC guides in `docs/features/` are marked as retired.
+
+### Fixed
+
+- The README commands for `gto`, `bot_selfplay`, `interactive_play` and
+  `replay_play` failed as written: a missing `--example` or missing features.
+  The same goes for the run lines in eight example headers, and for the usage
+  hint that `yaml_audit` prints.
+- The README `calc` example dealt 5♦ twice, so it showed the full house winning.
+  It now uses the real board (5♠ turn, 8♠ river), with fresh output: quads win.
+- README: only `HUPResult::open_connection` and the `preflop` example read
+  `HUPS_DB_PATH`, and `preflop` also needs `DISTINCT_KEY_PATH`. `.env_EXAMPLE`
+  says that nothing loads it.
+
 ## [0.25.1] - 2026-12-19
 
 ### Fixed
