@@ -1,27 +1,21 @@
 # Backlog
 
-> Refreshed by the `/backlog` skill on **2026-12-19** against `main` @
-> `db901cc3`, pkcore **`0.25.0`**. Working tree clean. `v0.25.0` is tagged;
-> its Release workflow (which publishes to crates.io since `0.24.3`) was
-> still running at refresh time — crates.io showed `0.24.4`. `CHANGELOG.md`
-> has no `[Unreleased]` section (house rule). Items tagged 🤖 are
-> machine-proposed — review before adopting. Tech-debt detail lives in
-> [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
+> Refreshed by the `/backlog` skill on **2026-12-23** against `main` @
+> `7492043e`, pkcore **`0.25.3`** (tagged, on crates.io, CI green). Working
+> tree clean. `CHANGELOG.md` has no `[Unreleased]` section (house rule).
+> Items tagged 🤖 are machine-proposed — review before adopting. Tech-debt
+> detail lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 >
-> **What changed since the `11948b5b` pass (2026-12-18):**
+> **What changed since the `db901cc3` pass (2026-12-19):**
 >
-> - **`0.24.0`** — `rusqlite` 0.44 (breaking for `store` callers).
->   `0.24.1`–`0.24.4`: `ckc` example rename, `make marathon` hand count,
->   crates.io publish from the release workflow, `serde_json` bump in
->   `perf/` (RUSTSEC-2026-0649/0650).
-> - **`0.25.0` (breaking)** — EPIC-124a Phases 0–3 and 5 (minus CI):
->   18 never-logged `TableAction` cases removed; `PokerSession` now logs
->   `ShuffleDeck`, `NewHand`, `MoveButton` (`advance_button`) and
->   `AllFoldedTo`; new `PKError::HandInProgress`. `make ontology` exits 0
->   and is in `ayce`; `docs/PKCORE_LEDGER.md` is generated. Fixed
->   [DEFECT_052](defects/DEFECT_052_start_hand_during_a_hand.md) and
->   [DEFECT_053](defects/DEFECT_053_refused_action_writes_the_log.md).
->   EPIC-124 is complete; its CI gate is **deferred by decision**.
+> - **`0.25.1`** — DEFECT_054 and DEFECT_055 fixed. EPIC-124a Phase 4 closed:
+>   `pkcore.py`, `pkdealer`, `pktui` and `pkarena0-web` now use `0.25.1`.
+> - **`0.25.2`** — all 17 [`PLASTIC_AUDIT`](PLASTIC_AUDIT.md) findings fixed
+>   (README, `Makefile`, example headers). **`0.25.3`** — one security
+>   workflow instead of two.
+> - **Aikido:** pkcore has no open issues
+>   ([report](audits/AIKIDO_FINDINGS_REPORT.md), 2026-12-20).
+> - `pkwasm`, `pkodds` and `pkrange` are paused.
 > - Markers 58, `fn test_` 329, `#[deprecated]` 31 — unchanged. Issues
 >   unchanged (#49, #51). No open PRs.
 >
@@ -33,24 +27,16 @@
 
 Ranked by risk first, then by how cheap the fix is.
 
-1. **Finish EPIC-124a — Phase 4, downstream** (in progress; the only open
-   phase). 4a: `pkcore.py` drops the 11 removed arms from `kind()`. 4b:
-   `pkdealer`, `pkarena0-web`, `pktui` use `session.advance_button()` in
-   place of `table.button_up()`. 4c: run `audit release` for `0.25.0`.
-   Migration note:
-   [`DOWNSTREAM_MIGRATION_0.25.0`](releases/DOWNSTREAM_MIGRATION_0.25.0.md).
-   Fold this into #2 — same repos.
-2. **Fix the downstream consumers.** See
-   [`RELEASE_AUDIT_0.23.1`](releases/RELEASE_AUDIT_0.23.1.md) for the ordered
-   fix list. Every published consumer fails `cargo check`. Fix the four
-   newest breaks first (bowery, pktui, pkarena0-web, pkdealer client: move
-   to `rand` 0.10). The older breaks (pkcore.py `Pluribus::read_in_log`,
-   pkwasm and pkarena0-web need the `entropy` feature, pkdealer YAML API)
-   come next. Now add `0.24.0` (`rusqlite` 0.44 for `store` users) and
-   `0.25.0` (removed `TableAction` cases, `HandInProgress`).
+1. **Fix `bowery`, then `bower`.** `bowery` is pinned to `0.20.0` and
+   does not build on `0.25.1` (needs `rand` 0.10). Fix `move_button`
+   (`bowery/src/game.rs:1496`) in the same change: it calls `button_up()` in
+   a loop, which can skip a player's big blind from `0.20.2` on. `bower` moves after `bowery` publishes. Steps:
+   [`RELEASE_AUDIT_0.25.1`](releases/RELEASE_AUDIT_0.25.1.md#recommended-actions).
+2. **Bump the easy consumer pins.** `pkgto-web`, `pkkuhn-web`, `pkcore.js`
+   (`0.11.0`) and `pkkuhn-mental` (`0.23`) all pass `cargo check` on
+   `0.25.1`. Only the pins (and lean features for the two web apps) change.
 3. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
-   criterion 3 (F1–F6 are not raised again). Also confirm `1329285080` is
-   closed.
+   criterion 3 (F1–F6 are not raised again).
 4. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
    `src/` (25 from `0.16.0`, the rest older). Breaking. `0.25.0` already
    broke consumers; pair it with the next breaking release.
@@ -75,15 +61,16 @@ Ranked by risk first, then by how cheap the fix is.
 11. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
     Phase 0, EPIC-86.
 
-Done since last pass: ~~EPIC-124a Phases 0–3, 5~~ (`0.25.0`); ~~EPIC-124
-CI-gate unblock~~ (gate itself deferred by decision).
+Done since last pass: ~~EPIC-124a Phase 4~~ (`0.25.1`); ~~downstream fixes
+for `pkcore.py`, `pkdealer`, `pktui`, `pkarena0-web`~~; ~~Aikido `1329285080`~~
+(not in the open feed on 2026-12-20).
 
 ---
 
 ## Release follow-through
 
-- **The repo is at `0.25.0`, tagged.** crates.io showed `0.24.4` while the
-  `v0.25.0` Release run was in progress — confirm it published.
+- **The repo is at `0.25.3`, tagged and on crates.io.** The first `v0.25.3`
+  Release run failed; the second passed.
 - **`0.25.0` breaks `TableAction` users** (18 cases removed, postcard
   indices move, `SNAPSHOT_VERSION` bumped) and adds
   `PKError::HandInProgress`. **`0.24.0` breaks `store` callers**
@@ -92,9 +79,10 @@ CI-gate unblock~~ (gate itself deferred by decision).
   `HUPResult`, `Connect`, `Sqlable`) and needs Rust 1.100.1. Consumers
   that use `store` must move to `rusqlite` 0.43 when they bump.
 - **Missing tags:** `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`.
-- **Consumer pins** (per `RELEASE_AUDIT_0.22.0`): bowery `0.20.0`; bower
-  `0.20`; pkarena0-web `0.12.1`; pkdealer, pkwasm, pktui, pkcore.py
-  `0.11.0`; pkodds `0.1.4` (behaviour read: no change). pkmental passes.
+- **Consumer pins** (read 2026-12-23): pkcore.py, pkdealer, pktui,
+  pkarena0-web `0.25.1`; pkkuhn-mental `0.23`; bowery and bower `0.20`;
+  pkgto-web, pkkuhn-web, pkcore.js `0.11.0`. pkmental and pksrv follow the
+  source. Paused: pkwasm, pkodds, pkrange.
 - **`0.21.0` changes results, not builds:** `act_*` now returns
   `NoActionPending` / `BettingNotReopened`; equal blinds start at UTG; a
   short all-in does not reopen; over-stack bets are refused.
@@ -104,8 +92,10 @@ CI-gate unblock~~ (gate itself deferred by decision).
 - **pkgto-web / pkkuhn-web** still build with default features on; switch
   to `default-features = false`. pkgto-web becomes the pksolver app
   (EPIC-137).
-- **pkdealer** must decide what `--preflop-charts solver` means before it
-  bumps ([`audits/RELEASE_AUDIT_0.12.1.md`](audits/RELEASE_AUDIT_0.12.1.md#recommended-actions)).
+- **pkdealer took `0.25.1` without settling `--preflop-charts solver`.**
+  `pkdealer_agent_rules` does not turn on the `equity` feature, so the flag
+  falls back in silence and does nothing. Add `equity` or refuse the flag
+  ([`audits/RELEASE_AUDIT_0.12.1.md`](audits/RELEASE_AUDIT_0.12.1.md#recommended-actions)).
 
 ---
 
@@ -147,15 +137,14 @@ Read each EPIC before trusting it as a plan.
   Decisions 2 and 9 made, 5 and 10 pending (see **Do next** #8). Work lands in `pkkuhn-mental`
   (Phase 1), `pkmental` (Phase 2) and a new `pkkuhn` crate. **EPIC-79d-A**
   (real money) is parked, reference only.
-- **EPIC-124a — TableAction Event Log** — Phases 0–3 and 5 shipped in
-  `0.25.0`; Phase 4 (downstream) open. See **Do next** #1.
 - **EPIC-82 — The Betting Kernel** — drafted on `origin/EPIC-79b`, never
   merged. `docs/epics/EPIC-82_spike-kernel` is still an empty directory.
 
 ## Shipped, not `-CLOSED`-suffixed
 
-EPIC-18, 29, 32, 36, 39, 83, 85, 87, 88, 93 (`0.17.0`), 123 (`0.20.0`) and
-124 (`0.25.0`, CI gate deferred by decision).
+EPIC-18, 29, 32, 36, 39, 83, 85, 87, 88, 93 (`0.17.0`), 123 (`0.20.0`),
+124 (`0.25.0`) and 124a (`0.25.1`). The ontology CI gate is deferred by
+decision.
 Cosmetic.
 
 ## Meta / not allocatable work
@@ -169,7 +158,7 @@ documentation. **EPIC-19a** is an exploratory note.
 
 Full detail in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md). ~~Remove the `RUSTSEC-2026-0543` (`chrono`) ignore in
 `deny.toml` by dropping the `clap-repl` dev-dependency~~ — done in `0.20.11`. No new
-markers this pass (2026-12-19). **🤖 Review last re-run
+markers this pass (2026-12-23). **🤖 Review last re-run
 2026-12-19:** of 73 open findings, 0 fixed, several partly fixed (rescoped
 in place); 6 new. The two confirmed by hand are fixed in `0.25.1`:
 ~~`PokerSession::begin_hand` is not atomic~~
@@ -190,6 +179,10 @@ The ones that read as more than cleanup:
 - **`Seats::reset_state_in_hand` still clobbers all-in seats**
   (`src/casino/table/seats.rs:658`).
 - **`examples/preflop.rs:210`** — `TODO TD DEFECT: Still doing double inserts.`
+  🤖 Likely cause: `store` looks up each shift `s` but inserts `hup`
+  (`:217`), not `s`. Read only, not run.
+- **🤖 `Game` accepts the same card in a hand and on the board** — new. See
+  the debt doc.
 - **🤖 2026-10-17 review, still open** — about 60 findings. The ones that
   change results: `Table::act()` posts no blinds after hand one; busted
   seats stay in the hand; `EightOrBetter` sees 6 of 57 lows; chop counted as
@@ -226,20 +219,22 @@ Not authored by the user. Keep, edit, or delete.
   tagged now.)
 - ~~🤖 **Write `RELEASE_AUDIT_0.23.0`**~~ — done as
   [`RELEASE_AUDIT_0.23.1`](releases/RELEASE_AUDIT_0.23.1.md) (2026-12-18).
-- 🤖 **Add `bower` and `bowery` to the `/audit-release` skill's consumer
-  table** (the `0.22.0` audit asks for this).
+- ~~🤖 **Add `bower` and `bowery` to the `/audit-release` skill's consumer
+  table**~~ — done 2026-12-22 (`f2156896`), with `pkkuhn-mental`.
+- 🤖 **Flip the stale "Downstream migrated — Planned" row in EPIC-124a**
+  (`docs/epics/EPIC-124a_TableAction_Event_Log.md:109`). Phase 4 is done.
 - 🤖 **Remove the 5 pre-`0.16.0` deprecations** (`0.0.2`, `0.0.3`, `0.8.0`)
   in the same breaking release as the 25.
-- 🤖 **Rename `EPIC-93` and `EPIC-123` with `-CLOSED`.**
+- 🤖 **Rename `EPIC-93`, `EPIC-123` and `EPIC-124a` with `-CLOSED`.**
 - 🤖 **Flip EPIC-81's blocker row**
-  (`docs/epics/EPIC-81_Ckc_Rs_Dependency.md:15`). Fourth pass open.
+  (`docs/epics/EPIC-81_Ckc_Rs_Dependency.md:15`). `ckc-rs` `0.2.0` has been
+  on crates.io since 2026-09-19. Fifth pass open.
 - 🤖 **Add the missing rows to `ROADMAP.md`'s pkcore Epics table** — 83, 84,
   85, 88, 90, 91, 93, 94, 124, 124a, 125, and the 130–139 block.
 - 🤖 **Fix EPIC-85's stale npm row.**
 - 🤖 **Mark `EPIC-79b_Sealed_Deck.md` as superseded.**
 - 🤖 **`docs/sidequests/SQ_graphify_comments.md` looks like stray tool
   output.**
-- 🤖 **Re-check the `pkodds` `Method::Hup` `cargo check` failure.**
 - 🤖 **Re-run `audits/TESTKIT_AUDIT.md`** (`/kernel-testkit`). Headed `0.8.0`.
 - 🤖 **Split `KuhnState::new` so a seat can track betting without both
   cards** (`src/games/kuhn.rs`). EPIC-79 names the gap; `pkkuhn-mental`

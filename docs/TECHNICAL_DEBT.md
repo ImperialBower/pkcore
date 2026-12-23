@@ -7,7 +7,13 @@
 > Standards source: `CLAUDE.md` (no `unwrap()`/`expect()`/`panic!()` in library
 > code; every public fn needs a doc test + unit test).
 >
-> **Last refreshed 2026-12-19** against `main` @ `db901cc3`, pkcore `0.25.0`
+> **Last refreshed 2026-12-23** against `main` @ `7492043e`, pkcore `0.25.3`.
+> Since `db901cc3`: `0.25.1` fixed DEFECT_054 and DEFECT_055; `0.25.2` and
+> `0.25.3` changed docs, example comments and CI only. Markers 58, `fn test_`
+> 329, 31 `#[deprecated]` — unchanged. One new 🤖 item: `Game` does not check
+> for repeated cards. Review not re-run (last: 2026-12-19).
+>
+> **Refreshed 2026-12-19** against `main` @ `db901cc3`, pkcore `0.25.0`
 > (tagged). Since `11948b5b`: `0.24.x` (`rusqlite` 0.44, release-workflow
 > publish, `perf/` `serde_json` bump) and `0.25.0` (EPIC-124a: 18 dead
 > `TableAction` cases removed, `PokerSession` logs its own events,
@@ -356,6 +362,10 @@ _Five passes: 2026-06-19, 2026-08-18, the six-reviewer pass of 2026-10-17,
 the two-reviewer pass of 2026-11-15, and the three-reviewer pass of
 2026-12-19. Newest first. Promote real ones into **Tracked debt**, delete the
 rest._
+
+### 🤖 2026-12-23 — found during the plasticity audit
+
+- [ ] 🤖 **`Game` does not check for a card that is in a hand and on the board** — `Game::new` accepts it, and `check_dead` compares only `dead` with the known cards, so the odds are for an impossible deal. The README `calc` example did this until `0.25.2` (5♦ twice; [`PLASTIC_AUDIT`](PLASTIC_AUDIT.md) P-17). Only the example was fixed. Suggested: also compare the hands and the board, and return `PKError::DuplicateCard` from the fallible analysis calls. Read only, not run. (`src/play/game.rs:286-341`)
 
 ### 🤖 2026-12-19 pass — re-verification and new findings
 
