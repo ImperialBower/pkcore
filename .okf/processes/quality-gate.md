@@ -3,7 +3,7 @@ type: Process
 title: Quality gate
 description: What make lint, make ayce, and make security-scan run, what green means, and how the secrets scan, security.yaml, and Dependabot fit in.
 tags: [quality-gate, make, ci, security, dev-playbook]
-timestamp: '2026-11-29T01:47:36Z'
+timestamp: '2026-12-23T00:00:00Z'
 ---
 
 # Quality gate
@@ -20,7 +20,9 @@ step exits 0. `ayce` is slow; run it only when asked or before a release.
 scan. It runs `bin/secrets-scan` (betterleaks) first, then `cargo audit` and
 `cargo deny check advisories`. A found secret or a missing betterleaks fails
 it before the dependency checks run. `.github/workflows/security.yaml` runs
-the same script on every push and daily. `make ayce` does **not** run it.
+the same script on pushes to `main`, on pull requests, and daily. It is the
+only security-scan workflow, and its job name, `SecurityAudit`, is a required
+check in the ruleset on `main`. `make ayce` does **not** run the scan.
 
 `make betterleaks` runs only the secrets scan. It scans the git history and
 writes a dated, redacted report to `docs/betterleaks/<YYYY-MM-DD>-betterleaks.json`.
