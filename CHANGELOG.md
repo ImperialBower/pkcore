@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.25.3] - 2026-12-23
+
+CI only. No library change.
+
+### Changed
+
+- **One security workflow instead of two.** `security.yaml` already ran
+  everything `audit.yml` did (`cargo deny check advisories`), plus the secrets
+  scan and `cargo audit`. It now runs on pushes to `main`, on pull requests, and
+  daily, so each event gets one run. A branch with no open PR is no longer
+  scanned. The job is now named `SecurityAudit`, the check the ruleset on `main`
+  requires. The README badge points to `security.yaml`.
+
+### Removed
+
+- `.github/workflows/audit.yml`.
+
 ## [0.25.2] - 2026-12-23
 
 Docs, help text, dev targets and one error hint. No library change. The findings are in
