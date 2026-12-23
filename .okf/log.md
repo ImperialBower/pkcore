@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-23
+* **Update**: Merged `audit.yml` into `security.yaml`; the [quality gate](/processes/quality-gate.md) now lists its triggers and its required check name.
+
 ## 2026-12-13
 * **Update**: Added `pkkuhn-mental` and the planned `pkkuhn` crate to [downstream repos](/ecosystem/downstream-repos.md), for EPIC-79d (adversarial play-money Kuhn) and its parked real-money child EPIC-79d-A.
 

@@ -1,6 +1,11 @@
 name: Security
+# The one security workflow: secrets scan, cargo audit, cargo deny advisories.
+# main + PR + daily gives one run per event. A branch with no open PR is not
+# scanned until its PR opens; run `make security-scan` on it locally.
 on:
   push:
+    branches: [main]
+  pull_request:
   schedule:
     - cron: "17 4 * * *"   # daily — new advisories appear every day
 
@@ -9,6 +14,9 @@ permissions:
 
 jobs:
   security-scan:
+    # The ruleset on main requires a check with this exact name. Renaming it
+    # blocks every merge until the ruleset is changed too.
+    name: SecurityAudit
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
