@@ -20,8 +20,8 @@
 >   unchanged (#49, #51). No open PRs.
 >
 > - **Second pass, same day, at `220e437d`:** pkcore code unchanged; CI green.
->   `bowery` `0.4.0` is on crates.io with pkcore `0.25.1`, so `bower` is
->   unblocked (see **Do next** #1).
+>   `bowery` `0.4.0` is on crates.io with pkcore `0.25.1`, and `bower` has
+>   moved to both (PR #44).
 >
 > Older pass notes are in git history.
 
@@ -31,41 +31,37 @@
 
 Ranked by risk first, then by how cheap the fix is.
 
-1. **Bump `bower`.** `bowery` `0.4.0` is published, so nothing blocks it.
-   Move together: `bowery` `0.3` → `0.4`, `pkcore` `0.20` → `0.25.1`,
-   `rust-version` and `rust-toolchain.toml` `1.99.0` → `1.100.1`. The `bower`
-   tree has uncommitted section-media work (2026-12-23); land that first. Steps:
-   [`RELEASE_AUDIT_0.25.1`](releases/RELEASE_AUDIT_0.25.1.md#recommended-actions).
-2. **Bump the easy consumer pins.** `pkgto-web`, `pkkuhn-web`, `pkcore.js`
+1. **Bump the easy consumer pins.** `pkgto-web`, `pkkuhn-web`, `pkcore.js`
    (`0.11.0`) and `pkkuhn-mental` (`0.23`) all pass `cargo check` on
    `0.25.1`. Only the pins (and lean features for the two web apps) change.
-3. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
+2. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
    criterion 3 (F1–F6 are not raised again).
-4. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
+3. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
    `src/` (25 from `0.16.0`, the rest older). Breaking. `0.25.0` already
    broke consumers; pair it with the next breaking release.
-5. **Fourth-block EPICs** — all still Planned, asked for by bowery:
+4. **Fourth-block EPICs** — all still Planned, asked for by bowery:
    [EPIC-120](epics/EPIC-120_Suit_Specific_Ranges.md),
    [EPIC-121](epics/EPIC-121_Hand_Categories.md),
    [EPIC-122](epics/EPIC-122_Exact_Equity.md). EPIC-122 Phase 4 is the
    same issue as the 🤖 "sequential seat sampling is not uniform" finding.
-6. **pksolver block start: [EPIC-130 Reference Spot](epics/EPIC-130_Reference_Spot.md)** —
+5. **pksolver block start: [EPIC-130 Reference Spot](epics/EPIC-130_Reference_Spot.md)** —
    needs the `pksolver` repo (Work Item 0a).
    [EPIC-125](epics/EPIC-125_Dioxus_Spike.md) can run beside it.
-7. **[EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Phase 0 is a
+6. **[EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Phase 0 is a
    toolchain spike (no Lean is installed yet). Independent of the rest.
-8. **EPIC-79d — Adversarial Kuhn** — decide Decision 5 (timing / group,
+7. **EPIC-79d — Adversarial Kuhn** — decide Decision 5 (timing / group,
    with EPIC-79a) and Decision 10 (external review). Then Phase 1 in
    `pkkuhn-mental`. Work is outside pkcore, except one pkcore item:
    `KuhnState::new` (`src/games/kuhn.rs`) takes both cards up front, which
    no seat has before showdown (noted in EPIC-79).
-9. **EPIC-81 — ckc-rs** — 16 rows Planned; blocker row is stale.
-10. **Kernel-purity fixes** #5, #6, #7, #13, and batch #9–#12
+8. **EPIC-81 — ckc-rs** — 16 rows Planned; blocker row is stale.
+9. **Kernel-purity fixes** #5, #6, #7, #13, and batch #9–#12
    ([`audits/KERNEL_PURITY_AUDIT.md`](audits/KERNEL_PURITY_AUDIT.md#ranked-fixes)).
-11. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
+10. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
     Phase 0, EPIC-86.
 
-Done since last pass: ~~`bowery` on pkcore `0.25.1`, with the `move_button`
+Done since last pass: ~~`bower` on `bowery` `0.4` and pkcore `0.25.1`~~
+(PR #44); ~~`bowery` on pkcore `0.25.1`, with the `move_button`
 fix~~ (`0.4.0`, PR #7); ~~EPIC-124a Phase 4~~ (`0.25.1`); ~~downstream fixes
 for `pkcore.py`, `pkdealer`, `pktui`, `pkarena0-web`~~; ~~Aikido `1329285080`~~
 (not in the open feed on 2026-12-20).
@@ -85,7 +81,7 @@ for `pkcore.py`, `pkdealer`, `pktui`, `pkarena0-web`~~; ~~Aikido `1329285080`~~
   that use `store` must move to `rusqlite` 0.43 when they bump.
 - **Missing tags:** `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`.
 - **Consumer pins** (read 2026-12-23): pkcore.py, pkdealer, pktui,
-  pkarena0-web `0.25.1`; bowery (`0.4.0`) `0.25.1`; pkkuhn-mental `0.23`; bower `0.20`;
+  pkarena0-web `0.25.1`; bowery (`0.4.0`) `0.25.1`; bower `0.25.1`; pkkuhn-mental `0.23`;
   pkgto-web, pkkuhn-web, pkcore.js `0.11.0`. pkmental and pksrv follow the
   source. Paused: pkwasm, pkodds, pkrange.
 - **`0.21.0` changes results, not builds:** `act_*` now returns
@@ -108,7 +104,7 @@ for `pkcore.py`, `pkdealer`, `pktui`, `pkarena0-web`~~; ~~Aikido `1329285080`~~
 
 Read each EPIC before trusting it as a plan.
 
-- **EPIC-120 / 121 / 122** — fourth block, see **Do next** #5.
+- **EPIC-120 / 121 / 122** — fourth block, see **Do next** #4.
 - **EPIC-126 — Lean Proofs** — **new**, Planned, nothing built. A Lean 4
   model of one hand's betting in `proofs/lean/`, outside the cargo build.
   Proves INV-1–4 and INV-50–52. Phase 7 (Aeneas) is gated on Phase 6. Next
@@ -139,7 +135,7 @@ Read each EPIC before trusting it as a plan.
 
 - **EPIC-79 — Mental Poker** — spike; work lands in `pkmental`.
 - **EPIC-79d — Adversarial Play-Money Kuhn** — design only (2026-12-13);
-  Decisions 2 and 9 made, 5 and 10 pending (see **Do next** #8). Work lands in `pkkuhn-mental`
+  Decisions 2 and 9 made, 5 and 10 pending (see **Do next** #7). Work lands in `pkkuhn-mental`
   (Phase 1), `pkmental` (Phase 2) and a new `pkkuhn` crate. **EPIC-79d-A**
   (real money) is parked, reference only.
 - **EPIC-82 — The Betting Kernel** — drafted on `origin/EPIC-79b`, never
