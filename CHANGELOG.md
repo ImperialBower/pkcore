@@ -5,6 +5,22 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.25.4] - 2026-12-23
+
+### Fixed
+
+- **A `Game` with the same card twice is refused, not scored.** A card in two
+  hands, or in a hand and on the board, gave odds for a deal that cannot
+  happen. `Game::check_dead` now finds these repeats as well as repeated `dead`
+  cards. `Game::street_equities`, `turn_eval` and `river_case_eval`, and the
+  `FlopEval`, `TurnEval` and `RiverEval` conversions, return
+  `PKError::DuplicateCard`. The river paths had no check before.
+  `Game::turn_the_nuts` returns an empty `TheNuts` for such a game, and
+  `Versus::combined_odds_at_flop` and `combined_odds_at_turn` skip it.
+  `turn_case_evals` and `turn_calculations` cannot fail, so they still do not
+  check. How a table pays its pots does not change. See
+  [`DEFECT_056`](docs/defects/DEFECT_056_repeated_card_in_a_game.md).
+
 ## [0.25.3] - 2026-12-23
 
 CI only. No library change.

@@ -2603,7 +2603,7 @@ impl Table {
             crate::games::GameFamily::Omaha => self.omaha_river_case_eval(),
             crate::games::GameFamily::StudHi => Ok(self.stud_river_case_eval()),
             crate::games::GameFamily::Razz => Ok(self.razz_river_case_eval()),
-            crate::games::GameFamily::Holdem => self.build_game()?.river_case_eval(),
+            crate::games::GameFamily::Holdem => self.build_game()?.showdown_case_eval(),
         }
     }
 

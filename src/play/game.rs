@@ -12,6 +12,7 @@ use crate::play::hole_cards::HoleCards;
 use crate::play::stages::turn_eval::TurnEval;
 use crate::prelude::Table;
 use crate::{Card, Cards, PKError, Pile, TheNuts};
+use std::collections::HashSet;
 use std::fmt::{Display, Formatter};
 use wincounter::results::WinResults;
 use wincounter::wins::Wins;
@@ -313,11 +314,13 @@ impl Game {
         self
     }
 
-    /// Checks that no dead card is also in a hand or on the board.
+    /// Checks that no card is known twice: in two hands, in a hand and on the
+    /// board, or in `dead` and either of them. Blank cards (an empty seat, an
+    /// undealt street) are skipped.
     ///
     /// # Errors
     ///
-    /// [`PKError::DuplicateCard`] when a dead card is in `hands` or `board`.
+    /// [`PKError::DuplicateCard`] when a card is repeated.
     ///
     /// ```
     /// use pkcore::prelude::*;
@@ -329,14 +332,27 @@ impl Game {
     ///     Err(PKError::DuplicateCard),
     ///     game.with_dead(Cards::from_str("6♠").unwrap()).check_dead()
     /// );
+    ///
+    /// // 6♠ is in a hand and on the board.
+    /// let hands = HoleCards::from_str("6♠ 7♠ K♣ K♦").unwrap();
+    /// let board = Board::from_str("9♣ 6♠ K♥").unwrap();
+    /// assert_eq!(Err(PKError::DuplicateCard), Game::new(hands, board).check_dead());
     /// ```
     pub fn check_dead(&self) -> Result<(), PKError> {
-        let mut known = self.board.cards();
-        known.insert_all(&self.hands.cards());
-        if self.dead.iter().any(|card| known.contains(card)) {
-            Err(PKError::DuplicateCard)
-        } else {
+        // Not `Cards`: it is a set, so it would hide the repeats (DEFECT_056).
+        let mut known = self.hands.to_vec();
+        known.extend(self.board.to_vec());
+        known.extend(self.dead.iter().copied());
+
+        let mut seen = HashSet::with_capacity(known.len());
+        if known
+            .into_iter()
+            .filter(|card| *card != Card::BLANK)
+            .all(|card| seen.insert(card))
+        {
             Ok(())
+        } else {
+            Err(PKError::DuplicateCard)
         }
     }
 
@@ -610,8 +626,17 @@ impl Game {
     ///
     /// # Errors
     ///
-    /// Throws `PKError::Incomplete` if the board is not complete.
+    /// Throws `PKError::Incomplete` if the board is not complete, and
+    /// [`PKError::DuplicateCard`] if [`Game::check_dead`] finds a repeated card.
     pub fn river_case_eval(&self) -> Result<CaseEval, PKError> {
+        let case_eval = self.showdown_case_eval()?;
+        self.check_dead()?;
+        Ok(case_eval)
+    }
+
+    /// [`Game::river_case_eval`] without the repeated-card check. `Table` pays
+    /// pots from this one: a refused showdown would strand the chips.
+    pub(crate) fn showdown_case_eval(&self) -> Result<CaseEval, PKError> {
         if !self.board.flop.is_dealt() || !self.board.turn.is_dealt() || !self.board.river.is_dealt() {
             return Err(PKError::Incomplete);
         }
@@ -949,6 +974,83 @@ mod play__game_tests {
         let game = draw_vs_set_on_the_flop().with_dead(Cards::from_str("K♥").unwrap());
 
         assert_eq!(Err(PKError::DuplicateCard), game.check_dead());
+    }
+
+    /// DEFECT_056: 6♠ is in the first hand and on the flop.
+    fn hand_card_on_the_board(board: &str) -> Game {
+        let hands = HoleCards::from(vec![Two::from_str("6♠ 7♠").unwrap(), Two::from_str("K♣ K♦").unwrap()]);
+        Game::new(hands, Board::from_str(board).unwrap())
+    }
+
+    /// DEFECT_056: both hands hold 8♠.
+    fn card_in_two_hands(board: &str) -> Game {
+        let hands = HoleCards::from(vec![Two::from_str("8♠ 7♠").unwrap(), Two::from_str("8♠ 6♦").unwrap()]);
+        Game::new(hands, Board::from_str(board).unwrap())
+    }
+
+    #[test]
+    fn check_dead_rejects_a_card_in_a_hand_and_on_the_board() {
+        assert_eq!(
+            Err(PKError::DuplicateCard),
+            hand_card_on_the_board("9♣ 6♠ K♥").check_dead()
+        );
+    }
+
+    #[test]
+    fn check_dead_rejects_a_card_in_two_hands() {
+        assert_eq!(Err(PKError::DuplicateCard), card_in_two_hands("9♣ 6♠ K♥").check_dead());
+    }
+
+    #[test]
+    fn check_dead_rejects_a_card_twice_on_the_board() {
+        let mut game = draw_vs_set_on_the_flop();
+        game.board.turn = Card::KING_HEARTS;
+
+        assert_eq!(Err(PKError::DuplicateCard), game.check_dead());
+    }
+
+    /// An empty seat is a blank `Two`, and an undealt street is a blank card.
+    #[test]
+    fn check_dead_ignores_blank_cards() {
+        let mut game = draw_vs_set_on_the_flop();
+        game.hands.push(Two::default());
+        game.hands.push(Two::default());
+
+        assert!(game.check_dead().is_ok());
+        assert!(Game::default().check_dead().is_ok());
+    }
+
+    #[test]
+    fn stage_evals_reject_a_repeated_card() {
+        use crate::play::stages::river_eval::RiverEval;
+
+        for build in [hand_card_on_the_board, card_in_two_hands] {
+            let river = build("9♣ 6♠ K♥ 2♦ 3♣");
+            assert_eq!(
+                PKError::DuplicateCard,
+                FlopEval::try_from(build("9♣ 6♠ K♥")).unwrap_err()
+            );
+            assert_eq!(PKError::DuplicateCard, build("9♣ 6♠ K♥ 2♦").turn_eval().unwrap_err());
+            assert_eq!(PKError::DuplicateCard, river.river_case_eval().unwrap_err());
+            assert_eq!(PKError::DuplicateCard, RiverEval::try_from(river).unwrap_err());
+        }
+    }
+
+    #[cfg(feature = "equity")]
+    #[test]
+    fn street_equities_reject_a_repeated_card_on_every_street() {
+        for board in ["9♣ 6♠ K♥", "9♣ 6♠ K♥ 2♦", "9♣ 6♠ K♥ 2♦ 3♣"] {
+            for build in [hand_card_on_the_board, card_in_two_hands] {
+                assert_eq!(
+                    PKError::DuplicateCard,
+                    build(board).street_equities().unwrap_err(),
+                    "{board}"
+                );
+            }
+        }
+        let mut preflop = card_in_two_hands("9♣ 6♠ K♥");
+        preflop.board = Board::default();
+        assert_eq!(PKError::DuplicateCard, preflop.street_equities().unwrap_err());
     }
 
     #[test]
