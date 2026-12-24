@@ -30,7 +30,8 @@
 - **Proves it:** on fixed river spots, pkcore's best response scores the
   oracle's strategy at the same exploitability the oracle reports, and the
   two solvers agree on the value of the game.
-- **Status:** Planned. Nothing built.
+- **Status:** Started in `0.26.0`: items 3c and 3d (the early stop and percent
+  of pot). The rest is planned.
 
 ---
 
@@ -114,8 +115,8 @@ percent of pot (`ps:cpp/src/main.cpp:451-455`). It solves the river only.
 | `Solver::export_profile`: write pkcore's result in the same shape | Planned |
 | `Solver::score`: best response against a foreign profile | Planned |
 | Weighted ranges into the solver (`WeightedHands`) | Planned |
-| `target_exploitability` wired, with a check interval | Planned |
-| `SolverResult::exploitability_fraction` (percent of pot) | Planned |
+| `target_exploitability` wired, with a check interval | **Complete** (`0.26.0`) |
+| `SolverResult::exploitability_fraction` (percent of pot) | **Complete** (`0.26.0`) |
 | Explicit all-in size in the river tree | Planned |
 | `make oracle-build`, `make oracle-river`, fixtures, results table | Planned |
 | EPIC-130 items 1b and 1d pointed at this oracle (river only) | **Complete** (document edit, 2026-12-24) |
@@ -234,7 +235,7 @@ whole remaining stack, unless a listed size already caps to it.
 | A solved strategy as data | `OracleProfile` | 🟡 `StrategyProfile` saves, with node ids and no labels (`src/analysis/gto/solver.rs:207-221`) |
 | Score a foreign strategy | `Solver::score` | 🟡 best response exists, private (`src/analysis/gto/solver.rs:1388`) |
 | Stop at a target | `Solver::solve` | 🟡 field exists, never read (`docs/TECHNICAL_DEBT.md:462`) |
-| Exploitability in percent of pot | `SolverResult::exploitability_fraction` | ❌ absent |
+| Exploitability in percent of pot | `SolverResult::exploitability_fraction` | ✅ done |
 | An independent oracle | `make oracle-river` | ❌ absent; planned without a name in EPIC-130 (`:133`, `:214`) |
 
 ---
@@ -581,7 +582,7 @@ oracle-record:  ## Re-record tests/fixtures/oracle/*.dump.json from the oracle
   `doubling_every_weight_changes_nothing`.
 - [ ] **3b.** A weighted analytic test. Take the polarised river and give
   the bluffing hand half weight. Work the equilibrium by hand. Assert it.
-- [ ] **3c.** Wire `target_exploitability` and add `with_check_every`.
+- [x] **3c.** Wire `target_exploitability` and add `with_check_every`.
   First list every caller of `Solver::solve` in `src/`, `examples/`,
   `tests/` and the downstream repos that `/audit-release` covers. The
   default target is `0.1` (`src/analysis/gto/solver_config.rs:464`), so
@@ -591,11 +592,17 @@ oracle-record:  ## Re-record tests/fixtures/oracle/*.dump.json from the oracle
   `solve_stops_at_the_target`; `solve_without_a_target_runs_to_the_cap`;
   `a_default_solve_may_stop_early`. Fix the unit comment. Tick the rest of
   `docs/TECHNICAL_DEBT.md:462`.
-- [ ] **3d.** `SolverResult::exploitability_fraction`. Unit and doc test.
+  *Done 2026-12-24.* The default interval is 25 iterations, and an interval
+  of `0` acts as `1`. Callers: tests that name an iteration count above 25 set
+  the target to `0.0`. The doc tests run 25 iterations or fewer, so they did not
+  change. `examples/gto_solver.rs` uses a target of 1 chip, which is 0.5% of
+  its pot. `examples/two_tables.rs` keeps the default. Downstream, only
+  `pkcore.py` calls `solve`. It gets the early stop when it moves to `0.26.0`.
+- [x] **3d.** `SolverResult::exploitability_fraction`. Unit and doc test.
 - [ ] **3e.** `BetSizings::all_in` and the tree change. Tests:
   `all_in_is_offered_once`; `all_in_off_is_todays_tree` (node count
   equal). `Subgame::to_solver_config` now maps `include_all_in`.
-- [ ] **3f.** `SolverCache`: add `check_every` and `all_in` to the key and
+- [ ] **3f.** *(`check_every` and `FORMAT_VERSION` `3` done in `0.26.0`; `all_in` waits for 3e.)* `SolverCache`: add `check_every` and `all_in` to the key and
   bump `FORMAT_VERSION` (`src/analysis/gto/solver_cache.rs`). Test that the
   two new knobs change the key.
 

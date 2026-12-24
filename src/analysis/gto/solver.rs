@@ -221,6 +221,36 @@ pub struct SolverResult {
 }
 
 impl SolverResult {
+    /// Exploitability as a fraction of `pot`: `0.005` is half a percent.
+    ///
+    /// `pot` is the pot at the start of the solve, [`SolverConfig::pot`]. For an
+    /// empty pot the answer is `0.0` at equilibrium, and infinite otherwise.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::gto::solver::SolverResult;
+    /// use pkcore::analysis::gto::strategy_profile::StrategyProfile;
+    /// use std::collections::HashMap;
+    ///
+    /// let result = SolverResult {
+    ///     iterations: 100,
+    ///     exploitability: 1.0,
+    ///     equilibrium: StrategyProfile::from_map(HashMap::new()),
+    /// };
+    /// assert_eq!(result.exploitability_fraction(200), 0.005);
+    /// ```
+    #[must_use]
+    pub fn exploitability_fraction(&self, pot: u64) -> f64 {
+        if self.exploitability == 0.0 {
+            return 0.0;
+        }
+        // Exact below 2^53 chips.
+        #[allow(clippy::cast_precision_loss)]
+        let pot = pot as f64;
+        self.exploitability / pot
+    }
+
     // ── Byte / string serialization (always available, including WASM) ────────
 
     /// Serializes this result to compact binary bytes using postcard.
@@ -864,7 +894,12 @@ impl Solver {
         }
     }
 
-    /// Runs CFR for `config.max_iterations` iterations and returns the result.
+    /// Runs CFR until the target is met, or for `config.max_iterations`
+    /// iterations, and returns the result.
+    ///
+    /// The target is [`SolverConfig::target_exploitability`], and it is on by
+    /// default. It is checked every [`SolverConfig::check_every`] iterations. Set
+    /// it to `0.0` to always run to the cap.
     ///
     /// # Examples
     ///
@@ -887,10 +922,22 @@ impl Solver {
     /// assert_eq!(result.iterations, 10);
     /// ```
     pub fn solve(&mut self) -> SolverResult {
-        let max = self.config.max_iterations;
-        for _ in 0..max {
+        let target = self.config.target_exploitability;
+        let check_every = self.config.check_every.max(1);
+        for done in 1..=self.config.max_iterations {
             self.iterate();
+            if target > 0.0 && done % check_every == 0 {
+                let result = self.measure();
+                if result.exploitability <= target {
+                    return result;
+                }
+            }
         }
+        self.measure()
+    }
+
+    /// The average strategy so far, and how far it is from equilibrium.
+    fn measure(&self) -> SolverResult {
         let equilibrium = self.equilibrium();
         let exploitability = self.compute_exploitability(&equilibrium);
         SolverResult {
@@ -1746,7 +1793,9 @@ mod analysis__gto__solver__tests {
         let board = Board::from_str("2h 3d 4c 5s 6h").unwrap_or_default();
 
         let make = |iters: usize| {
-            let config = SolverConfig::new(oop.clone(), ip.clone(), board, 1_000, 200).with_max_iterations(iters);
+            let config = SolverConfig::new(oop.clone(), ip.clone(), board, 1_000, 200)
+                .with_max_iterations(iters)
+                .with_target_exploitability(0.0);
             Solver::new(config).solve().exploitability
         };
 
@@ -1782,7 +1831,11 @@ mod analysis__gto__solver__tests {
         // In the polarized river AA always bets at Nash. The old version of
         // this test used a board straight, where every hand ties, and passed
         // only because folds overpaid the bettor (DEFECT_029).
-        let mut solver = Solver::new(polarized_config().with_max_iterations(500));
+        let mut solver = Solver::new(
+            polarized_config()
+                .with_max_iterations(500)
+                .with_target_exploitability(0.0),
+        );
         let result = solver.solve();
         let root = solver.tree.root_id();
         for hand in hands("AA") {
@@ -1805,6 +1858,7 @@ mod analysis__gto__solver__tests {
         let board = Board::from_str("2h 3d 4c 5s 6h").unwrap_or_default();
         let config = SolverConfig::new(oop, ip, board, 1_000, 200)
             .with_max_iterations(n)
+            .with_target_exploitability(0.0)
             .with_cfr_variant(variant);
         Solver::new(config).solve().exploitability
     }
@@ -2217,8 +2271,112 @@ mod analysis__gto__solver__tests {
 
     #[test]
     fn default_solver_converges_on_the_polarized_river() {
-        let result = Solver::new(polarized_config().with_max_iterations(1_000)).solve();
+        let result = Solver::new(
+            polarized_config()
+                .with_max_iterations(1_000)
+                .with_target_exploitability(0.0),
+        )
+        .solve();
         assert!(result.exploitability < 0.5, "exploitability {}", result.exploitability);
+    }
+
+    // ── The early stop (EPIC-129, item 3c) ───────────────────────────────────
+
+    #[test]
+    fn solve_stops_at_the_target() {
+        let config = polarized_config()
+            .with_max_iterations(5_000)
+            .with_target_exploitability(1.0)
+            .with_check_every(10);
+        let mut solver = Solver::new(config);
+        let result = solver.solve();
+        assert!(result.exploitability <= 1.0, "exploitability {}", result.exploitability);
+        assert!(result.iterations < 5_000);
+        assert_eq!(result.iterations % 10, 0);
+        // The result is the one that was measured at the stop.
+        let again = solver.compute_exploitability(&result.equilibrium);
+        assert_eq!(result.exploitability.to_bits(), again.to_bits());
+    }
+
+    #[test]
+    fn solve_stops_at_the_first_check_that_meets_the_target() {
+        let config = polarized_config()
+            .with_max_iterations(5_000)
+            .with_target_exploitability(1.0)
+            .with_check_every(10);
+        let stopped = Solver::new(config.clone()).solve().iterations;
+        let mut solver = Solver::new(config);
+        for iteration in 1..stopped {
+            solver.iterate();
+            if iteration % 10 == 0 {
+                assert!(
+                    solver.compute_exploitability(&solver.equilibrium()) > 1.0,
+                    "{iteration}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn solve_without_a_target_runs_to_the_cap() {
+        for target in [0.0, -1.0, f64::NAN] {
+            let config = polarized_config()
+                .with_max_iterations(300)
+                .with_target_exploitability(target)
+                .with_check_every(1);
+            assert_eq!(Solver::new(config).solve().iterations, 300, "target {target}");
+        }
+    }
+
+    #[test]
+    fn a_target_that_is_not_met_runs_to_the_cap() {
+        let config = polarized_config()
+            .with_max_iterations(30)
+            .with_target_exploitability(1e-9);
+        let result = Solver::new(config).solve();
+        assert_eq!(result.iterations, 30);
+        assert!(result.exploitability > 1e-9);
+    }
+
+    #[test]
+    fn a_default_solve_may_stop_early() {
+        let result = Solver::new(polarized_config()).solve();
+        assert!(result.iterations < 10_000);
+        assert!(result.exploitability <= 0.1, "exploitability {}", result.exploitability);
+    }
+
+    #[test]
+    fn checking_does_not_change_the_strategy() {
+        let config = polarized_config().with_max_iterations(60);
+        let plain = Solver::new(config.clone().with_target_exploitability(0.0)).solve();
+        let checked = Solver::new(config.with_target_exploitability(1e-9).with_check_every(1)).solve();
+        assert_eq!(plain.exploitability.to_bits(), checked.exploitability.to_bits());
+    }
+
+    #[test]
+    fn a_check_interval_of_zero_checks_every_iteration() {
+        let config = polarized_config()
+            .with_max_iterations(5_000)
+            .with_target_exploitability(1.0);
+        let zero = Solver::new(config.clone().with_check_every(0)).solve();
+        let one = Solver::new(config.with_check_every(1)).solve();
+        assert_eq!(zero.iterations, one.iterations);
+    }
+
+    #[test]
+    fn exploitability_fraction_is_a_share_of_the_pot() {
+        let mut result = small_result();
+        result.exploitability = 5.0;
+        assert!((result.exploitability_fraction(200) - 0.025).abs() < 1e-12);
+    }
+
+    #[test]
+    fn exploitability_fraction_of_an_empty_pot_is_infinite() {
+        let mut result = small_result();
+        result.exploitability = 5.0;
+        assert!(result.exploitability_fraction(0).is_infinite());
+        result.exploitability = 0.0;
+        assert!(result.exploitability_fraction(0).abs() < f64::EPSILON);
     }
 
     #[test]
@@ -2263,7 +2421,9 @@ mod analysis__gto__solver__tests {
         let pot: u64 = 200;
         let half_pot = pot as f64 / 2.0;
 
-        let config = SolverConfig::new(oop, ip, board, 1_000, pot).with_max_iterations(100);
+        let config = SolverConfig::new(oop, ip, board, 1_000, pot)
+            .with_max_iterations(100)
+            .with_target_exploitability(0.0);
         let result = Solver::new(config).solve();
 
         // exploitability is the average best-response gain per hand matchup.

@@ -109,7 +109,8 @@ Read each EPIC before trusting it as a plan.
   model of one hand's betting in `proofs/lean/`, outside the cargo build.
   Proves INV-1–4 and INV-50–52. Phase 7 (Aeneas) is gated on Phase 6.
 - **EPIC-127 / 128 / 129 — the solver-gap EPICs** — **new** (2026-12-24).
-  127 and 128 are built (`0.26.0`). 129 is planned, and is **next up**. From
+  127 and 128 are built (`0.26.0`). 129 is started (the early stop and
+  percent of pot are built) and is **next up**. From
   [`ANALYSIS_Noam_Brown_Poker_Solver.md`](analysis/ANALYSIS_Noam_Brown_Poker_Solver.md).
   [127](epics/EPIC-127_Leduc_and_the_Game_Trait.md): Leduc, an
   `ExtensiveGame` trait, a generic best response.

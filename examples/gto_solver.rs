@@ -6,7 +6,7 @@
 //! 2. `GameTree` — river-only and turn+river trees
 //! 3. `StrategyProfile` — uniform initialization
 //! 4. `RegretAccumulator` — regret-matching
-//! 5. `Solver::iterate` / `Solver::solve` — CFR iteration loop
+//! 5. `Solver::iterate` / `Solver::solve` — CFR iteration loop with an early stop
 //! 6. `WeightedCombos::after_action` — range propagation
 //! 7. `Solver::compute_exploitability` — Nash gap metric
 //! 8. `SolverResult::save_binary` / `save_json` / `load_binary` — serialization
@@ -49,9 +49,11 @@ fn main() {
         vec![BetSize::half_pot(), BetSize::pot()], // river: two sizes
     );
 
-    let oop_range = Combos::from_str("AA,KK").unwrap_or_default();
-    let ip_range = Combos::from_str("QQ,JJ").unwrap_or_default();
-    let board = Board::from_str("2h 3d 4c 5s 6h").unwrap_or_default();
+    // OOP has the best hand (AA) or a bluff (QQ). IP has a hand that beats only
+    // the bluff (KK).
+    let oop_range = Combos::from_str("AA,QQ").unwrap_or_default();
+    let ip_range = Combos::from_str("KK").unwrap_or_default();
+    let board = Board::from_str("Jd 8c 5h 3s 2d").unwrap_or_default();
 
     let config = SolverConfig::new(
         oop_range.clone(),
@@ -61,13 +63,19 @@ fn main() {
         200,   // pot (chips)
     )
     .with_bet_sizings(sizings)
-    .with_max_iterations(100);
+    .with_max_iterations(2_000)
+    // Stop at 1 chip per hand: half a percent of this pot.
+    .with_target_exploitability(1.0);
 
     println!("OOP range : {oop_range}");
     println!("IP range  : {ip_range}");
     println!("Board     : {board}");
     println!("Pot       : {} chips", config.pot);
     println!("Max iters : {}", config.max_iterations);
+    println!(
+        "Target    : {} chips per hand, checked every {} iterations",
+        config.target_exploitability, config.check_every
+    );
     println!(
         "River sizes: {}",
         config
@@ -137,12 +145,19 @@ fn main() {
     });
 
     // Run to convergence
-    println!("Running to {} iterations...", config.max_iterations);
+    println!(
+        "Running to the target, at most {} more iterations...",
+        config.max_iterations
+    );
     let t_solve = Instant::now();
     let result = solver.solve();
     println!("Solve time          : {:.2?}", t_solve.elapsed());
     println!("Iterations run      : {}", result.iterations);
-    println!("Exploitability      : {:.4} chips", result.exploitability);
+    println!(
+        "Exploitability      : {:.4} chips ({:.2}% of pot)",
+        result.exploitability,
+        result.exploitability_fraction(config.pot) * 100.0
+    );
 
     // ── 6. Equilibrium strategy inspection ───────────────────────────────────
 
@@ -154,7 +169,9 @@ fn main() {
     // Print OOP's frequencies at the root for each specific hand (Two)
     // that CFR visited. Actions: [Check, Bet(1/2), Bet(pot)]
     let action_names = ["Check", "Bet(½)", "Bet(1×)"];
-    for &(oop_hand, _) in solver.hand_pairs().iter().take(6) {
+    let mut oop_hands: Vec<_> = solver.hand_pairs().iter().map(|(oop, _)| *oop).collect();
+    oop_hands.dedup();
+    for oop_hand in oop_hands {
         if let Some(freq) = eq.get(root, &oop_hand) {
             let parts: Vec<String> = action_names
                 .iter()
@@ -172,11 +189,11 @@ fn main() {
     // WeightedCombos models a mixed strategy range with per-combo frequencies.
     let mut oop_wc = WeightedCombos::default();
     oop_wc.insert(Combo::COMBO_AA, 1.0);
-    oop_wc.insert(Combo::COMBO_KK, 1.0);
+    oop_wc.insert(Combo::COMBO_QQ, 1.0);
     println!(
-        "Before action — AA: {:.2}, KK: {:.2}",
+        "Before action — AA: {:.2}, QQ: {:.2}",
         oop_wc.frequency(&Combo::COMBO_AA).unwrap_or(0.0),
-        oop_wc.frequency(&Combo::COMBO_KK).unwrap_or(0.0)
+        oop_wc.frequency(&Combo::COMBO_QQ).unwrap_or(0.0)
     );
 
     // after_action returns a new WeightedCombos scaled by the action frequency
@@ -186,14 +203,14 @@ fn main() {
     let after_bet = oop_wc.after_action(eq, root, 1); // action 1 = Bet(½)
 
     println!(
-        "After Check  — AA: {:.4}, KK: {:.4}",
+        "After Check  — AA: {:.4}, QQ: {:.4}",
         after_check.frequency(&Combo::COMBO_AA).unwrap_or(0.0),
-        after_check.frequency(&Combo::COMBO_KK).unwrap_or(0.0)
+        after_check.frequency(&Combo::COMBO_QQ).unwrap_or(0.0)
     );
     println!(
-        "After Bet(½) — AA: {:.4}, KK: {:.4}",
+        "After Bet(½) — AA: {:.4}, QQ: {:.4}",
         after_bet.frequency(&Combo::COMBO_AA).unwrap_or(0.0),
-        after_bet.frequency(&Combo::COMBO_KK).unwrap_or(0.0)
+        after_bet.frequency(&Combo::COMBO_QQ).unwrap_or(0.0)
     );
 
     // ── 8. compute_exploitability (manual call) ───────────────────────────────

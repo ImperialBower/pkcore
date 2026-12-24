@@ -445,8 +445,12 @@ pub struct SolverConfig {
     pub bet_sizings: BetSizings,
     /// Maximum number of CFR iterations before stopping.
     pub max_iterations: usize,
-    /// Stop early if exploitability drops below this threshold (chips/100 hands).
+    /// Stop early when exploitability is at or below this many chips per hand.
+    /// `0.0` or less means no target: run to `max_iterations`.
     pub target_exploitability: f64,
+    /// How many iterations between two checks of the target. `0` acts as `1`.
+    /// One check costs about as much as one iteration.
+    pub check_every: usize,
     /// Which CFR update algorithm to use. Defaults to
     /// [`CfrVariant::Discounted`] with `alpha = 1.5`, `beta = 0.0`.
     pub cfr_variant: CfrVariant,
@@ -455,7 +459,8 @@ pub struct SolverConfig {
 impl SolverConfig {
     /// Creates a `SolverConfig` with default bet sizings and convergence targets.
     ///
-    /// Defaults: `BetSizings::default()`, 10 000 iterations, target exploitability 0.1.
+    /// Defaults: `BetSizings::default()`, 10 000 iterations, target exploitability 0.1
+    /// chips per hand, checked every 25 iterations.
     ///
     /// # Examples
     /// ```
@@ -485,6 +490,7 @@ impl SolverConfig {
             bet_sizings: BetSizings::default(),
             max_iterations: 10_000,
             target_exploitability: 0.1,
+            check_every: 25,
             cfr_variant: CfrVariant::default(),
         }
     }
@@ -533,7 +539,8 @@ impl SolverConfig {
         self
     }
 
-    /// Returns a copy of this config with the given exploitability target.
+    /// Returns a copy of this config with the given exploitability target, in
+    /// chips per hand. `0.0` turns the early stop off.
     ///
     /// # Examples
     /// ```
@@ -550,6 +557,27 @@ impl SolverConfig {
     #[must_use]
     pub fn with_target_exploitability(mut self, target: f64) -> Self {
         self.target_exploitability = target;
+        self
+    }
+
+    /// Returns a copy of this config that checks its target every `iterations`
+    /// iterations.
+    ///
+    /// # Examples
+    /// ```
+    /// use pkcore::analysis::gto::combos::Combos;
+    /// use pkcore::analysis::gto::solver_config::SolverConfig;
+    /// use pkcore::play::board::Board;
+    ///
+    /// let config = SolverConfig::new(
+    ///     Combos::default(), Combos::default(), Board::default(), 500, 100,
+    /// ).with_check_every(10);
+    ///
+    /// assert_eq!(config.check_every, 10);
+    /// ```
+    #[must_use]
+    pub fn with_check_every(mut self, iterations: usize) -> Self {
+        self.check_every = iterations;
         self
     }
 
@@ -734,6 +762,13 @@ mod tests {
         let config = SolverConfig::new(Combos::default(), Combos::default(), Board::default(), 500, 100)
             .with_target_exploitability(0.01);
         assert!((config.target_exploitability - 0.01).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn check_every_has_a_default_and_a_setter() {
+        let config = SolverConfig::new(Combos::default(), Combos::default(), Board::default(), 500, 100);
+        assert_eq!(config.check_every, 25);
+        assert_eq!(config.with_check_every(5).check_every, 5);
     }
 
     #[test]

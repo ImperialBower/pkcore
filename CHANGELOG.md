@@ -9,8 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 [EPIC-127](docs/epics/EPIC-127_Leduc_and_the_Game_Trait.md): Leduc poker and
 one trait for toy games. [EPIC-128](docs/epics/EPIC-128_The_Algorithm_Bench.md),
-textbook solvers over that trait. No existing behaviour
-changes.
+textbook solvers over that trait.
+[EPIC-129](docs/epics/EPIC-129_The_River_Oracle.md), first part: the early stop
+of the hold'em solver works, which changes what a default solve returns.
 
 ### Added
 
@@ -46,6 +47,23 @@ changes.
 - `examples/toy_bench.rs`: a convergence table for Kuhn and Leduc. `--oracle`
   adds the numbers of `noambrown/poker_solver`. Both CFR+ rows equal them to
   six digits on Kuhn.
+
+- **`SolverResult::exploitability_fraction(pot)`**: the result as a share of the
+  pot, so spots of different sizes compare
+  ([EPIC-129](docs/epics/EPIC-129_The_River_Oracle.md), items 3c and 3d).
+
+### Changed
+
+- **`Solver::solve` stops when it meets `target_exploitability`.** The field was
+  documented as an early stop and never read. The default target is `0.1` chips
+  per hand, so a default solve may now stop before `max_iterations`, with a
+  smaller `SolverResult::iterations`. To get the old behaviour, call
+  `.with_target_exploitability(0.0)`. The field's comment gave the wrong unit
+  (chips per 100 hands).
+- **Breaking: `SolverConfig` has a new public field, `check_every`** (default
+  `25`, set with `with_check_every`). Code that builds the struct by name must
+  add it. `SolverConfig::new` is unchanged.
+- `SolverCache` entries from before this version miss once and are solved again.
 
 ## [0.25.4] - 2026-12-23
 
