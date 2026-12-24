@@ -11,7 +11,7 @@ use std::fmt::Display;
 /// The pot size and call amount for a single decision point.
 ///
 /// Use [`PotOdds::breakeven`] to find the minimum equity needed to call profitably,
-/// then compare against [`WinLoseDraw::win_percentage`](crate::analysis::gto::odds::WinLoseDraw::win_percentage).
+/// then compare against your equity: wins plus half of the draws, over all outcomes.
 ///
 /// # Domain
 ///
@@ -90,9 +90,10 @@ impl PotOdds {
 
     /// Returns `true` if the given equity justifies a call.
     ///
-    /// `equity` should be in the range `[0.0, 1.0]`, as returned by
-    /// [`WinLoseDraw::win_percentage`](crate::analysis::gto::odds::WinLoseDraw::win_percentage)
-    /// divided by 100.
+    /// `equity` is in the range `[0.0, 1.0]`: wins plus half of the draws, over
+    /// all outcomes. Do not pass
+    /// [`WinLoseDraw::win_percentage`](crate::analysis::gto::odds::WinLoseDraw::win_percentage),
+    /// which leaves the draws out.
     ///
     /// # Examples
     /// ```

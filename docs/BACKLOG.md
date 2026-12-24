@@ -46,12 +46,10 @@ Started work first, then bugs, then blockers, then planned EPICs.
 1. **Release `pkcore.py` `0.26.0`.** Written and tested: `SolverConfig` takes
    `target_exploitability` and `max_iterations`, and the three solver classes
    are exported. Left: commit, push, then `make release`.
-2. **Fix the bugs that change results.** 🤖 found, re-read in source on
-   2026-12-24, still live: `Table::act()` posts no blinds after hand one
-   (`src/casino/table.rs:1934`); `EightOrBetter` knows 6 of 57 lows
-   (`src/analysis/omaha.rs:110`); a chop counts as zero EV
-   (`src/analysis/ev.rs:84`); turn odds ignore the turn card
-   (`src/analysis/gto/vs.rs:55`). See **Tech debt** for the rest.
+2. **Fix the rest of the bugs that change results.** 🤖 found, not proved
+   yet: busted seats stay in the hand; PLO bots get 0.0 preflop equity; a dead
+   button turns off every bot's position. See **Tech debt**. The first four
+   are fixed in `0.26.1`, which is not released yet.
 3. **Bump the other consumer pins to `0.26.0`.** All pass `cargo check`.
    `bowery` first (and publish it), then `bower`. Any order: `pkdealer`,
    `pktui`, `pkarena0-web`, `pkkuhn-mental`, `pkgto-web`, `pkcore.js`.
@@ -86,13 +84,16 @@ Started work first, then bugs, then blockers, then planned EPICs.
 
 Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
 (`pkleduc-web` `v0.2.0`, live); ~~DEFECT_056~~
-(`0.25.4`); ~~`pkkuhn-web` pin and lean features~~.
+(`0.25.4`); ~~`pkkuhn-web` pin and lean features~~;
+~~DEFECT_057, 058, 059, 060~~ (`0.26.1`).
 
 ---
 
 ## Release follow-through
 
 - **The repo is at `0.26.0`, tagged and on crates.io.** `0.25.4` has no tag.
+- **`0.26.1` changes results, not builds:** `Ev` with draws, turn odds,
+  `EightOrBetter::from`. Written, not released.
 - **`0.26.0` changes results, not builds:** `Solver::solve` can stop early,
   and `SolverCache` entries miss once.
 - **`0.25.0` breaks `TableAction` users** (18 cases removed, postcard
@@ -212,10 +213,9 @@ The ones that read as more than cleanup:
   in `0.25.4`
   ([DEFECT_056](defects/DEFECT_056_repeated_card_in_a_game.md)).
 - **🤖 2026-10-17 review, still open** — about 60 findings. The ones that
-  change results: `Table::act()` posts no blinds after hand one; busted
-  seats stay in the hand; `EightOrBetter` sees 6 of 57 lows; chop counted as
-  zero EV; turn odds ignore the turn card; PLO bots get 0.0 preflop equity; dead button turns off every
-  bot's position. (The `HashSet` order issue is fixed in `0.20.9`.)
+  change results: busted seats stay in the hand; PLO bots get 0.0 preflop
+  equity; dead button turns off every bot's position. Fixed in `0.26.1`:
+  blinds in `Table::act()`, `EightOrBetter` lows, chop EV, turn odds. (The `HashSet` order issue is fixed in `0.20.9`.)
 - **329 `fn test_` names** in `src/` against the no-prefix house rule.
 - **New: free functions in `src/hand_history/check.rs`** (about 15, all
   private). Named by `DEFECT_051`. Not breaking to move.

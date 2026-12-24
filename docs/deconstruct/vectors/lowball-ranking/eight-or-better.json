@@ -11,14 +11,14 @@
         "qualifies": true
       },
       {
-        "class": "NoLow",
+        "class": "High86432",
         "hand": "8♠ 6♥ 4♦ 3♣ 2♠",
         "low_bits": 174,
         "note": "eight-six-four-three-deuce — qualifies",
         "qualifies": true
       },
       {
-        "class": "NoLow",
+        "class": "High87654",
         "hand": "8♠ 7♥ 6♦ 5♣ 4♠",
         "low_bits": 248,
         "note": "eight-seven low — qualifies",

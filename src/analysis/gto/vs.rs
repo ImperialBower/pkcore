@@ -9,6 +9,7 @@ use crate::play::board::Board;
 use crate::play::game::Game;
 use crate::play::hole_cards::HoleCards;
 use crate::play::stages::flop_eval::FlopEval;
+use crate::play::stages::turn_eval::TurnEval;
 use crate::{GTO, PKError, Pile, SOK};
 #[cfg(any(feature = "hup-charts", all(feature = "store", not(target_arch = "wasm32"))))]
 use std::collections::HashMap;
@@ -50,9 +51,41 @@ impl Versus {
         Versus::combined_odds_from_games(&self.games_at_flop())
     }
 
+    /// Hero against every villain hand left, over the rivers still to come.
+    ///
+    /// All zeros if the board has no turn card, or if the hero holds a card
+    /// that is on the board.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::gto::combos::Combos;
+    /// use pkcore::analysis::gto::vs::Versus;
+    /// use pkcore::arrays::two::Two;
+    /// use pkcore::play::board::Board;
+    /// use std::str::FromStr;
+    ///
+    /// let aces = Combos::from_str("AA").unwrap();
+    /// let board = Board::from_str("2♣ 7♦ 9♥ Q♣").unwrap();
+    /// let odds = Versus::new_with_board(Two::HAND_KS_KH, aces, board).combined_odds_at_turn();
+    ///
+    /// // Six pairs of aces, 44 rivers each. Two kings are left to save the hero.
+    /// assert_eq!((odds.total(), odds.wins), (6 * 44, 6 * 2));
+    /// ```
     #[must_use]
     pub fn combined_odds_at_turn(&self) -> WinLoseDraw {
-        Versus::combined_odds_from_games(&self.games_at_turn())
+        self.games_at_turn()
+            .iter()
+            .filter_map(|game| TurnEval::try_from(game).ok())
+            .fold(WinLoseDraw::default(), |acc, turn| {
+                let (wins, draws) = turn.results.wins_and_ties(0);
+                let (losses, _) = turn.results.wins_and_ties(1);
+                acc + WinLoseDraw {
+                    wins: wins as u64,
+                    losses: losses as u64,
+                    draws: draws as u64,
+                }
+            })
     }
 
     /// Originally was:
@@ -592,5 +625,34 @@ mod arrays__combos__solver_tests {
 
         assert_eq!(6, solver.twos().len()); // all 6 AA combos
         assert_eq!(1, solver.remaining().len()); // only AD_AC after blocking
+    }
+
+    /// `DEFECT_059`. Kings against aces and queens, checked river by river.
+    #[test]
+    fn turn_odds_count_only_the_river() {
+        let hero = Two::HAND_KS_KH;
+        let villain = Combos::from_str("AA,QQ").unwrap();
+        let on = |board: &str| Versus::new_with_board(hero, villain.clone(), Board::from_str(board).unwrap());
+        let turn = on("2♣ 7♦ 9♥ Q♣").combined_odds_at_turn();
+
+        let known = "K♠ K♥ 2♣ 7♦ 9♥ Q♣";
+        let mut by_river = WinLoseDraw::default();
+        for river in crate::cards::Cards::deck() {
+            if !known.contains(&river.to_string()) {
+                by_river = by_river + on(&format!("2♣ 7♦ 9♥ Q♣ {river}")).combined_odds_at_river().unwrap();
+            }
+        }
+
+        // 6 pairs of aces and 3 of queens, with 44 rivers each.
+        assert_eq!(turn.total(), 9 * 44);
+        assert_eq!(turn, by_river);
+    }
+
+    #[test]
+    fn turn_odds_need_a_turn_card() {
+        let villain = Combos::from_str("AA").unwrap();
+        let versus = Versus::new_with_board(Two::HAND_KS_KH, villain, Board::from_str("2♣ 7♦ 9♥").unwrap());
+        assert_eq!(versus.combined_odds_at_turn(), WinLoseDraw::default());
+        assert_ne!(versus.combined_odds_at_flop(), WinLoseDraw::default());
     }
 }
