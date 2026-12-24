@@ -7,10 +7,11 @@
 //! amounts — no floating-point equity input required. The EV formula is:
 //!
 //! ```text
-//! EV × total_outcomes = wins × pot - losses × call
+//! EV × total_outcomes = wins × pot - losses × call + draws × (pot - call) / 2
 //! ```
 //!
-//! Draws are a push (call returned, pot unchanged), so their EV contribution is zero.
+//! A draw splits the pot between two players: pay `call`, take back half of
+//! `pot + call`. That nets half of `pot - call`.
 //! The sign of the numerator is sufficient to make a call/fold decision without division.
 
 use crate::analysis::gto::odds::WinLoseDraw;
@@ -64,10 +65,12 @@ impl Ev {
         Self { odds, pot_odds }
     }
 
-    /// The signed EV numerator: `wins × pot - losses × call`.
+    /// The signed EV numerator:
+    /// `wins × pot - losses × call + draws × (pot - call) / 2`.
     ///
-    /// Divide by [`total`](Self::total) to get EV in chip units.
-    /// The sign alone is sufficient for a call/fold decision via [`is_positive`](Self::is_positive).
+    /// Divide by [`total`](Self::total) to get EV in chip units. An odd number
+    /// of half chips is rounded toward zero here. [`is_positive`](Self::is_positive)
+    /// and [`as_chips`](Self::as_chips) do not round.
     ///
     /// # Examples
     /// ```
@@ -78,15 +81,22 @@ impl Ev {
     /// let odds = WinLoseDraw { wins: 7, losses: 3, draws: 0 };
     /// let ev = Ev::new(odds, PotOdds::new(200, 100));
     /// assert!(ev.numerator() > 0);
+    ///
+    /// // A draw pays 100 and takes back half of 400.
+    /// let draw = WinLoseDraw { wins: 0, losses: 0, draws: 1 };
+    /// assert_eq!(Ev::new(draw, PotOdds::new(300, 100)).numerator(), 100);
     /// ```
     #[must_use]
-    #[allow(clippy::cast_possible_wrap)]
+    #[allow(clippy::cast_possible_truncation)]
     pub fn numerator(&self) -> i64 {
-        let wins = self.odds.wins as i64;
-        let losses = self.odds.losses as i64;
-        let pot = self.pot_odds.pot as i64;
-        let call = self.pot_odds.call as i64;
-        wins * pot - losses * call
+        (self.half_chips() / 2).clamp(i64::MIN.into(), i64::MAX.into()) as i64
+    }
+
+    /// The EV numerator in half chips, so that a split pot stays exact.
+    fn half_chips(&self) -> i128 {
+        let [wins, losses, draws] = [self.odds.wins, self.odds.losses, self.odds.draws].map(i128::from);
+        let [pot, call] = [self.pot_odds.pot, self.pot_odds.call].map(i128::from);
+        2 * (wins * pot - losses * call) + draws * (pot - call)
     }
 
     /// The total number of outcomes (wins + losses + draws).
@@ -123,7 +133,7 @@ impl Ev {
     /// ```
     #[must_use]
     pub fn is_positive(&self) -> bool {
-        self.numerator() > 0
+        self.half_chips() > 0
     }
 
     /// EV in chip units as `f64`, for display and logging.
@@ -148,7 +158,7 @@ impl Ev {
         if total == 0 {
             return 0.0;
         }
-        self.numerator() as f64 / total as f64
+        self.half_chips() as f64 / 2.0 / total as f64
     }
 }
 
@@ -219,23 +229,58 @@ mod ev_tests {
     }
 
     #[test]
-    fn test_ev_draws_do_not_affect_decision() {
-        // Draws are a push — adding draws should not change the numerator
-        let odds_no_draws = WinLoseDraw {
-            wins: 6,
-            losses: 4,
-            draws: 0,
-        };
-        let odds_with_draws = WinLoseDraw {
+    fn a_draw_is_worth_nothing_when_the_pot_equals_the_call() {
+        // The caller puts in 100 and takes back half of 200.
+        let odds = WinLoseDraw {
             wins: 6,
             losses: 4,
             draws: 10,
         };
-        let po = PotOdds::new(100, 100);
-        let ev_no_draws = Ev::new(odds_no_draws, po);
-        let ev_with_draws = Ev::new(odds_with_draws, po);
-        assert_eq!(ev_no_draws.numerator(), ev_with_draws.numerator());
-        assert_eq!(ev_no_draws.is_positive(), ev_with_draws.is_positive());
+        assert_eq!(Ev::new(odds, PotOdds::new(100, 100)).numerator(), 200);
+    }
+
+    /// `DEFECT_057`: a draw splits the pot. It is not a refund of the call.
+    #[test]
+    fn a_draw_wins_half_of_what_was_in_the_pot() {
+        let always_draws = WinLoseDraw {
+            wins: 0,
+            losses: 0,
+            draws: 4,
+        };
+        // Pay 100, take back half of 400.
+        let ev = Ev::new(always_draws, PotOdds::new(300, 100));
+        assert!(ev.is_positive());
+        assert_eq!(ev.numerator(), 400);
+        assert_eq!(ev.as_chips(), 100.0);
+
+        // Pay 100 into 50, take back half of 150.
+        let ev = Ev::new(always_draws, PotOdds::new(50, 100));
+        assert!(!ev.is_positive());
+        assert_eq!(ev.as_chips(), -25.0);
+    }
+
+    /// `DEFECT_057`: 2 losses cost 200. 3 draws at 100 each more than cover it.
+    #[test]
+    fn draws_can_turn_a_fold_into_a_call() {
+        let odds = WinLoseDraw {
+            wins: 0,
+            losses: 2,
+            draws: 3,
+        };
+        assert!(Ev::new(odds, PotOdds::new(300, 100)).is_positive());
+    }
+
+    #[test]
+    fn half_a_chip_still_counts() {
+        let odds = WinLoseDraw {
+            wins: 0,
+            losses: 0,
+            draws: 1,
+        };
+        let ev = Ev::new(odds, PotOdds::new(101, 100));
+        assert_eq!(ev.as_chips(), 0.5);
+        assert!(ev.is_positive());
+        assert_eq!(ev.numerator(), 0);
     }
 
     #[test]

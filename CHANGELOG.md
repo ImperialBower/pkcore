@@ -5,6 +5,27 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.26.1] - 2026-12-24
+
+Four wrong answers fixed. No public API changed, but results do.
+
+### Fixed
+
+- **A draw has a value in `Ev`.** A split pot pays half of `pot - call`; `Ev`
+  counted it as zero. `is_positive`, `as_chips` and `numerator` change when
+  there are draws and the pot is not equal to the call. The `PotOdds` docs now
+  say to count half of the draws as equity
+  ([DEFECT_057](docs/defects/DEFECT_057_a_draw_counts_as_zero_ev.md)).
+- **`EightOrBetter::from(Five)` knows all 56 lows.** It returned `NoLow` for 50
+  of them and the wrong name for 7-5-4-3-A
+  ([DEFECT_058](docs/defects/DEFECT_058_eight_or_better_misses_most_lows.md)).
+- **`Versus::combined_odds_at_turn` uses the turn card.** It returned flop
+  odds, and so did `RangeEquity` on a turn board. With no turn card it now
+  returns zero outcomes
+  ([DEFECT_059](docs/defects/DEFECT_059_turn_odds_ignore_the_turn_card.md)).
+- **`Table::act()` posts blinds in every hand,** not only in the first
+  ([DEFECT_060](docs/defects/DEFECT_060_act_posts_blinds_only_once.md)).
+
 ## [0.26.0] - 2026-12-24
 
 [EPIC-127](docs/epics/EPIC-127_Leduc_and_the_Game_Trait.md): Leduc poker and

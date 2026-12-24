@@ -172,7 +172,7 @@ The question "what is my equity right now?" is street-dependent:
 
 - **Preflop:** Use `HUPResult` (already complete, embedded binary)
 - **Flop:** Use `Versus::combined_odds_at_flop()` (already complete)
-- **Turn:** Use `Versus::combined_odds_at_turn()` (partially complete)
+- **Turn:** Use `Versus::combined_odds_at_turn()` (complete since `0.26.1`)
 - **River:** Enumerate remaining one card — trivial compared to earlier streets
 
 **River gap:** No `river_case_eval` equivalent for range vs. range. Given only

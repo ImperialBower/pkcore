@@ -1931,10 +1931,14 @@ impl Table {
         self.event_log.push(action);
     }
 
+    /// Whether this hand has its small blind. The log holds every hand, so the
+    /// search stops where this one starts.
     fn have_posted_blinds(&self) -> bool {
         self.event_log
             .iter()
-            .any(|a| matches!(a, TableAction::ForcedBetSmallBlind(_, _)))
+            .rev()
+            .take_while(|action| !matches!(action, TableAction::NewHand | TableAction::ResetTable))
+            .any(|action| matches!(action, TableAction::ForcedBetSmallBlind(_, _)))
     }
 
     /// Which betting round the board says we are on.
@@ -4093,6 +4097,40 @@ mod casino__table_tests {
         assert!(table.event_log.iter().any(|a| matches!(a, TableAction::DealtRiver(_))));
         assert_eq!(0, table.pot);
         assert_eq!(20_000, table.seats.total_chip_count());
+    }
+
+    /// `DEFECT_060`: `act()` found the blinds of hand one in the log, so it
+    /// dealt every later hand without blinds.
+    #[test]
+    fn act_posts_the_blinds_in_every_hand() {
+        let mut table = make_two_player_table();
+        for hand in 1..=3 {
+            table.act().unwrap();
+            assert_eq!(150, table.effective_pot(), "hand {hand}");
+            let blinds = table
+                .event_log
+                .iter()
+                .filter(|action| matches!(action, TableAction::ForcedBetSmallBlind(_, _)))
+                .count();
+            assert_eq!(hand, blinds);
+
+            // A second call in the same hand does not post them again.
+            table.act().unwrap();
+            assert_eq!(150, table.effective_pot(), "hand {hand}");
+
+            table.act_fold(table.next_to_act()).unwrap();
+            table.end_hand().unwrap();
+        }
+    }
+
+    #[test]
+    fn act_posts_the_blinds_after_an_aborted_hand() {
+        let mut table = make_two_player_table();
+        table.act().unwrap();
+        table.abort_hand().unwrap();
+        assert_eq!(0, table.effective_pot());
+        table.act().unwrap();
+        assert_eq!(150, table.effective_pot());
     }
 
     /// `DEFECT_025`: a seat that is all-in stays all-in when `act()` deals the
