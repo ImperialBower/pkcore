@@ -6,7 +6,8 @@
 > which compared pkcore with `noambrown/poker_solver` @ `6a10442`. The rules
 > of Leduc and the best-response method come from the literature listed
 > under [References](#references). `ps:` marks a path inside that repo.
-> No Rust in this document has been compiled. Every Rust block is a sketch.
+> The Rust blocks are the sketches from before the build. The code is the
+> authority.
 
 ## Summary
 
@@ -26,7 +27,8 @@
   through the new generic routine, and the routine agrees with the old
   64-policy one. Leduc's information-set count and payoffs are pinned by
   tests.
-- **Status:** Planned. Nothing built.
+- **Status:** Complete in `0.26.0`. [As built](#as-built) lists where the
+  code differs from the sketches.
 
 ---
 
@@ -86,13 +88,13 @@ published game. See [Scope](#scope).
 
 | Component | Status |
 |---|---|
-| `ExtensiveGame` trait and `Turn` (`src/games/extensive.rs`) | Planned |
-| `KuhnGame` adapter over the existing Kuhn types | Planned |
-| `LeducRules`, `LeducState`, `LeducGame` (`src/games/leduc.rs`) | Planned |
-| `TabularProfile` (a strategy keyed by information set) | Planned |
-| `BestResponse` and `NashGap`, generic over the trait | Planned |
-| `examples/leduc_tree.rs` | Planned |
-| Ontology rows, OKF concept, ROADMAP row | Planned |
+| `ExtensiveGame` trait and `Turn` (`src/games/extensive.rs`) | Complete (`0.26.0`) |
+| `KuhnGame` adapter over the existing Kuhn types | Complete (`0.26.0`) |
+| `LeducRules`, `LeducState`, `LeducGame` (`src/games/leduc.rs`) | Complete (`0.26.0`) |
+| `TabularProfile` (a strategy keyed by information set) | Complete (`0.26.0`) |
+| `BestResponse` and `NashGap`, generic over the trait | Complete (`0.26.0`) |
+| `examples/leduc_tree.rs` | Complete (`0.26.0`) |
+| Ontology rows, OKF concept, ROADMAP row | Complete (`0.26.0`) |
 
 ---
 
@@ -156,16 +158,16 @@ The rules the code must obey.
 
 | Domain concept | Code construct | Status |
 |---|---|---|
-| A game in extensive form | `trait ExtensiveGame` | ❌ absent |
-| Whose turn it is | `enum Turn { Chance, Player(usize), Terminal }` | ❌ absent |
-| What a player knows | `ExtensiveGame::InfoSet` | 🟡 Kuhn only: `KuhnInfoSet` (`src/games/kuhn.rs:265`) |
+| A game in extensive form | `trait ExtensiveGame` | ✅ done |
+| Whose turn it is | `enum Turn { Chance, Player(usize), Terminal }` | ✅ done |
+| What a player knows | `ExtensiveGame::InfoSet` | ✅ done |
 | Kuhn poker | `KuhnState` (`src/games/kuhn.rs:330`) | ✅ done |
-| Kuhn as an `ExtensiveGame` | `KuhnGame` | ❌ absent |
-| Leduc rules | `LeducRules` | ❌ absent |
-| Leduc position | `LeducState` | ❌ absent |
-| A strategy for a whole game | `TabularProfile<I>` | 🟡 Kuhn only: `KuhnStrategy` (`src/games/kuhn.rs:624`) |
-| Best response | `BestResponse` | 🟡 Kuhn only, 64-policy enumeration (`src/games/kuhn.rs:1073`) |
-| Distance from equilibrium | `NashGap` | 🟡 two unlabelled conventions (`src/games/kuhn.rs:963`, `src/analysis/gto/solver.rs:1086`) |
+| Kuhn as an `ExtensiveGame` | `KuhnGame` | ✅ done |
+| Leduc rules | `LeducRules` | ✅ done |
+| Leduc position | `LeducState` | ✅ done |
+| A strategy for a whole game | `TabularProfile<I>` | ✅ done |
+| Best response | `BestResponse` | ✅ done |
+| Distance from equilibrium | `NashGap` | ✅ done |
 
 ---
 
@@ -376,76 +378,82 @@ impl BestResponse {
 
 ### Phase 0 — Prerequisites
 
-- [ ] **0a.** Re-read Southey et al. 2005 and one second source. Confirm the
+- [x] **0a.** Re-read Southey et al. 2005 and one second source. Confirm the
   Leduc rules in [Scope](#scope): ante, bet sizes, cap, who acts first, how
   ties pay. Record the two sources under [References](#references).
-- [ ] **0b.** Confirm the published game value of Leduc for player 0 and
+- [x] **0b.** Confirm the published game value of Leduc for player 0 and
   record it with its source. It is used as a check in EPIC-128, not here.
-- [ ] **0c.** Decide the module path. Default: `src/games/extensive.rs` and
+  **Value: −0.085606424078** chips a hand for player 0, `southey()` rules
+  (Lanctot et al. 2017, sequence-form linear programming).
+- [x] **0c.** Decide the module path. Default: `src/games/extensive.rs` and
   `src/games/leduc.rs`, ungated, beside `kuhn` (`src/games/mod.rs:7`).
   Run `make check-purity` after 1a to confirm the lean build is still pure.
 
 ### Phase 1 — The trait and the Kuhn adapter
 
-- [ ] **1a.** Add `Turn` and `ExtensiveGame` in `src/games/extensive.rs`.
+- [x] **1a.** Add `Turn` and `ExtensiveGame` in `src/games/extensive.rs`.
   Doc test: a two-state coin-flip game written inline implements the trait.
-- [ ] **1b.** Derive `Ord, PartialOrd` on `KuhnCard`, `KuhnAction`,
+- [x] **1b.** Derive `Ord, PartialOrd` on `KuhnCard`, `KuhnAction`,
   `KuhnHistory` and `KuhnInfoSet` (`src/games/kuhn.rs:56`, `:93`, `:138`,
   `:265`). Additive.
-- [ ] **1c.** Add `KuhnNode` and `KuhnGame`. Tests in
+- [x] **1c.** Add `KuhnNode` and `KuhnGame`. Tests in
   `games__kuhn__game_tests`: the root is a chance node with six outcomes of
   probability 1/6; every terminal payoff equals `KuhnState::payoff`
   (`src/games/kuhn.rs:538`) as `f64`.
-- [ ] **1d.** `cargo test --features full --lib -- games::kuhn` is green.
+- [x] **1d.** `cargo test --features full --lib -- games::kuhn` is green.
 
 ### Phase 2 — Profile and best response
 
-- [ ] **2a.** Add `TabularProfile`. Tests: `set` rejects a row whose length
+- [x] **2a.** Add `TabularProfile`. Tests: `set` rejects a row whose length
   is wrong or whose sum is not 1 within `1e-9`; `get` returns what was set.
-- [ ] **2b.** Add `From<&KuhnStrategy> for TabularProfile<KuhnInfoSet>`,
+- [x] **2b.** Add `From<&KuhnStrategy> for TabularProfile<KuhnInfoSet>`,
   built from `KuhnStrategy::action_probs` (`src/games/kuhn.rs:691`).
-- [ ] **2c.** Add `BestResponse` and `NashGap`. Tests:
+- [x] **2c.** Add `BestResponse` and `NashGap`. Tests:
   `kuhn_analytic_equilibrium_has_zero_nash_conv` for `alpha` in
   `{0, 1/6, 1/3}`; `generic_best_response_matches_the_enumeration` compares
   with `KuhnStrategy::best_response_value` (`src/games/kuhn.rs:1073`) on the
   uniform strategy and on ten fixed mixed strategies.
-- [ ] **2d.** Test `nash_gap_carries_both_conventions`: `nash_conv` equals
+- [x] **2d.** Test `nash_gap_carries_both_conventions`: `nash_conv` equals
   `KuhnCfr::exploitability()` after 1,000 iterations, and `exploitability`
   is half of it.
-- [ ] **2e.** Test `a_profile_with_a_missing_info_set_is_an_error`.
+- [x] **2e.** Test `a_profile_with_a_missing_info_set_is_an_error`.
 
 ### Phase 3 — Leduc
 
-- [ ] **3a.** Add `LeducRank`, `LeducAction`, `LeducRules`. Tests:
+- [x] **3a.** Add `LeducRank`, `LeducAction`, `LeducRules`. Tests:
   `southey` and `half_bet` hold the documented numbers; `LeducGame::new`
   rejects a zero bet and a zero cap.
-- [ ] **3b.** Add `LeducState`, `LeducInfoSet`, `LeducGame`. Tests, one
+- [x] **3b.** Add `LeducState`, `LeducInfoSet`, `LeducGame`. Tests, one
   scenario each: the deal has 30 ordered outcomes of probability 1/30; the
   public card has four outcomes of probability 1/4; a third raise in a round
   is not legal; check-check ends round one; fold pays the pot to the other
   player; a paired card beats a higher unpaired card; equal ranks split.
-- [ ] **3c.** Test `leduc_payoffs_sum_to_zero_at_every_terminal`, by full
+- [x] **3c.** Test `leduc_payoffs_sum_to_zero_at_every_terminal`, by full
   enumeration, for both rule sets.
-- [ ] **3d.** Test `leduc_info_set_count_is_pinned`: count the information
+- [x] **3d.** Test `leduc_info_set_count_is_pinned`: count the information
   sets by enumeration, assert the number, and record it here. The count is
   the same for both rule sets (bet size does not change the tree's shape).
-- [ ] **3e.** Test `leduc_uniform_profile_is_exploitable`: the uniform
+  **Count: 288**, or 144 for each player. Round one: 3 ranks × 6 betting
+  spots = 18. Round two: 3 private ranks × 3 public ranks × 5 ways through
+  round one × 6 spots = 270. OpenSpiel says 936 because its default tells
+  suits apart: 6 × 6 + 6 × 5 × 5 × 6.
+- [x] **3e.** Test `leduc_uniform_profile_is_exploitable`: the uniform
   profile has `nash_conv > 0`, and `BestResponse::strategy` returns one
   action per information set.
-- [ ] **3f.** `cargo test --features full --lib -- games::leduc` is green.
+- [x] **3f.** `cargo test --features full --lib -- games::leduc` is green.
 
 ### Phase 4 — Example and records
 
-- [ ] **4a.** Add `examples/leduc_tree.rs`, the twin of
+- [x] **4a.** Add `examples/leduc_tree.rs`, the twin of
   `examples/kuhn_tree.rs`: print the rules, the information-set count, and
   the uniform profile's `NashGap`.
-- [ ] **4b.** Add `games::leduc` and `games::extensive` to the
+- [x] **4b.** Add `games::leduc` and `games::extensive` to the
   `[[not-this-kernel]]` list in `pkcore.ontology.toml`, beside the
   `games::kuhn` entry (`pkcore.ontology.toml:33-35`). They are toy games,
   not table rules. Run `make ontology`.
-- [ ] **4c.** Add the trait and Leduc to `.okf/modules/games.md`. Run
+- [x] **4c.** Add the trait and Leduc to `.okf/modules/games.md`. Run
   `/okf:validate .okf --strict`.
-- [ ] **4d.** Bump the version (minor: new public API), add the
+- [x] **4d.** Bump the version (minor: new public API), add the
   `CHANGELOG.md` entry, flip this document's Status rows and the ROADMAP row.
 
 ---
@@ -543,6 +551,30 @@ Exit criteria:
 
 ---
 
+## As built
+
+Where the code differs from the sketches, and why.
+
+- **`info_set` returns a `Result`.** Before the deal a player holds no card, so
+  there is no information set to return.
+- **`TabularProfile::set` cannot see a row that is too long or too short.** It
+  does not know the game. It rejects an empty row. `BestResponse` rejects a
+  row that does not match the legal actions.
+- **Added `TabularProfile::uniform` and `iter`.** The tests and the example
+  need them. The length of the uniform profile is the information-set count.
+- **`BestResponse` checks perfect recall.** Every state in a set must have the
+  same previous set and action of the responder. If not, it returns
+  `PKError::Misaligned`.
+- **`KuhnCard` already had `Ord`.** Item 1b added it to the other three types.
+
+Checks against other programs, uniform profile:
+
+| Game | pkcore `nash_conv` | Other program |
+|---|---|---|
+| Kuhn | 11/12 | OpenSpiel: 11/12 |
+| Leduc, `southey()` | 4.747222 | OpenSpiel: 4.747222 |
+| Leduc, `half_bet()` | 2.898611 | `poker_solver`: 1.449306, which is half |
+
 ## Risks
 
 1. **The trait is too small for the hold'em solver.** That is by design. If
@@ -561,7 +593,13 @@ Exit criteria:
 - Kuhn, H. W. (1950). *A simplified two-person poker.* Contributions to the
   Theory of Games.
 - Southey, F., et al. (2005). *Bayes' Bluff: Opponent Modelling in Poker.*
-  UAI. Defines Leduc hold'em.
+  UAI. Defines Leduc hold'em. <https://arxiv.org/abs/1207.1411>
+- OpenSpiel, `leduc_poker.h` and `exploitability_test.py`. The second source
+  for the rules, and for the uniform profile's NashConv.
+  <https://github.com/google-deepmind/open_spiel>
+- Lanctot, M., et al. (2017). *A Unified Game-Theoretic Approach to Multiagent
+  Reinforcement Learning.* NeurIPS. Gives the value of Leduc.
+  <https://arxiv.org/abs/1711.00832>
 - Zinkevich, M., et al. (2007). *Regret Minimization in Games with
   Incomplete Information.* NeurIPS. Defines exploitability for these games.
 - Johanson, M., et al. (2011). *Accelerating Best Response Calculation in

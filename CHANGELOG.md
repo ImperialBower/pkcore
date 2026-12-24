@@ -5,6 +5,31 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.26.0] - 2026-12-24
+
+[EPIC-127](docs/epics/EPIC-127_Leduc_and_the_Game_Trait.md): Leduc poker and
+one trait for toy games. No existing behaviour changes.
+
+### Added
+
+- **`games::extensive`: one trait for small two-player games.**
+  `ExtensiveGame` describes a game as states, chance outcomes, actions,
+  information sets and payoffs. `TabularProfile` is a strategy for such a game.
+  `BestResponse` finds the exact best reply to a profile in any of them. It
+  returns an error for a missing information set, and for a game without
+  perfect recall. It does not guess.
+- **`NashGap` names both conventions for "exploitability".** `nash_conv` is the
+  sum, which `KuhnCfr::exploitability` returns. `exploitability` is half of it,
+  which the hold'em solver reports.
+- **`games::leduc`: Leduc hold'em.** `LeducRules::southey()` is the published
+  game (bets 2 and 4). `LeducRules::half_bet()` is the one
+  `noambrown/poker_solver` solves (bets 1 and 2).
+- `KuhnGame` and `KuhnNode`: Kuhn poker behind the trait.
+  `From<&KuhnStrategy> for TabularProfile<KuhnInfoSet>`. `Ord` and `PartialOrd`
+  on `KuhnAction`, `KuhnHistory` and `KuhnInfoSet`.
+- `examples/leduc_tree.rs`: the rules, the size of the game, and how far random
+  play is from equilibrium.
+
 ## [0.25.4] - 2026-12-23
 
 ### Fixed

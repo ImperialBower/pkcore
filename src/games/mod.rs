@@ -4,7 +4,9 @@ use crate::games::street::{HOLDEM_STREETS, OMAHA_STREETS, RAZZ_STREETS, STUD_HI_
 use serde::{Deserialize, Serialize};
 
 pub mod betting_structure;
+pub mod extensive;
 pub mod kuhn;
+pub mod leduc;
 pub mod omaha;
 pub mod razz;
 pub mod street;

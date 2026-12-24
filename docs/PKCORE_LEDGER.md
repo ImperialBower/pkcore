@@ -208,6 +208,8 @@ Arguments the shell must source with care:
 - `pokerbench` — HuggingFace PokerBench dataset reader; behind the opt-in `pokerbench` feature
 - `util` — console, CSV and test-data helpers; no domain rule
 - `games::kuhn` — Kuhn poker, a separate toy game with its own rules
+- `games::leduc` — Leduc hold'em, a separate toy game with its own rules
+- `games::extensive` — a trait and an exact best response for the toy games; no table rule
 - `analysis::gto` — heads-up GTO solver; a sibling engine that reads hands and never changes a table
 - `analysis::nubibus` — Pluribus log parser; a translator for one external format
 - `analysis::player_stats_store` — YAML persistence for player stats; behind the opt-in `player-stats-persistence` feature

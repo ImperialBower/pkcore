@@ -1,10 +1,10 @@
 ---
 type: Rust Module
 title: Games
-description: Variant definitions — GameType, BettingStructure, GameFamily, streets, and game phases.
+description: Variant definitions — GameType, BettingStructure, GameFamily, streets, game phases, and the Kuhn and Leduc toy games.
 resource: https://github.com/ImperialBower/pkcore/tree/main/src/games
-tags: [variants, holdem, omaha, stud, razz]
-timestamp: '2026-07-22T00:00:00Z'
+tags: [variants, holdem, omaha, stud, razz, kuhn, leduc]
+timestamp: '2026-12-24T00:00:00Z'
 ---
 
 # Overview
@@ -19,6 +19,22 @@ mechanics in the [casino module](/modules/casino.md):
 * `GameFamily` — groups variants sharing dealing structure
   (board games vs stud games).
 * Street/phase progression per variant.
+
+# Toy games
+
+Two small games are here for solver work. They are not table variants, and
+`GameType` does not list them.
+
+* `kuhn` — Kuhn poker: 3 cards, 12 information sets, a closed-form equilibrium.
+* `leduc` — Leduc hold'em: 6 cards, 2 rounds, 288 information sets.
+  `LeducRules::southey()` is the published game. `LeducRules::half_bet()` is
+  the one `noambrown/poker_solver` solves.
+
+Both implement `ExtensiveGame` (`games::extensive`). `BestResponse` works on
+any game behind that trait. `NashGap` carries both meanings of
+"exploitability": `nash_conv` is the sum, `exploitability` is half of it.
+Other programs may count 936 Leduc information sets, because they tell the
+suits apart. EPIC-127 has the details.
 
 # Variant status
 

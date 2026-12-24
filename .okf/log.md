@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-24
+* **Update**: Added the toy games to the [games](/modules/games.md) concept — Kuhn and Leduc behind the `ExtensiveGame` trait, and the two meanings of "exploitability" (EPIC-127).
+
 ## 2026-12-23
 * **Update**: Merged `audit.yml` into `security.yaml`; the [quality gate](/processes/quality-gate.md) now lists its triggers and its required check name.
 

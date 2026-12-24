@@ -32,6 +32,7 @@
 use std::collections::HashMap;
 
 use crate::PKError;
+use crate::games::extensive::{ExtensiveGame, TabularProfile, Turn};
 
 // ── KuhnCard ─────────────────────────────────────────────────────────────────
 
@@ -89,7 +90,7 @@ impl std::fmt::Display for KuhnCard {
 /// assert_eq!(KuhnAction::Call.to_string(), "Call");
 /// assert_eq!(KuhnAction::Fold.to_string(), "Fold");
 /// ```
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum KuhnAction {
     Check,
     Bet,
@@ -134,7 +135,7 @@ impl std::fmt::Display for KuhnAction {
 /// assert_eq!(h2.last(), Some(KuhnAction::Check));
 /// assert_eq!(h2.to_string(), "[Check]");
 /// ```
-#[derive(Clone, Debug, Default, Eq, Hash, PartialEq)]
+#[derive(Clone, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct KuhnHistory(Vec<KuhnAction>);
 
 impl KuhnHistory {
@@ -261,7 +262,7 @@ impl std::fmt::Display for KuhnHistory {
 /// assert_eq!(info.card, KuhnCard::Queen);
 /// assert_eq!(info.to_string(), "Q[Check]");
 /// ```
-#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct KuhnInfoSet {
     /// The card held by this player.
     pub card: KuhnCard,
@@ -1190,6 +1191,116 @@ impl KuhnStrategy {
     // ── Tests ────────────────────────────────────────────────────────────────────
 }
 
+// ── KuhnGame ─────────────────────────────────────────────────────────────────
+
+/// Kuhn poker as an [`ExtensiveGame`]. The deal is the root chance node.
+///
+/// # Domain
+///
+/// - **Role:** specification
+/// - **Invariants:**
+///   - every rule after the deal is [`KuhnState`]'s
+///
+/// # Examples
+///
+/// ```
+/// use pkcore::games::extensive::{ExtensiveGame, Turn};
+/// use pkcore::games::kuhn::KuhnGame;
+///
+/// let deals = KuhnGame.chance_outcomes(&KuhnGame.root());
+/// assert_eq!(deals.len(), 6);
+/// assert_eq!(KuhnGame.turn(&deals[0].0), Turn::Player(0));
+/// ```
+#[derive(Clone, Copy, Debug, Default)]
+pub struct KuhnGame;
+
+/// A state of [`KuhnGame`]: before the deal, or a [`KuhnState`] after it.
+///
+/// # Domain
+///
+/// - **Role:** value object
+///
+/// # Examples
+///
+/// ```
+/// use pkcore::games::kuhn::{KuhnCard, KuhnNode, KuhnState};
+///
+/// let state = KuhnState::new(KuhnCard::Jack, KuhnCard::King).unwrap();
+/// assert_ne!(KuhnNode::Dealt(state), KuhnNode::Deal);
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum KuhnNode {
+    Deal,
+    Dealt(KuhnState),
+}
+
+impl KuhnNode {
+    fn dealt(&self) -> Result<&KuhnState, PKError> {
+        match self {
+            KuhnNode::Deal => Err(PKError::NotDealt),
+            KuhnNode::Dealt(state) => Ok(state),
+        }
+    }
+}
+
+impl ExtensiveGame for KuhnGame {
+    type State = KuhnNode;
+    type Action = KuhnAction;
+    type InfoSet = KuhnInfoSet;
+
+    fn root(&self) -> KuhnNode {
+        KuhnNode::Deal
+    }
+
+    fn turn(&self, state: &KuhnNode) -> Turn {
+        match state {
+            KuhnNode::Deal => Turn::Chance,
+            KuhnNode::Dealt(state) => state.current_player().map_or(Turn::Terminal, Turn::Player),
+        }
+    }
+
+    fn chance_outcomes(&self, state: &KuhnNode) -> Vec<(KuhnNode, f64)> {
+        match state {
+            KuhnNode::Deal => DEALS
+                .iter()
+                .filter_map(|&(first, second)| KuhnState::new(first, second).ok())
+                .map(|state| (KuhnNode::Dealt(state), 1.0 / 6.0))
+                .collect(),
+            KuhnNode::Dealt(_) => vec![],
+        }
+    }
+
+    fn legal_actions(&self, state: &KuhnNode) -> Vec<KuhnAction> {
+        state.dealt().map_or_default(KuhnState::legal_actions)
+    }
+
+    fn apply(&self, state: &KuhnNode, action: KuhnAction) -> Result<KuhnNode, PKError> {
+        state.dealt()?.apply(action).map(KuhnNode::Dealt)
+    }
+
+    fn info_set(&self, state: &KuhnNode, player: usize) -> Result<KuhnInfoSet, PKError> {
+        if player > 1 {
+            return Err(PKError::InvalidPosition);
+        }
+        Ok(state.dealt()?.info_set(player))
+    }
+
+    fn payoff(&self, state: &KuhnNode) -> Result<[f64; 2], PKError> {
+        Ok(state.dealt()?.payoff()?.map(f64::from))
+    }
+}
+
+/// Every `KuhnStrategy` row is a distribution in `legal_actions` order, so
+/// this cannot fail.
+impl From<&KuhnStrategy> for TabularProfile<KuhnInfoSet> {
+    fn from(strategy: &KuhnStrategy) -> Self {
+        TabularProfile::from_valid_rows(strategy.table.iter().map(|(info_set, row)| {
+            let probs = row.iter().map(|(_, prob)| *prob).collect();
+            (info_set.clone(), probs)
+        }))
+    }
+}
+
 #[cfg(test)]
 #[allow(non_snake_case)]
 mod kuhn_tests {
@@ -1846,5 +1957,208 @@ mod kuhn_tests {
             "P1 Queen call prob: {}",
             probs[1].1
         );
+    }
+}
+
+#[cfg(test)]
+#[allow(non_snake_case)]
+mod games__kuhn__game_tests {
+    use super::*;
+    use crate::games::extensive::BestResponse;
+
+    const HISTORIES: [&[KuhnAction]; 4] = [
+        &[],
+        &[KuhnAction::Check],
+        &[KuhnAction::Bet],
+        &[KuhnAction::Check, KuhnAction::Bet],
+    ];
+
+    struct Fixture;
+
+    impl Fixture {
+        /// A strategy whose twelve second-action probabilities come from `prob`.
+        fn strategy(prob: impl Fn(usize) -> f64) -> KuhnStrategy {
+            let mut table = HashMap::new();
+            for (row, history) in HISTORIES.iter().enumerate() {
+                for (column, card) in [KuhnCard::Jack, KuhnCard::Queen, KuhnCard::King]
+                    .into_iter()
+                    .enumerate()
+                {
+                    let actions = if row < 2 {
+                        [KuhnAction::Check, KuhnAction::Bet]
+                    } else {
+                        [KuhnAction::Fold, KuhnAction::Call]
+                    };
+                    let second = prob(row * 3 + column);
+                    table.insert(
+                        KuhnInfoSet::new(card, KuhnHistory(history.to_vec())),
+                        vec![(actions[0], 1.0 - second), (actions[1], second)],
+                    );
+                }
+            }
+            KuhnStrategy::from_table(table)
+        }
+
+        fn mixed(seed: usize) -> KuhnStrategy {
+            Self::strategy(|cell| f64::from(u8::try_from((seed * 7 + cell * (seed + 3)) % 11).unwrap()) / 10.0)
+        }
+
+        /// What `player` wins when both sides follow `profile`.
+        fn expected(node: &KuhnNode, profile: &TabularProfile<KuhnInfoSet>, player: usize) -> f64 {
+            match KuhnGame.turn(node) {
+                Turn::Chance => KuhnGame
+                    .chance_outcomes(node)
+                    .iter()
+                    .map(|(child, prob)| prob * Self::expected(child, profile, player))
+                    .sum(),
+                Turn::Player(actor) => {
+                    let row = profile.get(&KuhnGame.info_set(node, actor).unwrap()).unwrap();
+                    KuhnGame
+                        .legal_actions(node)
+                        .into_iter()
+                        .zip(row)
+                        .map(|(action, prob)| {
+                            prob * Self::expected(&KuhnGame.apply(node, action).unwrap(), profile, player)
+                        })
+                        .sum()
+                }
+                Turn::Terminal => KuhnGame.payoff(node).unwrap()[player],
+            }
+        }
+
+        fn terminals(node: &KuhnNode, found: &mut Vec<KuhnNode>) {
+            match KuhnGame.turn(node) {
+                Turn::Chance => {
+                    for (child, _) in KuhnGame.chance_outcomes(node) {
+                        Self::terminals(&child, found);
+                    }
+                }
+                Turn::Player(_) => {
+                    for action in KuhnGame.legal_actions(node) {
+                        Self::terminals(&KuhnGame.apply(node, action).unwrap(), found);
+                    }
+                }
+                Turn::Terminal => found.push(node.clone()),
+            }
+        }
+    }
+
+    #[test]
+    fn kuhn_game_root_is_a_six_way_deal() {
+        let root = KuhnGame.root();
+        assert_eq!(KuhnGame.turn(&root), Turn::Chance);
+        let outcomes = KuhnGame.chance_outcomes(&root);
+        assert_eq!(outcomes.len(), 6);
+        for (index, (node, prob)) in outcomes.iter().enumerate() {
+            assert!((prob - 1.0 / 6.0).abs() < 1e-12);
+            assert_eq!(KuhnGame.turn(node), Turn::Player(0));
+            assert!(outcomes[..index].iter().all(|(other, _)| other != node));
+        }
+    }
+
+    #[test]
+    fn kuhn_game_payoffs_match_kuhn_state() {
+        let mut found = vec![];
+        Fixture::terminals(&KuhnGame.root(), &mut found);
+        assert_eq!(found.len(), 30, "6 deals, 5 endings each");
+        for node in found {
+            let KuhnNode::Dealt(state) = &node else {
+                panic!("the deal is not terminal");
+            };
+            assert_eq!(KuhnGame.payoff(&node).unwrap(), state.payoff().unwrap().map(f64::from));
+        }
+    }
+
+    #[test]
+    fn kuhn_game_deal_node_has_no_player_facts() {
+        let root = KuhnGame.root();
+        assert!(KuhnGame.legal_actions(&root).is_empty());
+        assert_eq!(KuhnGame.apply(&root, KuhnAction::Check), Err(PKError::NotDealt));
+        assert_eq!(KuhnGame.info_set(&root, 0), Err(PKError::NotDealt));
+        assert_eq!(KuhnGame.payoff(&root), Err(PKError::NotDealt));
+        let dealt = &KuhnGame.chance_outcomes(&root)[0].0;
+        assert!(KuhnGame.chance_outcomes(dealt).is_empty());
+        assert_eq!(KuhnGame.info_set(dealt, 2), Err(PKError::InvalidPosition));
+    }
+
+    #[test]
+    fn kuhn_strategy_becomes_a_profile() {
+        let profile = TabularProfile::from(&KuhnStrategy::gto(0.2).unwrap());
+        assert_eq!(profile.len(), 12);
+        let jack = KuhnInfoSet::new(KuhnCard::Jack, KuhnHistory::new());
+        assert_eq!(profile.get(&jack), Some([0.8, 0.2].as_slice()));
+    }
+
+    #[test]
+    fn kuhn_analytic_equilibrium_has_zero_nash_conv() {
+        for alpha in [0.0, 1.0 / 6.0, 1.0 / 3.0] {
+            let profile = TabularProfile::from(&KuhnStrategy::gto(alpha).unwrap());
+            let gap = BestResponse::nash_gap(&KuhnGame, &profile).unwrap();
+            assert!(gap.nash_conv.abs() < 1e-12, "alpha {alpha}: {gap:?}");
+            assert!((gap.best_response[0] + 1.0 / 18.0).abs() < 1e-12);
+        }
+    }
+
+    #[test]
+    fn generic_best_response_matches_the_enumeration() {
+        let mut strategies = vec![Fixture::strategy(|_| 0.5)];
+        strategies.extend((0..10).map(Fixture::mixed));
+        for (index, strategy) in strategies.iter().enumerate() {
+            let profile = TabularProfile::from(strategy);
+            for player in 0..2 {
+                let generic = BestResponse::value(&KuhnGame, &profile, player).unwrap();
+                let enumerated = strategy.best_response_value(player);
+                assert!(
+                    (generic - enumerated).abs() < 1e-12,
+                    "strategy {index}, player {player}: {generic} vs {enumerated}"
+                );
+            }
+        }
+    }
+
+    /// The number OpenSpiel pins in `exploitability_test.py`.
+    #[test]
+    fn kuhn_uniform_nash_conv_is_eleven_twelfths() {
+        let uniform = TabularProfile::uniform(&KuhnGame).unwrap();
+        let gap = BestResponse::nash_gap(&KuhnGame, &uniform).unwrap();
+        assert!((gap.nash_conv - 11.0 / 12.0).abs() < 1e-12, "{gap}");
+    }
+
+    #[test]
+    fn nash_gap_carries_both_conventions() {
+        let mut cfr = KuhnCfr::new();
+        cfr.train(1_000).unwrap();
+        let gap = BestResponse::nash_gap(&KuhnGame, &TabularProfile::from(&cfr.average_strategy())).unwrap();
+        assert!((gap.nash_conv - cfr.exploitability()).abs() < 1e-12);
+        assert!((gap.exploitability - gap.nash_conv / 2.0).abs() < 1e-15);
+        assert!(gap.nash_conv > 0.0);
+    }
+
+    #[test]
+    fn a_profile_with_a_missing_info_set_is_an_error() {
+        let full = TabularProfile::from(&KuhnStrategy::default());
+        let missing = KuhnInfoSet::new(KuhnCard::Queen, KuhnHistory::new().push(KuhnAction::Bet));
+        let mut profile = TabularProfile::default();
+        for (info_set, probs) in full.iter().filter(|(info_set, _)| **info_set != missing) {
+            profile.set(info_set.clone(), probs.to_vec()).unwrap();
+        }
+        assert_eq!(profile.len(), 11);
+        assert_eq!(BestResponse::nash_gap(&KuhnGame, &profile), Err(PKError::Incomplete));
+    }
+
+    #[test]
+    fn best_response_strategy_attains_its_value() {
+        for player in 0..2 {
+            let mut profile = TabularProfile::from(&Fixture::mixed(4));
+            let value = BestResponse::value(&KuhnGame, &profile, player).unwrap();
+            let reply = BestResponse::strategy(&KuhnGame, &profile, player).unwrap();
+            assert_eq!(reply.len(), 6);
+            for (info_set, probs) in reply.iter() {
+                assert_eq!(probs.iter().filter(|prob| **prob == 1.0).count(), 1);
+                profile.set(info_set.clone(), probs.to_vec()).unwrap();
+            }
+            let played = Fixture::expected(&KuhnGame.root(), &profile, player);
+            assert!((played - value).abs() < 1e-12, "player {player}: {played} vs {value}");
+        }
     }
 }

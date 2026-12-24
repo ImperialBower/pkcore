@@ -108,13 +108,13 @@ Read each EPIC before trusting it as a plan.
 - **EPIC-126 — Lean Proofs** — **new**, Planned, nothing built. A Lean 4
   model of one hand's betting in `proofs/lean/`, outside the cargo build.
   Proves INV-1–4 and INV-50–52. Phase 7 (Aeneas) is gated on Phase 6.
-- **EPIC-127 / 128 / 129 — the solver-gap EPICs** — **new** (2026-12-24),
-  Planned, nothing built. From
+- **EPIC-127 / 128 / 129 — the solver-gap EPICs** — **new** (2026-12-24).
+  127 is built (`0.26.0`). 128 and 129 are planned. From
   [`ANALYSIS_Noam_Brown_Poker_Solver.md`](analysis/ANALYSIS_Noam_Brown_Poker_Solver.md).
   [127](epics/EPIC-127_Leduc_and_the_Game_Trait.md): Leduc, an
   `ExtensiveGame` trait, a generic best response.
   [128](epics/EPIC-128_The_Algorithm_Bench.md): textbook CFR family, MCCFR
-  and Fictitious Play behind a `tabular` feature; waits on 127.
+  and Fictitious Play behind a `tabular` feature; **next up**.
   [129](epics/EPIC-129_The_River_Oracle.md): subgame JSON, weighted ranges,
   a working early stop, and a cross-check against an independent river
   solver; does not wait on the others, and feeds EPIC-130 items 1b and 1d.

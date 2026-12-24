@@ -35,6 +35,14 @@ ref = "games::kuhn"
 why = "Kuhn poker, a separate toy game with its own rules"
 
 [[not-this-kernel]]
+ref = "games::leduc"
+why = "Leduc hold'em, a separate toy game with its own rules"
+
+[[not-this-kernel]]
+ref = "games::extensive"
+why = "a trait and an exact best response for the toy games; no table rule"
+
+[[not-this-kernel]]
 ref = "analysis::gto"
 why = "heads-up GTO solver; a sibling engine that reads hands and never changes a table"
 
