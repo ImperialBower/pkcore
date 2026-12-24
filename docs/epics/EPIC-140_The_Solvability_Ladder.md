@@ -374,8 +374,8 @@ solver is required, so `ExternalSampling` is out
 
 **Why powers of ten and no named bands.** There are no measured numbers
 yet. A band called "bot-proof" written today would be a guess. Powers of
-ten need no guess. Named bands, and what "optimal" means, are Open
-decision 1.
+ten need no guess. Named bands, and what "optimal" means, wait for the
+first table (Open decision 1, decided as option A).
 
 ### `examples/variant_ladder.rs`
 
@@ -399,13 +399,11 @@ The default ladder, one dial moved at a time from the Kuhn or Leduc rung:
 
 ## Open decisions
 
-1. **What "optimal" means.** The harness gives two axes. The developer
-   must say which corner is the goal.
-   - **A (recommended):** decide after the first table exists. Ship the
-     two-part label with no named bands. Write the bands in
-     `docs/EPIC-140_RESULTS.md` from real numbers.
-   - **B:** fix it now as "high cost, low hands-to-show": hard for a bot
-     to solve, yet skill still shows inside one human session.
+1. **What "optimal" means.** The harness gives two axes. **Decided
+   2026-12-24: option A.** Decide after the first table exists. Ship the
+   two-part label with no named bands. Write the bands in
+   `docs/EPIC-140_RESULTS.md` from real numbers (item 4d). The option not
+   taken was to fix it now as "high cost, low hands-to-show".
 2. **Who the novice is.** `Uniform` and `Early` are stand-ins. A profile
    fitted to real human play would be better. That needs data pkcore does
    not have. Deferred.
@@ -469,7 +467,8 @@ The default ladder, one dial moved at a time from the Kuhn or Leduc rung:
   the commit, the solver, the target and the state limit.
 - [ ] **4c.** Write what each dial did to each measure, in plain words.
   Name each rung that went over budget.
-- [ ] **4d.** Settle Open decision 1 with the developer.
+- [ ] **4d.** With the developer, name the bands and say what "optimal"
+  means, from the numbers in 4b (Open decision 1, option A).
 
 ### Phase 5 — Docs
 
