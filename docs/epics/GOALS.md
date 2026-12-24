@@ -7,7 +7,7 @@ spots.**
 
 Why: the comparison found three gaps. pkcore has one toy game, one textbook
 algorithm, and a river solver that no other solver has ever checked. The
-plans are EPIC-127, EPIC-128 and EPIC-129 in `docs/epics/`. Nothing is built.
+plans are EPIC-127, EPIC-128 and EPIC-129 in `docs/epics/`.
 
 Set: 2026-12-24
 
@@ -20,7 +20,7 @@ Set: 2026-12-24
 | D-3 | Every algorithm runs on Leduc beside the reference numbers (EPIC-128, the rest) | Run (new): `cargo run --features full --example toy_bench -- --game leduc --oracle`<br>See: rows for CFR, CFR+, Linear CFR, DCFR, MCCFR and Fictitious Play, with the oracle's row under each; at 1,600 each deterministic pkcore cell is at most twice the oracle's, except plain `cfr`, which is at most 2.5 times, and simultaneous `linear cfr`, which is at most 3 times (EPIC-128, As built 1) | shown 2026-12-24 868c6230 |
 | D-4 | The river solver stops at its target and reports percent of pot (EPIC-129, items 3c and 3d) | Run: `cargo run --features full --example gto_solver`<br>See: `Iterations run` is less than `Max iters`, and the exploitability line also shows percent of pot | shown 2026-12-24 df666770 |
 | D-5 | pkcore reads a river spot and the oracle's strategy from files, and its best response agrees with the oracle (EPIC-129, Phases 1–4) | Run (new): `cargo test --features full --test oracle_river`<br>See: `test result: ok`, with all five fixtures checked and no oracle binary needed | shown 2026-12-24 6eaf17e3 |
-| D-6 | The live cross-check runs with one command (EPIC-129, items 0d, 4b, 4e) | Run (new): `make oracle-river`<br>See: a table of five rows; each score is within `1e-6 × pot` of the oracle's number, and each game value differs by less than 0.5% of pot | doing |
+| D-6 | The live cross-check runs with one command (EPIC-129, items 0d, 4b, 4e) | Run (new): `make oracle-river`<br>See: a table of five rows; each score is within `1e-6 × pot` of the oracle's number, and each game value differs by less than 0.5% of pot | shown 2026-12-24 e743781a |
 
 Status is `todo`, `doing`, or `shown <YYYY-MM-DD> <short commit>`.
 
