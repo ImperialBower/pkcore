@@ -623,8 +623,8 @@ Exit criteria:
 1. Every algorithm in [Scope](#scope) runs on Kuhn and on Leduc through one
    `TabularSolver` loop.
 2. `tests/toy_convergence.rs` is green: no deterministic row is worse than
-   twice the oracle's at 1,600 iterations, except plain CFR on Leduc, which has
-   a limit of 2.5 ([As built](#as-built), item 1).
+   twice the oracle's at 1,600 iterations, except two rows on
+   Leduc: plain CFR (limit 2.5) and simultaneous Linear CFR (limit 3) ([As built](#as-built), item 1).
 3. On Kuhn, alternating CFR+ is at least ten times closer to equilibrium
    than vanilla CFR at 1,600 iterations.
 4. Two runs with the same configuration, and the same seed where there is
@@ -640,13 +640,13 @@ Exit criteria:
 
 Where the code differs from the sketches, and why.
 
-1. **Plain CFR on Leduc misses exit criterion 2.** At 1,600 iterations it is
-   2.31 times the oracle. The limit is 2. The freeze rule is the cause, and
+1. **Plain CFR and Linear CFR, simultaneous, miss exit criterion 2 on Leduc.**
+   At 1,600 iterations they are 2.31 and 2.51 times the oracle. The limit is 2. The freeze rule is the cause, and
    Risk 1 expected it. The proof is in the
    [analysis](../analysis/ANALYSIS_Noam_Brown_Poker_Solver.md), section "pkcore
-   beside the reference". `tests/toy_convergence.rs` keeps this row in its own
-   test with a limit of 2.5. Every other row keeps the limit of 2. **Decided**
-   (owner, 2026-12-24): 2.5 for this one row. D-3 in `GOALS.md` says the same.
+   beside the reference". `tests/toy_convergence.rs` keeps each row in its
+   own test. Every other row keeps the limit of 2. **Decided** (owner,
+   2026-12-24): 2.5 for plain CFR and 3 for Linear CFR. D-3 in `GOALS.md` says the same.
 2. **No `pending` buffer.** The solver reads all strategies before a walk
    starts. That gives the freeze rule without a second set of vectors.
 3. **The game is laid out once.** `Cfr::new` builds a list of all states, and

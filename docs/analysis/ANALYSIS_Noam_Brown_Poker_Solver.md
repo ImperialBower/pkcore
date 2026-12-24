@@ -334,8 +334,10 @@ What the tables say.
 Measured on 2026-12-24 with pkcore `0.26.0` (EPIC-128). Rows without "oracle"
 are pkcore. MCCFR uses seed 7 in both programs, but not the same random
 generator. A release build does both tables in about 5 seconds. The reference
-has no row for Linear CFR, for alternating DCFR, or for the other forms of
-Fictitious Play.
+has no row for alternating DCFR or for the other forms of Fictitious Play. Its
+program has no Linear CFR option, so those rows are its DCFR with all three
+exponents forced to 1. The same method with the default exponents gives its
+normal Kuhn DCFR row.
 
 ```sh
 cargo run --features full --example toy_bench -- --oracle
@@ -354,7 +356,9 @@ cargo run --features full --example toy_bench -- --oracle
 | cfr+ (alt) | 0.003411 | 0.002797 | 0.001194 | 0.000295 | 0.000254 | 0.000141 | 0.000052 |
 | cfr+ (alt), oracle | 0.003411 | 0.002797 | 0.001194 | 0.000295 | 0.000254 | 0.000141 | 0.000052 |
 | linear cfr | 0.052043 | 0.035799 | 0.025946 | 0.018440 | 0.012743 | 0.008715 | 0.006551 |
+| linear cfr, oracle | 0.033919 | 0.021756 | 0.026983 | 0.016758 | 0.007875 | 0.009614 | 0.007348 |
 | linear cfr (alt) | 0.007079 | 0.002372 | 0.001089 | 0.000527 | 0.000287 | 0.000125 | 0.000057 |
+| linear cfr (alt), oracle | 0.046265 | 0.033295 | 0.023999 | 0.017193 | 0.012276 | 0.008739 | 0.006206 |
 | dcfr | 0.071227 | 0.032127 | 0.017753 | 0.010043 | 0.009231 | 0.003996 | 0.003762 |
 | dcfr, oracle | 0.063903 | 0.024247 | 0.011490 | 0.011264 | 0.006842 | 0.003955 | 0.002237 |
 | dcfr (alt) | 0.008593 | 0.003198 | 0.001666 | 0.000909 | 0.000444 | 0.000190 | 0.000131 |
@@ -384,7 +388,9 @@ cargo run --features full --example toy_bench -- --oracle
 | cfr+ (alt) | 0.082076 | 0.026805 | 0.011122 | 0.003243 | 0.000881 | 0.000229 | 0.000065 |
 | cfr+ (alt), oracle | 0.082076 | 0.026805 | 0.011122 | 0.003250 | 0.000898 | 0.000224 | 0.000066 |
 | linear cfr | 0.301731 | 0.193782 | 0.118188 | 0.076610 | 0.047417 | 0.026360 | 0.019805 |
+| linear cfr, oracle | 0.086865 | 0.061432 | 0.035414 | 0.025147 | 0.016775 | 0.011418 | 0.007906 |
 | linear cfr (alt) | 0.098153 | 0.047306 | 0.025161 | 0.011418 | 0.006974 | 0.004777 | 0.002772 |
+| linear cfr (alt), oracle | 0.125646 | 0.063491 | 0.043742 | 0.030078 | 0.025729 | 0.020262 | 0.016330 |
 | dcfr | 0.246940 | 0.098611 | 0.042278 | 0.021355 | 0.010554 | 0.005731 | 0.003586 |
 | dcfr, oracle | 0.054939 | 0.036777 | 0.029152 | 0.023560 | 0.018403 | 0.013352 | 0.009717 |
 | dcfr (alt) | 0.052610 | 0.014813 | 0.004588 | 0.001329 | 0.000426 | 0.000178 | 0.000078 |
@@ -412,6 +418,13 @@ What the tables say.
   reference does not. This was tested, not assumed. A throwaway program with
   in-place updates gave the reference's Kuhn row to six digits, and `0.108020
   0.066034 0.038713 0.025884` for the first four Leduc cells.
+- **Linear CFR, simultaneous, is worse in pkcore on Leduc** in every cell: at
+  1,600 it is `0.019805` against `0.007906`, which is 2.51 times. The freeze
+  rule is the main cause. With in-place updates the same throwaway program gave
+  `0.008510`. It did not give the reference's row exactly, so another small
+  difference is left, and it is not explained. On Kuhn, pkcore is worse in four
+  of seven cells and better at 1,600. Alternating Linear CFR is better in pkcore
+  in every cell of both games.
 - **DCFR (simultaneous) is worse in pkcore on Kuhn in all cells but one, and at 25 to 100
   iterations on Leduc.** It has the same difference in update rule. That cause
   was not tested on its own. From 200 iterations on Leduc, pkcore is better.

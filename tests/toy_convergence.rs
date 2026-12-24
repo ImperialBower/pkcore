@@ -15,11 +15,14 @@ use serde_json::Value;
 
 const PLAIN: (CfrVariant, UpdateOrder) = (CfrVariant::Vanilla, UpdateOrder::Simultaneous);
 
-/// Every other row that pkcore and the fixture both have.
-const OTHERS: [(CfrVariant, UpdateOrder); 4] = [
+const LINEAR: (CfrVariant, UpdateOrder) = (CfrVariant::linear(), UpdateOrder::Simultaneous);
+
+/// Every other CFR row that pkcore and the fixture both have.
+const OTHERS: [(CfrVariant, UpdateOrder); 5] = [
     (CfrVariant::Vanilla, UpdateOrder::Alternating),
     (CfrVariant::CfrPlus, UpdateOrder::Simultaneous),
     (CfrVariant::CfrPlus, UpdateOrder::Alternating),
+    (CfrVariant::linear(), UpdateOrder::Alternating),
     (DCFR, UpdateOrder::Simultaneous),
 ];
 
@@ -74,7 +77,7 @@ impl Oracle {
 
 #[test]
 fn kuhn_is_within_twice_the_oracle() {
-    Oracle::check("kuhn", &KuhnGame, 2.0, &[PLAIN]);
+    Oracle::check("kuhn", &KuhnGame, 2.0, &[PLAIN, LINEAR]);
     Oracle::check("kuhn", &KuhnGame, 2.0, &OTHERS);
 }
 
@@ -103,6 +106,17 @@ fn fictitious_play_is_within_twice_the_oracle_on_leduc() {
 #[test]
 fn leduc_plain_cfr_misses_twice_the_oracle_by_a_known_amount() {
     Oracle::check("leduc", &LeducGame::new(LeducRules::half_bet()).unwrap(), 2.5, &[PLAIN]);
+}
+
+/// Known miss: 2.51 times the reference, for the same reason as plain CFR.
+#[test]
+fn leduc_linear_cfr_misses_twice_the_oracle_by_a_known_amount() {
+    Oracle::check(
+        "leduc",
+        &LeducGame::new(LeducRules::half_bet()).unwrap(),
+        3.0,
+        &[LINEAR],
+    );
 }
 
 /// Lanctot et al. (2017) give -0.085606424078 for player 0. The true value is
