@@ -11,7 +11,8 @@
 > Since `db901cc3`: `0.25.1` fixed DEFECT_054 and DEFECT_055; `0.25.2` and
 > `0.25.3` changed docs, example comments and CI only. Markers 58, `fn test_`
 > 329, 31 `#[deprecated]` — unchanged. One new 🤖 item: `Game` does not check
-> for repeated cards. Review not re-run (last: 2026-12-19).
+> for repeated cards. Review not re-run (last: 2026-12-19). Second pass the
+> same day at `220e437d`: no code change, no new items.
 >
 > **Refreshed 2026-12-19** against `main` @ `db901cc3`, pkcore `0.25.0`
 > (tagged). Since `11948b5b`: `0.24.x` (`rusqlite` 0.44, release-workflow
