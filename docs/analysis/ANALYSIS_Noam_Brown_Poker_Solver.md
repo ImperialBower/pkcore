@@ -1,0 +1,425 @@
+# Gap Analysis: `noambrown/poker_solver` and pkcore
+
+> **Provenance.** Written 2026-12-24. pkcore `main` @ `682f4ddf` (`0.25.4`,
+> `Cargo.toml:4`). `noambrown/poker_solver` @ `6a10442` (2026-01-05, MIT,
+> two commits), read from a local checkout at
+> `~/src/github.com/noambrown/poker_solver`.
+>
+> **What was run.** The reference Python solver, on Kuhn and Leduc, with
+> `python3 -I -B` (Python 3.13.7). Its numbers are in
+> [Reference numbers](#reference-numbers).
+>
+> **What was not run.** The C++ river solver was not built. The Python river
+> solver and the GUI were not run. No pkcore test was run. Every statement
+> about those parts comes from reading the code, and says so where it
+> matters.
+>
+> **Citations.** `ps:` means a path inside the `poker_solver` checkout.
+> Every other path is in pkcore.
+
+## Verdict
+
+`poker_solver` is small (7,858 lines, 39 files) and does one thing well: it
+solves one river betting round, fast, with every standard algorithm, and it
+shows the algorithms side by side on two toy games first.
+
+pkcore's solver is broader and better tested, and it is slow and narrow in
+exactly the places `poker_solver` is strong.
+
+| | `poker_solver` | pkcore |
+|---|---|---|
+| Toy games | Kuhn, Leduc | Kuhn |
+| Algorithms | CFR, CFR+, Linear CFR, DCFR, MCCFR, Fictitious Play | CFR, CFR+, DCFR |
+| Update order | simultaneous or alternating | one mixed scheme, logged as debt |
+| Hold'em streets | river | river and turn |
+| River tree | bets, raises, all-in, raise cap | bets only |
+| Ranges | weight per exact hand | no weights reach the solver |
+| Showdown cost | linear in hands | quadratic in hands |
+| Spot as a file | yes, JSON | no |
+| Tests | none | 47 in the solver file, 54 in Kuhn |
+| Checked against another solver | no | no |
+
+Most of the speed and tree gaps are **already planned** in the `pksolver`
+block (EPIC-130 to EPIC-139). Three gaps are not planned anywhere. They are
+the three new EPICs:
+
+- [EPIC-127 Leduc Poker and the Game Trait](../epics/EPIC-127_Leduc_and_the_Game_Trait.md)
+- [EPIC-128 The Algorithm Bench](../epics/EPIC-128_The_Algorithm_Bench.md)
+- [EPIC-129 The River Oracle](../epics/EPIC-129_The_River_Oracle.md)
+
+---
+
+## What `poker_solver` is
+
+**Layout.** `ps:python/` is the reference (1,601 lines of algorithms, 704 of
+games, 2,435 of command-line and GUI). `ps:cpp/` is the fast river solver
+(2,895 lines). There is no test directory, no Makefile and no CI, although
+`ps:AGENTS.md:7`, `:15` and `:21` describe them.
+
+**Games.**
+
+- Kuhn poker (`ps:python/src/games/kuhn.py`, 94 lines).
+- Leduc poker (`ps:python/src/games/leduc.py`, 243 lines). Ante 1, at most
+  two bets a round (`:10`), bets of **1 and 2** (`:71`). The published game
+  uses 2 and 4. This is a half-bet Leduc. Its game value is not the one in
+  the papers.
+- One river betting round of no-limit hold'em
+  (`ps:python/src/games/river_holdem.py`, 367 lines).
+
+All three expose the same informal interface: `initial_state`,
+`is_terminal`, `current_player`, `chance_outcomes`, `legal_actions`,
+`next_state`, `infoset_key`, `terminal_utility`. The toy-game algorithms
+are written once against it.
+
+**Algorithms on the toy games.**
+
+| Algorithm | Where | Options |
+|---|---|---|
+| CFR | `ps:python/src/algorithms/cfr.py:20` | simultaneous or alternating (`:127-138`) |
+| CFR+ | same, `use_plus` (`:11`) | floor applied after the walk (`:43-58`); linear averaging (`:117-118`) |
+| DCFR | same, `use_dcfr` (`:14-17`) | α 1.5, β 0, γ 2; discount at `ps:python/src/algorithms/infoset.py:34-51` |
+| External-sampling MCCFR | `ps:python/src/algorithms/mccfr.py:15` | seeded (`:12`) |
+| Fictitious Play | `ps:python/src/algorithms/fictitious_play.py:32` | optimistic, linear, alternating (`:10-13`) |
+| Best response, exploitability | `ps:python/src/algorithms/evaluation.py:36-129` | exact; `0.5 × (br0 + br1)` (`:126-129`) |
+
+**The river solver.**
+
+- **Config** (`ps:python/src/games/river_holdem.py:128-143`): board, pot,
+  one stack per player, pot-fraction bet sizes, six optional per-player
+  lists (first bet, first raise, later raises, for each of the two
+  players), an all-in switch, a raise cap, and per-hand weights for each
+  range.
+- **Tree** (`:211-275`): check or bet; facing a bet, call, fold or raise.
+  A bet is `round(pot × size)`, capped at the stack (`:233-236`). A raise
+  is sized on the pot after the call (`:257-261`). All-in is added if the
+  switch is on (`:239`, `:270`). A bet counts toward the raise cap
+  (`:249`, `:349`).
+- **Vector form.** One information set per public history, holding a row
+  per hand (`ps:python/src/algorithms/vector_cfr.py:31-38`). The walk
+  carries one reach number per hand.
+- **Showdown in linear time**
+  (`ps:python/src/algorithms/vector_eval.py:83-124`,
+  `ps:cpp/src/vector_eval.cpp:90-131`): sort the opponent's hands by
+  strength once, take running sums of their reach, read each hand's
+  win, tie and lose weight from the sums, then subtract the opponent
+  hands that share a card with it. A quadratic version is kept for
+  checking (`ps:python/src/algorithms/naive_eval.py:16-42`).
+- **Algorithms:** CFR, CFR+, Linear CFR and DCFR in C++
+  (`ps:cpp/src/trainer.h:9-14`), always alternating
+  (`ps:cpp/src/trainer.cpp:366-368`); MCCFR with an optional linear
+  weighting (`ps:cpp/src/mccfr.h:13`, `ps:cpp/src/mccfr.cpp:119-139`);
+  Fictitious Play in Python only
+  (`ps:python/src/algorithms/vector_fp.py:32`).
+- **Storage:** flat arrays per node (`ps:cpp/src/trainer.cpp:13-25`),
+  `float` by default, `double` with a build switch
+  (`ps:cpp/src/trainer.h:22-27`, `ps:cpp/CMakeLists.txt:12`).
+- **Output:** exploitability at chosen iteration counts, in chips and in
+  percent of pot, with seconds (`ps:cpp/src/main.cpp:451-463`); a stop at a
+  target (`:51`); a JSON dump of the whole strategy (`:222-290`).
+- **GUI** (`ps:python/src/cli/subgame_gui.py`, 2,108 lines, Tk): a 13×13
+  range grid with a paint brush and per-combo weights, a tree form, save
+  and load of the subgame JSON, a run button that calls the C++ binary
+  (`:1535`), and a solution view with reach probabilities.
+
+**Hand evaluation.** Seven cards are scored by trying all 21 five-card
+subsets (`ps:python/src/games/river_holdem.py:94-102`). This runs once per
+hand at setup, so its cost does not matter there.
+
+---
+
+## What pkcore has
+
+**The hold'em solver** (`src/analysis/gto/`, 17,959 lines with its range
+tables).
+
+- **Variants:** `CfrVariant { Vanilla, CfrPlus, Discounted { alpha, beta,
+  gamma } }` (`src/analysis/gto/solver_config.rs:53-78`). Default DCFR
+  `1.5 / 0 / 2` (`:80-90`).
+- **Traversal:** one walk per `(oop_hand, ip_hand)` pair
+  (`src/analysis/gto/solver.rs:831-856`, `:1209-1220`). Regrets change in
+  place between pairs. Cost per iteration is hands × hands × nodes.
+- **Showdowns:** a `HashMap` from hand pair to winner, built once
+  (`src/analysis/gto/solver.rs:104`).
+- **Trees:** river and turn (`GameTree::build_river`, `build_turn`). The
+  turn tree has a chance node for the river card. Bets only: facing a bet,
+  fold or call (`src/analysis/gto/game_tree.rs:808-812`). Bets cap at the
+  stack (`:969-986`).
+- **Sizes:** one list per street, shared by both players
+  (`src/analysis/gto/solver_config.rs:321-328`), as exact fractions
+  (`:119-122`). Chips round down (`:267-272`).
+- **Ranges:** `Combos`, a set, parsed from range strings. No weights reach
+  the solver (`src/analysis/gto/solver.rs:844-850`).
+- **Exploitability:** exact, not clairvoyant since `DEFECT_031`
+  (`src/analysis/gto/solver.rs:1086-1089`), in chips per hand
+  (`:210`).
+- **Results:** `SolverResult` to JSON or binary, and a disk cache
+  (`src/analysis/gto/solver.rs:323`, `src/analysis/gto/solver_cache.rs`).
+- **Tests:** a polarised river with a hand-worked equilibrium
+  (`src/analysis/gto/solver.rs:2091-2153`), and bit-for-bit repeatability.
+
+**Kuhn** (`src/games/kuhn.rs`, 1,850 lines): the game, the closed-form
+equilibrium (`:664`), a vanilla CFR trainer (`:827`), exact best response
+by listing all 64 pure policies (`:1073-1076`), and a test that the game
+value converges to −1/18 (`tests/kuhn_poker.rs:242-244`).
+
+**Around it:** a lookup-table hand evaluator, a multi-way equity engine, a
+full table engine for several poker variants, typed errors, and a rule
+against `unwrap` in library code. `poker_solver` has none of these
+and does not try to.
+
+---
+
+## The gaps
+
+"Planned" means an EPIC already covers it. Those rows need no new EPIC.
+
+| # | Capability | `poker_solver` | pkcore today | Covered by |
+|---|---|---|---|---|
+| 1 | Leduc poker | yes (`ps:python/src/games/leduc.py`) | none; a search for `leduc` in `src/` finds nothing | **EPIC-127 (new)**. EPIC-131 only assumes one exists (`docs/epics/EPIC-131_Vectorised_Engine.md:160-161`) |
+| 2 | One game interface for all toy games | yes, informal | none; no `trait` in `src/games/` | **EPIC-127 (new)** |
+| 3 | Best response for any game | yes (`ps:python/src/algorithms/evaluation.py:36`) | Kuhn only, 64-policy list (`src/games/kuhn.rs:1073`) | **EPIC-127 (new)** |
+| 4 | One meaning of "exploitability" | yes, half the sum | two: sum in Kuhn (`src/games/kuhn.rs:963-966`), half the gap in hold'em (`src/analysis/gto/solver.rs:1086-1089`) | **EPIC-127 (new)**, `NashGap` |
+| 5 | Textbook CFR update order | partly, see [Findings](#findings-in-poker_solver) | no; in place, pair by pair (`docs/TECHNICAL_DEBT.md:460`) | **EPIC-128 (new)** for toy games; EPIC-131 for hold'em |
+| 6 | Alternating updates | yes | no; out of scope in EPIC-16 (`docs/epics/EPIC-16_DCFR.md:282-290`) | **EPIC-128 (new)**; EPIC-131 (`:95-99`) |
+| 7 | Linear CFR by name | yes (`ps:cpp/src/trainer.h:12`) | no | **EPIC-128 (new)**, `CfrVariant::linear()` |
+| 8 | External-sampling MCCFR | yes | no; out of scope in EPIC-15 and EPIC-16 | **EPIC-128 (new)**, toy games only |
+| 9 | Fictitious Play | yes | no | **EPIC-128 (new)** |
+| 10 | Convergence table across algorithms | yes (`ps:python/src/cli/run_exploitability.py:19`) | no; two "faster than vanilla" tests use an all-tie board (`docs/TECHNICAL_DEBT.md:459`) | **EPIC-128 (new)** |
+| 11 | A spot as a file | yes (`ps:README.md:34-55`) | no; `SolverConfig` has no serde (`src/analysis/gto/solver_config.rs:408`) | **EPIC-129 (new)**. EPIC-130 plans a TOML file for pksolver only (`:116`) |
+| 12 | A strategy as a readable file | yes, keyed by history with labels | node ids and indexes, no labels (`src/analysis/gto/solver.rs:207-221`) | **EPIC-129 (new)** |
+| 13 | A check against another solver | no | no; planned without a named oracle (`docs/epics/EPIC-130_Reference_Spot.md:117`, `:198`) | **EPIC-129 (new)** names one, river only |
+| 14 | Per-hand weights into the solver | yes | no (`src/analysis/gto/solver.rs:844-850`) | **EPIC-129 (new)** for the reference solver; EPIC-131 item 3 (`:100`) for the engine |
+| 15 | Stop at a target | yes (`ps:cpp/src/main.cpp:51`) | field exists, never read (`docs/TECHNICAL_DEBT.md:462`) | **EPIC-129 (new)** |
+| 16 | Exploitability in percent of pot | yes (`ps:cpp/src/main.cpp:455`) | chips only | **EPIC-129 (new)**; EPIC-134 for the engine |
+| 17 | All-in as a switch | yes | no; oversize bets cap (`src/analysis/gto/game_tree.rs:969-986`) | **EPIC-129 (new)**; EPIC-132 for the engine |
+| 18 | Raises and a raise cap | yes | no (`src/analysis/gto/game_tree.rs:808-812`) | Planned: EPIC-132 (`docs/epics/EPIC-132_Trees.md:10-15`) |
+| 19 | Per-player size lists | yes, in Python | no | Planned: EPIC-132 |
+| 20 | Separate "first raise" and "later raise" lists | yes, in Python | no | **Not planned.** EPIC-132 does not split them. See [Changes to planned EPICs](#changes-to-planned-epics) |
+| 21 | Range-at-once traversal | yes | no | Planned: EPIC-131 (`:10-17`) |
+| 22 | Linear-time showdown with blockers | yes | no | Planned: EPIC-131 (`:50-55` in that document) |
+| 23 | Flat arrays for regrets | yes | nested `HashMap`s (`src/analysis/gto/regret.rs:97`) | Planned: EPIC-131 |
+| 24 | `float` or `double` switch | yes | `f64` only | Not needed. EPIC-131 fixes `f32` storage; EPIC-133 adds `i16` |
+| 25 | A range editor and a solution viewer | yes, Tk | none in pkcore | Planned: EPIC-137, in pkgto-web |
+| 26 | Reach probabilities in the viewer | yes | — | **Not named** in EPIC-137. See [Changes to planned EPICs](#changes-to-planned-epics) |
+
+**Where pkcore is ahead.** These are not gaps to close; they are reasons the
+comparison is not one-sided.
+
+- A turn tree with a river chance node. `poker_solver` is river only.
+- Range strings (`"66+, AJo"`). `poker_solver` takes a list of exact hands.
+- Exact chip arithmetic. `poker_solver` rounds a decimal.
+- An analytic test with a known answer. `poker_solver` has no tests.
+- Typed errors, a disk cache, saved results.
+- A written record of its own solver defects (`DEFECT_029`, `030`, `031`,
+  `045`).
+
+---
+
+## Findings in `poker_solver`
+
+These matter because EPIC-129 uses it as an oracle. All are from reading.
+None was confirmed by a run, except where stated.
+
+1. **No tests.** `ps:python/tests` does not exist (checked with `ls`).
+   `ps:AGENTS.md:7` and `:31` describe it. The repo's correctness rests on
+   its convergence numbers.
+2. **Leduc is not the published Leduc.** Bets are 1 and 2
+   (`ps:python/src/games/leduc.py:71`). Numbers from it cannot be compared
+   with the literature. EPIC-127 models both rule sets for this reason.
+3. **The C++ loader ignores the six per-player size lists.** A search for
+   `oop_first` in `ps:cpp/` finds nothing; the loader reads `bet_sizes`,
+   `include_all_in` and `max_raises`
+   (`ps:cpp/src/subgame_config.cpp:379-386`). `ps:README.md:53-54` says the
+   lists are optional and does not say the C++ solver drops them. The GUI
+   writes them into the file it hands to the C++ binary
+   (`ps:python/src/cli/subgame_gui.py:262-270`, `:1535`). So a spot with
+   advanced sizes is solved without them. EPIC-129's fixtures use
+   `bet_sizes` only, and item 0c confirms this by running.
+4. **Python and C++ round a half chip differently.** Python's `round`
+   rounds a half to the even number
+   (`ps:python/src/games/river_holdem.py:233`). C++ `std::round` rounds it
+   away from zero (`ps:cpp/src/river_game.cpp:54`). A pot of 1001 with a
+   half-pot bet gives 500 in one and 501 in the other. This is from the
+   language rules, not from a run.
+5. **Vanilla CFR on the toy games changes regrets during the walk.**
+   Without `use_plus`, a regret is added at once
+   (`ps:python/src/algorithms/cfr.py:38-41`), and a later visit to the same
+   information set in the same iteration reads it (`:84`). CFR+ defers
+   (`:43-58`). So "CFR" in its table is the in-place form. pkcore's
+   `KuhnCfr` does the same (`src/games/kuhn.rs:878-880`). EPIC-128 builds
+   the form where the strategy is frozen for the whole iteration.
+6. **Fictitious Play averages per information set without reach weights**
+   (`ps:python/src/algorithms/fictitious_play.py:26-29`, `:70-82`). The
+   published extensive-form method weights the average by the probability
+   of reaching the set (Heinrich, Lanctot and Silver 2015). On Kuhn its
+   numbers fall. On Leduc they stop falling: `0.030929` at 800 iterations
+   and `0.043996` at 1,600 (measured, see below). That fits the reading.
+   It does not prove it; no other cause was ruled out. EPIC-128 builds the
+   published form, and its test 4a makes the difference visible.
+7. **Linear weighting applies only with CFR+ in the toy trainer**
+   (`ps:python/src/algorithms/cfr.py:117-118`). There is no Linear CFR on
+   the toy games; the name exists only in C++
+   (`ps:cpp/src/trainer.cpp:347-349`).
+8. **The build uses `-ffast-math` and `-march=native`**
+   (`ps:cpp/CMakeLists.txt:32`). Results can differ between machines in
+   the last digits. EPIC-129 compares within a tolerance, not by bits.
+9. **The documents describe more than exists.** `ps:AGENTS.md:4` lists an
+   algorithm named FLOP; no code has it. `ps:README.md:36` says "both C++
+   solvers"; there is one. `ps:AGENTS.md:27` and `:37` mention Rust; there
+   is none.
+
+---
+
+## Reference numbers
+
+Measured on 2026-12-24 from `poker_solver` @ `6a10442` with Python 3.13.7:
+
+```sh
+python3 -I -B python/src/cli/run_exploitability.py --game kuhn
+python3 -I -B python/src/cli/run_exploitability.py --game leduc --algo <name>
+```
+
+Exploitability is `0.5 × (br0 + br1)` in chips per hand
+(`ps:python/src/algorithms/evaluation.py:126-129`). Columns are iteration
+counts. "sim" is simultaneous updates, "alt" is alternating. CFR+ uses
+linear averaging. MCCFR uses seed 7, and one of its iterations is one
+sampled deal per player, so its columns are not comparable with the others.
+
+**Kuhn** (all rows in 2.9 seconds):
+
+| Algorithm | 25 | 50 | 100 | 200 | 400 | 800 | 1600 |
+|---|---|---|---|---|---|---|---|
+| CFR, sim | 0.048120 | 0.027034 | 0.023301 | 0.011947 | 0.011118 | 0.008039 | 0.005387 |
+| CFR, alt | 0.039037 | 0.027325 | 0.023364 | 0.014968 | 0.010478 | 0.007180 | 0.005127 |
+| CFR+, sim | 0.048002 | 0.024623 | 0.015742 | 0.009930 | 0.005547 | 0.003572 | 0.002532 |
+| CFR+, alt | 0.003411 | 0.002797 | 0.001194 | 0.000295 | 0.000254 | 0.000141 | 0.000052 |
+| DCFR, sim | 0.063903 | 0.024247 | 0.011490 | 0.011264 | 0.006842 | 0.003955 | 0.002237 |
+| MCCFR | 0.196201 | 0.148343 | 0.117633 | 0.078709 | 0.052845 | 0.035629 | 0.020856 |
+| FP, linear, alt | 0.017960 | 0.011901 | 0.001947 | 0.002964 | 0.001726 | 0.001205 | 0.001070 |
+
+**Leduc, half-bet rules** (CFR and CFR+ about 4.4 minutes each, DCFR 1.9
+minutes, Fictitious Play 7.6 minutes, in pure Python):
+
+| Algorithm | 25 | 50 | 100 | 200 | 400 | 800 | 1600 |
+|---|---|---|---|---|---|---|---|
+| CFR, sim | 0.108020 | 0.066034 | 0.038713 | 0.025884 | 0.017289 | 0.011028 | 0.008085 |
+| CFR, alt | 0.167902 | 0.089306 | 0.058172 | 0.034085 | 0.022712 | 0.016269 | 0.011078 |
+| CFR+, sim | 0.163586 | 0.069046 | 0.027290 | 0.016189 | 0.008172 | 0.005084 | 0.003332 |
+| CFR+, alt | 0.082076 | 0.026805 | 0.011122 | 0.003250 | 0.000898 | 0.000224 | 0.000066 |
+| DCFR, sim | 0.054939 | 0.036777 | 0.029152 | 0.023560 | 0.018403 | 0.013352 | 0.009717 |
+| MCCFR | 1.315657 | 1.237701 | 1.136333 | 1.002446 | 0.933796 | 0.828834 | 0.549590 |
+| FP, linear, alt | 0.080624 | 0.068358 | 0.068226 | 0.038418 | 0.033956 | 0.030929 | 0.043996 |
+
+What the tables say.
+
+- **Alternating CFR+ wins by a wide margin on both games.** At 1,600
+  iterations it is about 100 times closer than vanilla CFR on Kuhn and on
+  Leduc. This is the comparison pkcore cannot show today (gap 6).
+- **Simultaneous DCFR is not better than vanilla CFR on this Leduc**
+  (`0.009717` against `0.008085`). pkcore's default is DCFR with updates
+  that are not alternating. That default deserves a measurement. EPIC-128
+  item 5c makes it.
+- **Its Fictitious Play gets worse on Leduc between 800 and 1,600
+  iterations.** Every other row falls. See finding 6.
+- **pkcore's Kuhn numbers are twice these for the same strategy.**
+  `KuhnCfr::exploitability` is the sum, not half of it
+  (`src/games/kuhn.rs:963-966`). EPIC-17's target of `< 0.005` at 10,000
+  iterations (`docs/epics/EPIC-17_Kuhn_Poker-CLOSED.md:153-157`) is
+  `< 0.0025` in this table's unit.
+
+---
+
+## The new EPICs
+
+Three free numbers were left in pkcore's fourth block (`ROADMAP.md:422`).
+These three take them. The block is now full.
+
+| EPIC | Builds | Closes gaps | Depends on |
+|---|---|---|---|
+| [127 Leduc and the Game Trait](../epics/EPIC-127_Leduc_and_the_Game_Trait.md) | `ExtensiveGame`, Leduc with two rule sets, a generic exact best response, `NashGap` | 1, 2, 3, 4 | EPIC-17 |
+| [128 The Algorithm Bench](../epics/EPIC-128_The_Algorithm_Bench.md) | textbook CFR, CFR+, Linear CFR, DCFR, both update orders, seeded MCCFR, Fictitious Play, a convergence harness, behind a `tabular` feature | 5, 6, 7, 8, 9, 10 | EPIC-127 |
+| [129 The River Oracle](../epics/EPIC-129_The_River_Oracle.md) | the subgame JSON in and out, the strategy dump in and out, scoring a foreign strategy, weighted ranges, a working early stop, percent of pot, all-in, and a recorded cross-check | 11, 12, 13, 14, 15, 16, 17 | EPIC-15, 15a, 16 |
+
+**Order.** EPIC-129 is the most valuable and does not wait on the other
+two. It gives pkcore's solver its first outside check, and it gives
+EPIC-130 the oracle it needs for the river. EPIC-127 then EPIC-128 can run
+beside it.
+
+**Why they are in pkcore.** EPIC-130 block decision 1 keeps the fast engine
+in `pksolver` (`docs/epics/EPIC-130_Reference_Spot.md:185-192`). None of
+these three is that engine. EPIC-127 and EPIC-128 are toy games and plain
+reference code, next to Kuhn. EPIC-129 is a file format and three small
+changes to the reference solver that block decision 2 says is kept
+(`docs/epics/EPIC-130_Reference_Spot.md:193-197`). `pksolver` depends on
+pkcore, so it can use all three.
+
+---
+
+## Changes to planned EPICs
+
+These are suggestions. No planned EPIC was edited.
+
+1. **EPIC-130, items 1b and 1d** (`:117`, `:119`). Name
+   `noambrown/poker_solver` as the oracle for the river sub-spot, through
+   EPIC-129. It cannot do the turn sub-spot. Item 1d asks for the largest
+   strategy difference; equilibria are not unique, so that number can be
+   large when both solvers are right. EPIC-129 scores the other solver's
+   strategy with pkcore's best response instead, and reports the
+   difference for information only.
+2. **EPIC-131, test plan** (`:160-161`). "Kuhn and Leduc via a tiny
+   adapter" can use EPIC-127's `ExtensiveGame`, and EPIC-128's tabular
+   solvers as the reference, in place of new adapter code. Say which Leduc
+   rules: the published value belongs to bets of 2 and 4.
+3. **EPIC-132, size grammar** (`:10-15`). Decide whether a raise list needs
+   a "first raise" and a "later raises" form. `poker_solver` has both
+   (`ps:python/src/games/river_holdem.py:136-139`). Reading
+   `SubgameSizes` in EPIC-129 before fixing the grammar avoids a second
+   file format.
+4. **EPIC-137, result browser.** Add reach probabilities per hand at the
+   chosen node to the list. EPIC-134 already has the data
+   (`normalized_weights`). `poker_solver`'s second commit is a fix to
+   exactly this view, which says it is easy to get wrong.
+5. **`docs/TECHNICAL_DEBT.md:462`.** EPIC-129 closes both open parts: the
+   unread `target_exploitability` and the swapped range comments. The
+   default target is `0.1` (`src/analysis/gto/solver_config.rs:464`), so
+   wiring it changes what a default `solve()` returns.
+
+---
+
+## Oracle, never source
+
+EPIC-130 block decision 3 says a third-party solver is run for numbers and
+"its code is never read for implementation and never copied"
+(`docs/epics/EPIC-130_Reference_Spot.md:198-204`).
+
+This analysis read `poker_solver`'s code. That was the task. To keep the
+rule's intent:
+
+- This document says what the code does and where. It quotes no code.
+- The three EPICs take every algorithm from its paper and say so in their
+  References. Their Rust sketches are new.
+- EPIC-128 item 0d and EPIC-129's Phase 0 both work from papers and from
+  running the oracle, not from its source.
+- The file formats in EPIC-129 are the repo's documented input and output
+  (`ps:README.md:34-55`). A format is an interface.
+- `poker_solver` is MIT. pkcore is `MIT OR Apache-2.0`. Running it and
+  recording its numbers needs no licence step. Copying code would need its
+  notice kept; nothing is copied.
+
+One thing only the owner can decide: the linear-time showdown is described
+in [What `poker_solver` is](#what-poker_solver-is) at the level of the
+published method (Johanson et al. 2011). If the person who builds EPIC-131
+should not see even that, they should not read that section.
+
+---
+
+## Not covered here
+
+- Speed. Nothing was timed on the river. EPIC-130 item 1c is where pkcore's
+  solver gets timed; EPIC-129 Phase 0 is where the oracle gets built.
+- The Python river solver's numbers. A uniform range is about a thousand
+  hands; pure Python would take too long to be worth it.
+- Whether `poker_solver`'s river results are correct. It has no tests.
+  EPIC-129 item 4f says what to do when the two disagree.
+- Multi-way pots, preflop, abstraction, real-time search. Neither project
+  does them.

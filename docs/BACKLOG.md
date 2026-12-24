@@ -107,8 +107,18 @@ Read each EPIC before trusting it as a plan.
 - **EPIC-120 / 121 / 122** — fourth block, see **Do next** #4.
 - **EPIC-126 — Lean Proofs** — **new**, Planned, nothing built. A Lean 4
   model of one hand's betting in `proofs/lean/`, outside the cargo build.
-  Proves INV-1–4 and INV-50–52. Phase 7 (Aeneas) is gated on Phase 6. Next
-  free pkcore number: `EPIC-127`.
+  Proves INV-1–4 and INV-50–52. Phase 7 (Aeneas) is gated on Phase 6.
+- **EPIC-127 / 128 / 129 — the solver-gap EPICs** — **new** (2026-12-24),
+  Planned, nothing built. From
+  [`ANALYSIS_Noam_Brown_Poker_Solver.md`](analysis/ANALYSIS_Noam_Brown_Poker_Solver.md).
+  [127](epics/EPIC-127_Leduc_and_the_Game_Trait.md): Leduc, an
+  `ExtensiveGame` trait, a generic best response.
+  [128](epics/EPIC-128_The_Algorithm_Bench.md): textbook CFR family, MCCFR
+  and Fictitious Play behind a `tabular` feature; waits on 127.
+  [129](epics/EPIC-129_The_River_Oracle.md): subgame JSON, weighted ranges,
+  a working early stop, and a cross-check against an independent river
+  solver; does not wait on the others, and feeds EPIC-130 items 1b and 1d.
+  The fourth block is full. Next free pkcore number: `EPIC-140`.
 - **EPIC-125 — Dioxus Spike** — Planned, nothing built. Spike: example apps
   and a verdict, no pkcore API.
 - **EPIC-130–139 — the pksolver block** — Reference Spot, Vectorised
