@@ -518,6 +518,7 @@ Every public function also gets a doc test, as `CLAUDE.md` requires.
   the Leduc that EPIC-131's test plan needs
   (`docs/epics/EPIC-131_Vectorised_Engine.md:176-177`).
 - **Built on:** EPIC-17 (Kuhn).
+- **Supplement:** [EPIC-127a](EPIC-127a_Leduc_Web.md), a Leduc trainer page.
 - **Related:** EPIC-79d (adversarial Kuhn in the mental-poker work uses the
   Kuhn types; they do not change), EPIC-130 (block decision 3, "oracle,
   never source", `docs/epics/EPIC-130_Reference_Spot.md:214-220`: this EPIC

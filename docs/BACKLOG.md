@@ -113,6 +113,8 @@ Read each EPIC before trusting it as a plan.
   [`ANALYSIS_Noam_Brown_Poker_Solver.md`](analysis/ANALYSIS_Noam_Brown_Poker_Solver.md).
   [127](epics/EPIC-127_Leduc_and_the_Game_Trait.md): Leduc, an
   `ExtensiveGame` trait, a generic best response.
+  [127a](epics/EPIC-127a_Leduc_Web.md): `pkleduc-web`, a Leduc trainer page;
+  planned, not part of the current goal; its training waits on 128.
   [128](epics/EPIC-128_The_Algorithm_Bench.md): textbook CFR family, MCCFR
   and Fictitious Play behind a `tabular` feature; **next up**.
   [129](epics/EPIC-129_The_River_Oracle.md): subgame JSON, weighted ranges,
