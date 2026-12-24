@@ -420,6 +420,11 @@ required-features = ["bot-profiles", "player-stats"]
 name = "training_integration"
 required-features = ["bot-training"]
 
+# EPIC-129: the river solver against recorded answers of another solver.
+[[test]]
+name = "oracle_river"
+required-features = ["json"]
+
 [dev-dependencies]
 clap = { version = "4.6", features = ["derive", "unicode"] }
 criterion = "0.8"

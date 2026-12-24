@@ -127,6 +127,8 @@ pub mod combo_range;
 pub mod combos;
 pub mod game_tree;
 pub mod odds;
+#[cfg(feature = "json")]
+pub mod oracle;
 pub mod regret;
 pub mod solver;
 // DEFECT_038: a disk cache is filesystem I/O, so it needs `persistence`.
@@ -134,6 +136,8 @@ pub mod solver;
 pub mod solver_cache;
 pub mod solver_config;
 pub mod strategy_profile;
+#[cfg(feature = "json")]
+pub mod subgame;
 pub mod vs;
 pub mod weighted_combos;
 

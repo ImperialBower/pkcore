@@ -369,6 +369,7 @@ impl SolverCache {
         config.bet_sizings.flop.hash(&mut hasher);
         config.bet_sizings.turn.hash(&mut hasher);
         config.bet_sizings.river.hash(&mut hasher);
+        config.bet_sizings.all_in.hash(&mut hasher);
 
         config.effective_stack.hash(&mut hasher);
         config.pot.hash(&mut hasher);
@@ -632,6 +633,13 @@ mod analysis__gto__solver_cache_tests {
     fn cache_key_different_target_exploitability_differs() {
         let config1 = Fixture::river_config().with_target_exploitability(0.1);
         let config2 = Fixture::river_config().with_target_exploitability(0.000_1);
+        assert_ne!(SolverCache::cache_key(&config1), SolverCache::cache_key(&config2));
+    }
+
+    #[test]
+    fn cache_key_different_all_in_differs() {
+        let config1 = Fixture::river_config();
+        let config2 = Fixture::river_config().with_bet_sizings(BetSizings::default().with_all_in(true));
         assert_ne!(SolverCache::cache_key(&config1), SolverCache::cache_key(&config2));
     }
 

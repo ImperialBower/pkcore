@@ -127,7 +127,11 @@ impl RegretAccumulator {
     pub fn new(tree: &GameTree, oop_range: &Combos, ip_range: &Combos) -> Self {
         let oop_hands: Vec<Two> = oop_range.iter().flat_map(|combo| Twos::from(*combo).to_vec()).collect();
         let ip_hands: Vec<Two> = ip_range.iter().flat_map(|combo| Twos::from(*combo).to_vec()).collect();
+        Self::for_hands(tree, &oop_hands, &ip_hands)
+    }
 
+    /// Like [`new`](Self::new), for exact hands.
+    pub(super) fn for_hands(tree: &GameTree, oop_hands: &[Two], ip_hands: &[Two]) -> Self {
         let mut outer: HashMap<NodeId, HashMap<Two, Vec<f64>>> = HashMap::new();
 
         for idx in 0..tree.len() {
@@ -135,8 +139,8 @@ impl RegretAccumulator {
             if let Some(Node::Action(action_node)) = tree.get(node_id) {
                 let n_actions = action_node.actions.len();
                 let hands = match action_node.player {
-                    Player::Oop => &oop_hands,
-                    Player::Ip => &ip_hands,
+                    Player::Oop => oop_hands,
+                    Player::Ip => ip_hands,
                 };
                 let inner: HashMap<Two, Vec<f64>> = hands.iter().map(|&hand| (hand, vec![0.0; n_actions])).collect();
                 outer.insert(node_id, inner);

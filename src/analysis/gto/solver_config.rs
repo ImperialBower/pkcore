@@ -348,6 +348,8 @@ pub struct BetSizings {
     pub turn: Vec<BetSize>,
     /// Bet sizes available on the river.
     pub river: Vec<BetSize>,
+    /// Also offer a bet of the whole remaining stack, on every street.
+    pub all_in: bool,
 }
 
 impl BetSizings {
@@ -368,7 +370,12 @@ impl BetSizings {
     /// ```
     #[must_use]
     pub fn new(flop: Vec<BetSize>, turn: Vec<BetSize>, river: Vec<BetSize>) -> Self {
-        Self { flop, turn, river }
+        Self {
+            flop,
+            turn,
+            river,
+            all_in: false,
+        }
     }
 
     /// Creates a `BetSizings` with the same sizes on every street.
@@ -388,7 +395,24 @@ impl BetSizings {
             flop: sizes.clone(),
             turn: sizes.clone(),
             river: sizes,
+            all_in: false,
         }
+    }
+
+    /// Returns a copy that also offers all-in, or does not.
+    ///
+    /// # Examples
+    /// ```
+    /// use pkcore::analysis::gto::solver_config::{BetSize, BetSizings};
+    ///
+    /// let sizings = BetSizings::uniform(vec![BetSize::half_pot()]);
+    /// assert!(!sizings.all_in);
+    /// assert!(sizings.with_all_in(true).all_in);
+    /// ```
+    #[must_use]
+    pub fn with_all_in(mut self, all_in: bool) -> Self {
+        self.all_in = all_in;
+        self
     }
 }
 
@@ -430,9 +454,9 @@ impl Default for BetSizings {
 /// ```
 #[derive(Clone, Debug)]
 pub struct SolverConfig {
-    /// The in-position (hero) range.
+    /// The out-of-position range. Hero acts first.
     pub hero_range: Combos,
-    /// The out-of-position (villain) range.
+    /// The in-position range. Villain acts second.
     pub villain_range: Combos,
     /// The board at the start of the solve (3–5 cards).
     pub board: Board,
@@ -762,6 +786,13 @@ mod tests {
         let config = SolverConfig::new(Combos::default(), Combos::default(), Board::default(), 500, 100)
             .with_target_exploitability(0.01);
         assert!((config.target_exploitability - 0.01).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn all_in_is_off_by_default() {
+        assert!(!BetSizings::default().all_in);
+        assert!(!BetSizings::new(vec![], vec![], vec![]).all_in);
+        assert!(BetSizings::default().with_all_in(true).all_in);
     }
 
     #[test]

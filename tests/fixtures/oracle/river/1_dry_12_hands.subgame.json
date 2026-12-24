@@ -1,0 +1,18 @@
+{
+  "board": ["Ks", "8h", "5d", "3c", "2s"],
+  "pot": 1000,
+  "stack": 1000,
+  "bet_sizes": [0.5, 1.0],
+  "include_all_in": false,
+  "max_raises": 1,
+  "players": [
+    {
+      "hands": ["AsKd", "AdKh", "KcQc", "QhQd", "JsJc", "9s9d", "AhQs", "JdTd", "7c6c", "AcTc", "8s7s", "5h5c"],
+      "weights": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+    },
+    {
+      "hands": ["AcKh", "KdQd", "KhJh", "TsTc", "9h9c", "8d8c", "AdJd", "QdJc", "7h6h", "Ah5h", "QcTd", "6s6d"],
+      "weights": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+    }
+  ]
+}
