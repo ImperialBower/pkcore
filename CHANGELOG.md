@@ -5,6 +5,88 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.26.0] - 2026-12-24
+
+[EPIC-127](docs/epics/EPIC-127_Leduc_and_the_Game_Trait.md): Leduc poker and
+one trait for toy games. [EPIC-128](docs/epics/EPIC-128_The_Algorithm_Bench.md),
+textbook solvers over that trait.
+[EPIC-129](docs/epics/EPIC-129_The_River_Oracle.md): the hold'em river solver
+agrees with another solver on five spots, and its early stop works, which
+changes what a default solve returns.
+
+### Added
+
+- **`games::extensive`: one trait for small two-player games.**
+  `ExtensiveGame` describes a game as states, chance outcomes, actions,
+  information sets and payoffs. `TabularProfile` is a strategy for such a game.
+  `BestResponse` finds the exact best reply to a profile in any of them. It
+  returns an error for a missing information set, and for a game without
+  perfect recall. It does not guess.
+- **`NashGap` names both conventions for "exploitability".** `nash_conv` is the
+  sum, which `KuhnCfr::exploitability` returns. `exploitability` is half of it,
+  which the hold'em solver reports.
+- **`games::leduc`: Leduc hold'em.** `LeducRules::southey()` is the published
+  game (bets 2 and 4). `LeducRules::half_bet()` is the one
+  `noambrown/poker_solver` solves (bets 1 and 2).
+- `KuhnGame` and `KuhnNode`: Kuhn poker behind the trait.
+  `From<&KuhnStrategy> for TabularProfile<KuhnInfoSet>`. `Ord` and `PartialOrd`
+  on `KuhnAction`, `KuhnHistory` and `KuhnInfoSet`.
+- `examples/leduc_tree.rs`: the rules, the size of the game, and how far random
+  play is from equilibrium.
+- **`analysis::tabular`, behind the new opt-in `tabular` feature: textbook
+  solvers for any toy game.** `Cfr` runs vanilla CFR, CFR+, Linear CFR and DCFR, with
+  simultaneous or alternating updates. All states of an information set see the
+  same strategy in one walk, which the hold'em `Solver` and `KuhnCfr` do not
+  do. `Convergence::table` measures a solver at fixed points, and
+  `Convergence::until` stops at a target. `tabular` is in `full`, not in
+  `default`.
+- **`ExternalSampling` and `FictitiousPlay`, in the same module.** The first is
+  Monte Carlo CFR with a seed, so a run can be repeated. The second is
+  Fictitious Play with a reach-weighted average, in plain, linear and optimistic
+  forms.
+- `CfrVariant::linear()`: Linear CFR as DCFR with every exponent at 1.
+- `examples/toy_bench.rs`: a convergence table for Kuhn and Leduc. `--oracle`
+  adds the numbers of `noambrown/poker_solver`. Both CFR+ rows equal them to
+  six digits on Kuhn.
+
+- **`analysis::gto::subgame`: a river spot as a JSON file** (feature `json`).
+  `Subgame` reads and writes the format of `noambrown/poker_solver`. It keeps
+  keys it does not know. `to_solver_config` refuses a spot that pkcore cannot
+  build, and names the reason.
+- **`analysis::gto::oracle`: strategies to and from another solver** (feature
+  `json`). `Solver::export_profile`, `import_profile` and `agreement`.
+- **`Solver::score` measures any strategy with pkcore's best response**, also one
+  that pkcore did not make. `tests/oracle_river.rs` scores five strategies of
+  `noambrown/poker_solver` and gets that program's own numbers
+  ([results](docs/EPIC-129_RESULTS.md)).
+- `make oracle-river` runs that check live, against a local checkout of the other
+  solver (`ORACLE_SRC`). `make oracle-record` writes new recordings. No other
+  target needs the checkout.
+- **`WeightedHands` and `Solver::new_weighted`: exact hands with weights.** It
+  returns an error for an empty range, where `Solver::new` does not.
+- `BetSizings::all_in` and `with_all_in`: also offer the whole stack.
+- **`SolverResult::exploitability_fraction(pot)`**: the result as a share of the
+  pot, so spots of different sizes compare
+  ([EPIC-129](docs/epics/EPIC-129_The_River_Oracle.md), items 3c and 3d).
+
+### Changed
+
+- **`Solver::solve` stops when it meets `target_exploitability`.** The field was
+  documented as an early stop and never read. The default target is `0.1` chips
+  per hand, so a default solve may now stop before `max_iterations`, with a
+  smaller `SolverResult::iterations`. To get the old behaviour, call
+  `.with_target_exploitability(0.0)`. The field's comment gave the wrong unit
+  (chips per 100 hands).
+- **Breaking: `SolverConfig` has a new public field, `check_every`** (default
+  `25`, set with `with_check_every`). Code that builds the struct by name must
+  add it. `SolverConfig::new` is unchanged.
+- **Breaking: `BetSizings` has a new public field, `all_in`** (default `false`).
+  `BetSizings::new` and `uniform` are unchanged. The enums `Action` and
+  `SolverError` have new cases: `AllIn`, `Range` and `Profile`.
+- The docs of `SolverConfig::hero_range` and `villain_range` were swapped. Hero is
+  out of position and acts first. The code did not change.
+- `SolverCache` entries from before this version miss once and are solved again.
+
 ## [0.25.4] - 2026-12-23
 
 ### Fixed

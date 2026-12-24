@@ -30,7 +30,9 @@
 - **Proves it:** on fixed river spots, pkcore's best response scores the
   oracle's strategy at the same exploitability the oracle reports, and the
   two solvers agree on the value of the game.
-- **Status:** Planned. Nothing built.
+- **Status:** Built in `0.26.0`. Open: the downstream audit (item 5c), which
+  waits for the release. [As built](#as-built) lists where the
+  code differs from the sketches. [Results](../EPIC-129_RESULTS.md).
 
 ---
 
@@ -108,16 +110,16 @@ percent of pot (`ps:cpp/src/main.cpp:451-455`). It solves the river only.
 
 | Component | Status |
 |---|---|
-| `Subgame`, `SubgamePlayer`, `SubgameSizes` and JSON in and out | Planned |
-| `Subgame::to_solver_config` with typed refusals | Planned |
-| `OracleProfile`: read the oracle's strategy dump | Planned |
-| `Solver::export_profile`: write pkcore's result in the same shape | Planned |
-| `Solver::score`: best response against a foreign profile | Planned |
-| Weighted ranges into the solver (`WeightedHands`) | Planned |
-| `target_exploitability` wired, with a check interval | Planned |
-| `SolverResult::exploitability_fraction` (percent of pot) | Planned |
-| Explicit all-in size in the river tree | Planned |
-| `make oracle-build`, `make oracle-river`, fixtures, results table | Planned |
+| `Subgame`, `SubgamePlayer`, `SubgameSizes` and JSON in and out | **Complete** (`0.26.0`) |
+| `Subgame::to_solver_config` with typed refusals | **Complete** (`0.26.0`) |
+| `OracleProfile`: read the oracle's strategy dump | **Complete** (`0.26.0`) |
+| `Solver::export_profile`: write pkcore's result in the same shape | **Complete** (`0.26.0`) |
+| `Solver::score`: best response against a foreign profile | **Complete** (`0.26.0`) |
+| Weighted ranges into the solver (`WeightedHands`) | **Complete** (`0.26.0`) |
+| `target_exploitability` wired, with a check interval | **Complete** (`0.26.0`) |
+| `SolverResult::exploitability_fraction` (percent of pot) | **Complete** (`0.26.0`) |
+| Explicit all-in size in the river tree | **Complete** (`0.26.0`) |
+| `make oracle-build`, `make oracle-river`, fixtures, results table | **Complete** (`0.26.0`) |
 | EPIC-130 items 1b and 1d pointed at this oracle (river only) | **Complete** (document edit, 2026-12-24) |
 
 ---
@@ -226,16 +228,16 @@ whole remaining stack, unless a listed size already caps to it.
 
 | Domain concept | Code construct | Status |
 |---|---|---|
-| A river spot as data | `Subgame` | ❌ absent; `SolverConfig` has no serde (`src/analysis/gto/solver_config.rs:408`) |
-| One player's weighted range | `SubgamePlayer`, `WeightedHands` | 🟡 `WeightedCombos` exists but does not feed the solver (`src/analysis/gto/weighted_combos.rs:59`) |
+| A river spot as data | `Subgame` | ✅ done |
+| One player's weighted range | `SubgamePlayer`, `WeightedHands` | ✅ done |
 | Size lists per player and situation | `SubgameSizes` | 🟡 one list per street (`src/analysis/gto/solver_config.rs:321-328`); per-player lists planned in EPIC-132 |
-| All-in as an option | `BetSizings::all_in` | ❌ absent; oversize bets cap (`src/analysis/gto/game_tree.rs:969-986`) |
+| All-in as an option | `BetSizings::all_in` | ✅ done |
 | Raise cap | `Subgame::max_raises` | ❌ absent in the tree (`src/analysis/gto/game_tree.rs:808-812`) |
-| A solved strategy as data | `OracleProfile` | 🟡 `StrategyProfile` saves, with node ids and no labels (`src/analysis/gto/solver.rs:207-221`) |
-| Score a foreign strategy | `Solver::score` | 🟡 best response exists, private (`src/analysis/gto/solver.rs:1388`) |
-| Stop at a target | `Solver::solve` | 🟡 field exists, never read (`docs/TECHNICAL_DEBT.md:462`) |
-| Exploitability in percent of pot | `SolverResult::exploitability_fraction` | ❌ absent |
-| An independent oracle | `make oracle-river` | ❌ absent; planned without a name in EPIC-130 (`:133`, `:214`) |
+| A solved strategy as data | `OracleProfile` | ✅ done |
+| Score a foreign strategy | `Solver::score` | ✅ done |
+| Stop at a target | `Solver::solve` | ✅ done |
+| Exploitability in percent of pot | `SolverResult::exploitability_fraction` | ✅ done |
+| An independent oracle | `make oracle-river` | ✅ done |
 
 ---
 
@@ -525,63 +527,63 @@ oracle-record:  ## Re-record tests/fixtures/oracle/*.dump.json from the oracle
 
 ### Phase 0 — The oracle on this machine
 
-- [ ] **0a.** Build the oracle by hand, out of tree, in double precision.
+- [x] **0a.** Build the oracle by hand, out of tree, in double precision.
   Record the compiler, the commit and the build command in
   `docs/EPIC-129_RESULTS.md`.
-- [ ] **0b.** Write one small spot by hand: a dry board, 12 hands per
+- [x] **0b.** Write one small spot by hand: a dry board, 12 hands per
   player, pot 1000, stack 1000, `bet_sizes` `[0.5, 1.0]`,
   `include_all_in: false`, `max_raises: 1`. Run the oracle to a target of
   0.1% of pot with `--dump-strategy`. Confirm by eye that the dump has the
   shape in [Scope](#scope). If it differs, fix [Scope](#scope) first.
-- [ ] **0c.** Confirm the three format facts this EPIC depends on, by
+- [x] **0c.** Confirm the three format facts this EPIC depends on, by
   running, not by reading: a bet counts toward `max_raises`; `stack` is
   chips behind; the C++ binary ignores the six per-situation lists.
   Record each result. Stop and re-plan if one is false.
-- [ ] **0d.** Add `ORACLE_SRC`, `ORACLE_COMMIT` and `oracle-build` to the
+- [x] **0d.** Add `ORACLE_SRC`, `ORACLE_COMMIT` and `oracle-build` to the
   `Makefile`, with `##` help text. Add `target/oracle/` to nothing: it is
   already under `target/`.
 
 ### Phase 1 — The subgame file
 
-- [ ] **1a.** `Subgame`, `SubgameSizes`, `SubgamePlayer`, `SubgameError`,
+- [x] **1a.** `Subgame`, `SubgameSizes`, `SubgamePlayer`, `SubgameError`,
   `Unsupported` in `src/analysis/gto/subgame.rs`, behind `json`. Tests in
   `analysis__gto__subgame_tests`: the 0b fixture parses; a round trip is
   equal; an unknown key survives a round trip.
-- [ ] **1b.** `Subgame::validate`. One test per error case in
+- [x] **1b.** `Subgame::validate`. One test per error case in
   [Scope](#scope), "Reading".
-- [ ] **1c.** `Subgame::to_solver_config`. One test per `Unsupported` case,
+- [x] **1c.** `Subgame::to_solver_config`. One test per `Unsupported` case,
   and one success test whose `SolverConfig` has the expected pot, stack,
   board and sizes.
-- [ ] **1d.** `Subgame::from_solver_config`. Test: config → subgame →
+- [x] **1d.** `Subgame::from_solver_config`. Test: config → subgame →
   config is equal for the polarised-river spot already in the test suite
   (`src/analysis/gto/solver.rs:2091-2150`).
-- [ ] **1e.** Fix the swapped `hero_range` / `villain_range` field comments
+- [x] **1e.** Fix the swapped `hero_range` / `villain_range` field comments
   (`src/analysis/gto/solver_config.rs:410-413`). Tick that part of
   `docs/TECHNICAL_DEBT.md:462`.
 
 ### Phase 2 — Profiles in and out, and scoring
 
-- [ ] **2a.** `OracleProfile`, `OraclePlayer`, `OracleNode`. Test: the 0b
+- [x] **2a.** `OracleProfile`, `OraclePlayer`, `OracleNode`. Test: the 0b
   dump parses and round-trips.
-- [ ] **2b.** `Solver::export_profile`. Test: every row sums to 1; the keys
+- [x] **2b.** `Solver::export_profile`. Test: every row sums to 1; the keys
   of a check/bet/call/fold tree are exactly the expected set.
-- [ ] **2c.** `Solver::import_profile`. Tests: export then import is the
+- [x] **2c.** `Solver::import_profile`. Tests: export then import is the
   same `StrategyProfile`; a missing key is an error; an extra key is an
   error; a label that does not match the tree is an error.
-- [ ] **2d.** `Score` and `Solver::score`. Test:
+- [x] **2d.** `Score` and `Solver::score`. Test:
   `score_matches_compute_exploitability` on the solver's own equilibrium;
   `analytic_equilibrium_scores_zero` on the polarised river
   (`src/analysis/gto/solver.rs:2153`).
 
 ### Phase 3 — The solver catches up
 
-- [ ] **3a.** `WeightedHands` and `Solver::new_weighted`. Tests:
+- [x] **3a.** `WeightedHands` and `Solver::new_weighted`. Tests:
   `uniform_weights_give_the_same_bits_as_before`;
   `an_empty_range_is_an_error`; `a_zero_weight_hand_never_acts`;
   `doubling_every_weight_changes_nothing`.
-- [ ] **3b.** A weighted analytic test. Take the polarised river and give
+- [x] **3b.** A weighted analytic test. Take the polarised river and give
   the bluffing hand half weight. Work the equilibrium by hand. Assert it.
-- [ ] **3c.** Wire `target_exploitability` and add `with_check_every`.
+- [x] **3c.** Wire `target_exploitability` and add `with_check_every`.
   First list every caller of `Solver::solve` in `src/`, `examples/`,
   `tests/` and the downstream repos that `/audit-release` covers. The
   default target is `0.1` (`src/analysis/gto/solver_config.rs:464`), so
@@ -591,35 +593,41 @@ oracle-record:  ## Re-record tests/fixtures/oracle/*.dump.json from the oracle
   `solve_stops_at_the_target`; `solve_without_a_target_runs_to_the_cap`;
   `a_default_solve_may_stop_early`. Fix the unit comment. Tick the rest of
   `docs/TECHNICAL_DEBT.md:462`.
-- [ ] **3d.** `SolverResult::exploitability_fraction`. Unit and doc test.
-- [ ] **3e.** `BetSizings::all_in` and the tree change. Tests:
+  *Done 2026-12-24.* The default interval is 25 iterations, and an interval
+  of `0` acts as `1`. Callers: tests that name an iteration count above 25 set
+  the target to `0.0`. The doc tests run 25 iterations or fewer, so they did not
+  change. `examples/gto_solver.rs` uses a target of 1 chip, which is 0.5% of
+  its pot. `examples/two_tables.rs` keeps the default. Downstream, only
+  `pkcore.py` calls `solve`. It gets the early stop when it moves to `0.26.0`.
+- [x] **3d.** `SolverResult::exploitability_fraction`. Unit and doc test.
+- [x] **3e.** `BetSizings::all_in` and the tree change. Tests:
   `all_in_is_offered_once`; `all_in_off_is_todays_tree` (node count
   equal). `Subgame::to_solver_config` now maps `include_all_in`.
-- [ ] **3f.** `SolverCache`: add `check_every` and `all_in` to the key and
+- [x] **3f.** `SolverCache`: add `check_every` and `all_in` to the key and
   bump `FORMAT_VERSION` (`src/analysis/gto/solver_cache.rs`). Test that the
   two new knobs change the key.
 
 ### Phase 4 — The cross-check
 
-- [ ] **4a.** Five fixtures under `tests/fixtures/oracle/`, each a
+- [x] **4a.** Five fixtures under `tests/fixtures/oracle/`, each a
   `*.subgame.json` written here: (1) the 0b spot; (2) the polarised river
   as a file; (3) a wet board, 40 hands each, uniform; (4) the same with
   weights from 0.1 to 1.0; (5) the same with `include_all_in: true`.
-- [ ] **4b.** `examples/oracle_river.rs` and `make oracle-river`. It
+- [x] **4b.** `examples/oracle_river.rs` and `make oracle-river`. It
   prints the `Agreement` table.
-- [ ] **4c.** `make oracle-record` writes `*.dump.json` and
+- [x] **4c.** `make oracle-record` writes `*.dump.json` and
   `*.oracle.json` (the exploitability and value the oracle printed) beside
   each fixture. Commit them with the oracle commit and date in a
   `README.md` in that folder.
-- [ ] **4d.** Integration test `tests/oracle_river.rs`, gated on `json`.
+- [x] **4d.** Integration test `tests/oracle_river.rs`, gated on `json`.
   It needs no oracle binary: it reads the recorded dumps. For each
   fixture: `import_profile` succeeds; `score` of the oracle's strategy is
   within `1e-6 × pot` of the oracle's reported exploitability; pkcore's own
   solve reaches 0.5% of pot; the two game values differ by less than 0.5%
   of pot.
-- [ ] **4e.** Write `docs/EPIC-129_RESULTS.md`: the table, the tolerances
+- [x] **4e.** Write `docs/EPIC-129_RESULTS.md`: the table, the tolerances
   reached, and every disagreement with its cause.
-- [ ] **4f.** If 4d fails on best-response agreement, do not loosen the
+- [x] **4f.** *(Not needed: 4d passes at the planned tolerance.)* If 4d fails on best-response agreement, do not loosen the
   tolerance. One of the two best responses is wrong. Find which with the
   polarised river, where the answer is known. Open a `DEFECT_NNN` if it is
   pkcore's.
@@ -632,15 +640,38 @@ oracle-record:  ## Re-record tests/fixtures/oracle/*.dump.json from the oracle
   EPIC-130 Scope 2, items 1b and 1d, Block Decision 3 and Block
   dependencies now name this oracle, for the bet / fold / call form of
   the river sub-spot. EPIC-131, EPIC-132 and EPIC-137 point here too.
-- [ ] **5b.** Add the two modules to `.okf/modules/analysis.md`, and a
+- [x] **5b.** Add the two modules to `.okf/modules/analysis.md`, and a
   pitfall entry for "equilibria are not unique: score, do not diff". Run
   `/okf:validate .okf --strict`.
-- [ ] **5c.** Bump the version. `BetSizings::all_in` is a new public field
+- [ ] **5c.** *(Version and `CHANGELOG.md` done. The audit waits for the release.)* Bump the version. `BetSizings::all_in` is a new public field
   on a struct with public fields: that is a breaking change, so this is a
   minor bump while pkcore is `0.x`, with a `Changed` entry in
   `CHANGELOG.md` that says so. Run `/audit-release` for the consumers that
   build `BetSizings` by name.
-- [ ] **5d.** Flip this document's Status rows and the ROADMAP row.
+- [x] **5d.** Flip this document's Status rows and the ROADMAP row.
+
+---
+
+## As built
+
+1. **The oracle does not print the value of the game.** `value_theirs` is the
+   value of the oracle's strategy, by pkcore's count. So the check on game values
+   does not use a number from the oracle. The check on exploitability does.
+2. **Actions are matched by name.** The oracle lists call before fold.
+3. **All-in is a new case, `Action::AllIn`.** A `Bet` with an exact ratio does
+   not fit in two `u32` for every stack.
+4. **`Subgame` has its own text form for cards.** `Card`'s serde writes suit
+   symbols, and `Two`'s serde turns text it cannot read into a blank hand.
+5. **`SubgameError` has one more case, `DuplicateHand`.**
+6. **`Agreement` comes from `Solver::agreement`.** `Score` also has the value of
+   the game.
+7. **`SolverCache` must not store a weighted solve.** Its key is a
+   `SolverConfig`, which does not have the weights. The docs of `new_weighted`
+   say so.
+8. **The defaults of `Subgame`** (`bet_sizes`, `include_all_in`, `max_raises`)
+   are the ones the oracle uses. This was checked by leaving each one out. The
+   oracle also has defaults for the board, pot, stack and players. pkcore wants
+   those in the file.
 
 ---
 

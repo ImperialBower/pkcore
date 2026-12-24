@@ -44,8 +44,7 @@
 //! assert!(tree.len() > 0);
 //! ```
 
-use crate::analysis::gto::solver_config::BetSize;
-use crate::analysis::gto::solver_config::SolverConfig;
+use crate::analysis::gto::solver_config::{BetSize, BetSizings, SolverConfig};
 use crate::card::Card;
 use crate::deck::Deck;
 use crate::play::phases::PhaseHoldem;
@@ -202,6 +201,10 @@ pub enum Action {
     Bet(BetSize),
     /// Re-raise over an outstanding bet: total wager is `BetSize` × pot.
     Raise(BetSize),
+    /// Open aggression with every chip that is left. Only offered with
+    /// [`BetSizings::all_in`](crate::analysis::gto::solver_config::BetSizings::all_in);
+    /// a listed size that caps to the stack keeps its `Bet`.
+    AllIn,
 }
 
 impl fmt::Display for Action {
@@ -212,6 +215,7 @@ impl fmt::Display for Action {
             Action::Call => write!(f, "Call"),
             Action::Bet(size) => write!(f, "Bet {size}"),
             Action::Raise(size) => write!(f, "Raise {size}"),
+            Action::AllIn => write!(f, "All-in"),
         }
     }
 }
@@ -412,6 +416,22 @@ impl Node {
     #[must_use]
     pub fn is_chance(&self) -> bool {
         matches!(self, Node::Chance(_))
+    }
+}
+
+/// The bets one street offers.
+#[derive(Clone, Copy)]
+struct Offer<'a> {
+    sizes: &'a [BetSize],
+    all_in: bool,
+}
+
+impl<'a> Offer<'a> {
+    fn new(sizes: &'a [BetSize], sizings: &BetSizings) -> Self {
+        Offer {
+            sizes,
+            all_in: sizings.all_in,
+        }
     }
 }
 
@@ -653,7 +673,7 @@ impl GameTree {
             Player::Oop,
             config.pot,
             config.effective_stack,
-            &config.bet_sizings.river,
+            Offer::new(&config.bet_sizings.river, &config.bet_sizings),
             false,
             None,
         );
@@ -722,9 +742,12 @@ impl GameTree {
             Player::Oop,
             config.pot,
             config.effective_stack,
-            &config.bet_sizings.turn,
+            Offer::new(&config.bet_sizings.turn, &config.bet_sizings),
             false,
-            Some((&runout_cards, &config.bet_sizings.river)),
+            Some((
+                &runout_cards,
+                Offer::new(&config.bet_sizings.river, &config.bet_sizings),
+            )),
         );
 
         Self::reverse_and_remap(nodes)
@@ -761,9 +784,9 @@ impl GameTree {
     /// lands at index 0.
     ///
     /// - `runout` — `None` for a river-only tree (showdown continuations become
-    ///   leaf terminals); `Some((cards, river_sizes))` for a turn tree (showdown
+    ///   leaf terminals); `Some((cards, river))` for a turn tree (showdown
     ///   continuations become chance nodes fanning out to river action subtrees).
-    ///   Using `Option<(&[Card], &[BetSize])>` rather than a closure avoids
+    ///   Using `Option<(&[Card], Offer<'_>)>` rather than a closure avoids
     ///   closure-capture complexity in recursive functions — both the river and
     ///   turn cases share this single helper.
     fn build_open_node(
@@ -771,25 +794,25 @@ impl GameTree {
         player: Player,
         pot: u64,
         remaining: u64,
-        bet_sizes: &[BetSize],
+        bets: Offer<'_>,
         oop_checked: bool,
-        runout: Option<(&[Card], &[BetSize])>,
+        runout: Option<(&[Card], Offer<'_>)>,
     ) -> NodeId {
-        let mut actions: Vec<Action> = Vec::with_capacity(1 + bet_sizes.len());
-        let mut children: Vec<NodeId> = Vec::with_capacity(1 + bet_sizes.len());
+        let mut actions: Vec<Action> = Vec::with_capacity(1 + bets.sizes.len());
+        let mut children: Vec<NodeId> = Vec::with_capacity(1 + bets.sizes.len());
 
         // ── Check branch ──────────────────────────────────────────────────
         actions.push(Action::Check);
         let check_child = if oop_checked {
             Self::build_showdown_cont(nodes, pot, remaining, runout)
         } else {
-            Self::build_open_node(nodes, player.other(), pot, remaining, bet_sizes, true, runout)
+            Self::build_open_node(nodes, player.other(), pot, remaining, bets, true, runout)
         };
         children.push(check_child);
 
         // ── Bet branches ──────────────────────────────────────────────────
-        for (size, bet_chips) in Self::capped_bets(pot, remaining, bet_sizes) {
-            actions.push(Action::Bet(size));
+        for (action, bet_chips) in Self::capped_bets(pot, remaining, bets) {
+            actions.push(action);
             let bet_child =
                 Self::build_facing_bet_node(nodes, player.other(), pot, remaining, bet_chips, player, runout);
             children.push(bet_child);
@@ -819,7 +842,7 @@ impl GameTree {
         remaining: u64,
         bet_chips: u64,
         aggressor: Player,
-        runout: Option<(&[Card], &[BetSize])>,
+        runout: Option<(&[Card], Offer<'_>)>,
     ) -> NodeId {
         // DEFECT_029: the uncalled bet goes back, so the fold pot is `pot`.
         let call_pot = pot + 2 * bet_chips;
@@ -839,19 +862,17 @@ impl GameTree {
     /// Builds the showdown continuation: either a leaf terminal or a chance node.
     ///
     /// - `runout = None` → `Terminal(Showdown)` (river-only tree, board is fixed).
-    /// - `runout = Some((cards, river_sizes))` → `Chance` node with one river
+    /// - `runout = Some((cards, river))` → `Chance` node with one river
     ///   action subtree per runout card.
     fn build_showdown_cont(
         nodes: &mut Vec<Node>,
         pot: u64,
         remaining: u64,
-        runout: Option<(&[Card], &[BetSize])>,
+        runout: Option<(&[Card], Offer<'_>)>,
     ) -> NodeId {
         match runout {
             None => Self::push_terminal(nodes, TerminalOutcome::Showdown, pot, None),
-            Some((runout_cards, river_sizes)) => {
-                Self::build_river_chance_node(nodes, pot, remaining, runout_cards, river_sizes)
-            }
+            Some((runout_cards, river)) => Self::build_river_chance_node(nodes, pot, remaining, runout_cards, river),
         }
     }
 
@@ -860,7 +881,7 @@ impl GameTree {
     ///
     /// The chance node is a [`Node::Chance`] with `street = PhaseHoldem::River`
     /// and one `(card, child_id)` pair per runout card. Each river action subtree
-    /// is built with `river_sizes` and produces showdown terminals that carry
+    /// is built with `river` and produces showdown terminals that carry
     /// `runout_river: Some(card)`.
     ///
     /// All 48 runout cards are stored in the tree regardless of which hand pair
@@ -872,14 +893,14 @@ impl GameTree {
         pot: u64,
         remaining: u64,
         runout_cards: &[Card],
-        river_sizes: &[BetSize],
+        river: Offer<'_>,
     ) -> NodeId {
         let mut chance_children: Vec<(Card, NodeId)> = Vec::with_capacity(runout_cards.len());
         for &card in runout_cards {
             // Each runout gets its own river action subtree; showdown terminals
             // in this subtree carry `runout_river: Some(card)` so the solver can
             // look up the correct hand comparison in the showdown map.
-            let river_root = Self::build_river_subtree_for_runout(nodes, pot, remaining, river_sizes, card);
+            let river_root = Self::build_river_subtree_for_runout(nodes, pot, remaining, river, card);
             chance_children.push((card, river_root));
         }
         let id = NodeId::new(nodes.len());
@@ -898,10 +919,10 @@ impl GameTree {
         nodes: &mut Vec<Node>,
         pot: u64,
         remaining: u64,
-        river_sizes: &[BetSize],
+        river: Offer<'_>,
         card: Card,
     ) -> NodeId {
-        Self::build_open_node_with_card(nodes, Player::Oop, pot, remaining, river_sizes, false, card)
+        Self::build_open_node_with_card(nodes, Player::Oop, pot, remaining, river, false, card)
     }
 
     /// Like `build_open_node` but records `runout_river = Some(card)` on
@@ -911,23 +932,23 @@ impl GameTree {
         player: Player,
         pot: u64,
         remaining: u64,
-        bet_sizes: &[BetSize],
+        bets: Offer<'_>,
         oop_checked: bool,
         card: Card,
     ) -> NodeId {
-        let mut actions: Vec<Action> = Vec::with_capacity(1 + bet_sizes.len());
-        let mut children: Vec<NodeId> = Vec::with_capacity(1 + bet_sizes.len());
+        let mut actions: Vec<Action> = Vec::with_capacity(1 + bets.sizes.len());
+        let mut children: Vec<NodeId> = Vec::with_capacity(1 + bets.sizes.len());
 
         actions.push(Action::Check);
         let check_child = if oop_checked {
             Self::push_terminal(nodes, TerminalOutcome::Showdown, pot, Some(card))
         } else {
-            Self::build_open_node_with_card(nodes, player.other(), pot, remaining, bet_sizes, true, card)
+            Self::build_open_node_with_card(nodes, player.other(), pot, remaining, bets, true, card)
         };
         children.push(check_child);
 
-        for (size, bet_chips) in Self::capped_bets(pot, remaining, bet_sizes) {
-            actions.push(Action::Bet(size));
+        for (action, bet_chips) in Self::capped_bets(pot, remaining, bets) {
+            actions.push(action);
             let bet_child = Self::build_facing_bet_node_with_card(nodes, player.other(), pot, bet_chips, player, card);
             children.push(bet_child);
         }
@@ -969,20 +990,25 @@ impl GameTree {
     /// The legal bets at an open node: each size in chips, capped at
     /// `remaining` (`DEFECT_045`). A bet of zero chips is dropped. Sizes that cap
     /// to the same all-in keep one action, labelled with the smallest size.
-    fn capped_bets(pot: u64, remaining: u64, bet_sizes: &[BetSize]) -> Vec<(BetSize, u64)> {
-        let mut bets: Vec<(BetSize, u64)> = Vec::with_capacity(bet_sizes.len());
-        for &size in bet_sizes {
+    fn capped_bets(pot: u64, remaining: u64, bets: Offer<'_>) -> Vec<(Action, u64)> {
+        let mut capped: Vec<(BetSize, u64)> = Vec::with_capacity(bets.sizes.len());
+        for &size in bets.sizes {
             let chips = size.chips(pot).min(remaining);
             if chips == 0 {
                 continue;
             }
-            match bets.iter_mut().find(|(_, kept)| *kept == chips) {
+            match capped.iter_mut().find(|(_, kept)| *kept == chips) {
                 Some(kept) if size.chips(pot) < kept.0.chips(pot) => kept.0 = size,
                 Some(_) => {}
-                None => bets.push((size, chips)),
+                None => capped.push((size, chips)),
             }
         }
-        bets
+        let shove = bets.all_in && remaining > 0 && capped.iter().all(|(_, chips)| *chips != remaining);
+        capped
+            .into_iter()
+            .map(|(size, chips)| (Action::Bet(size), chips))
+            .chain(shove.then_some((Action::AllIn, remaining)))
+            .collect()
     }
 
     /// Pushes a terminal node and returns its id.
@@ -1032,6 +1058,50 @@ mod tests {
     use crate::analysis::gto::combos::Combos;
     use crate::analysis::gto::solver_config::{BetSizings, SolverConfig};
     use crate::play::board::Board;
+
+    #[test]
+    fn all_in_is_offered_once() {
+        let labels = |stack: u64, sizes: Vec<BetSize>| -> Vec<Action> {
+            let config = SolverConfig::new(Combos::default(), Combos::default(), Board::default(), stack, 100)
+                .with_bet_sizings(BetSizings::uniform(sizes).with_all_in(true));
+            match GameTree::build_river(&config).root() {
+                Node::Action(root) => root.actions.clone(),
+                other => panic!("expected an action node, got {other:?}"),
+            }
+        };
+        let half = Action::Bet(BetSize::half_pot());
+        let pot = Action::Bet(BetSize::pot());
+        assert_eq!(
+            labels(500, vec![BetSize::half_pot()]),
+            [Action::Check, half, Action::AllIn]
+        );
+        // Pot is exactly the stack, or caps to it: no second all-in.
+        assert_eq!(labels(100, vec![BetSize::pot()]), [Action::Check, pot]);
+        assert_eq!(labels(80, vec![BetSize::pot()]), [Action::Check, pot]);
+        assert_eq!(labels(0, vec![BetSize::pot()]), [Action::Check]);
+        assert_eq!(labels(500, vec![]), [Action::Check, Action::AllIn]);
+    }
+
+    #[test]
+    fn all_in_costs_the_whole_stack() {
+        let config = SolverConfig::new(Combos::default(), Combos::default(), Board::default(), 500, 100)
+            .with_bet_sizings(BetSizings::uniform(vec![]).with_all_in(true));
+        let tree = GameTree::build_river(&config);
+        let Node::Action(root) = tree.root() else {
+            panic!("expected an action node");
+        };
+        assert!(matches!(tree.get(root.children[1]), Some(Node::Action(facing)) if facing.pot == 600));
+    }
+
+    #[test]
+    fn all_in_off_is_todays_tree() {
+        // Check, two bets, for each player: 6 action nodes and 9 terminals.
+        let config = SolverConfig::new(Combos::default(), Combos::default(), Board::default(), 500, 100);
+        assert_eq!(GameTree::build_river(&config).len(), 15);
+        let shove = config.with_bet_sizings(BetSizings::default().with_all_in(true));
+        assert_eq!(GameTree::build_river(&shove).len(), 21);
+        assert!(GameTree::build_turn(&shove).len() > GameTree::build_river(&shove).len());
+    }
 
     fn config_with_sizes(sizes: Vec<BetSize>) -> SolverConfig {
         SolverConfig::new(Combos::default(), Combos::default(), Board::default(), 500, 100)

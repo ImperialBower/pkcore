@@ -329,6 +329,125 @@ What the tables say.
 
 ---
 
+## pkcore beside the reference
+
+Measured on 2026-12-24 with pkcore `0.26.0` (EPIC-128). Rows without "oracle"
+are pkcore. MCCFR uses seed 7 in both programs, but not the same random
+generator. A release build does both tables in about 5 seconds. The reference
+has no row for alternating DCFR or for the other forms of Fictitious Play. Its
+program has no Linear CFR option, so those rows are its DCFR with all three
+exponents forced to 1. The same method with the default exponents gives its
+normal Kuhn DCFR row.
+
+```sh
+cargo run --features full --example toy_bench -- --oracle
+```
+
+**Kuhn**
+
+| Algorithm | 25 | 50 | 100 | 200 | 400 | 800 | 1600 |
+|---|---|---|---|---|---|---|---|
+| cfr | 0.056587 | 0.036218 | 0.025675 | 0.017306 | 0.012631 | 0.008280 | 0.005867 |
+| cfr, oracle | 0.048120 | 0.027034 | 0.023301 | 0.011947 | 0.011118 | 0.008039 | 0.005387 |
+| cfr (alt) | 0.029478 | 0.015177 | 0.008226 | 0.003330 | 0.001927 | 0.000882 | 0.000717 |
+| cfr (alt), oracle | 0.039037 | 0.027325 | 0.023364 | 0.014968 | 0.010478 | 0.007180 | 0.005127 |
+| cfr+ | 0.048002 | 0.024623 | 0.015742 | 0.009930 | 0.005547 | 0.003572 | 0.002532 |
+| cfr+, oracle | 0.048002 | 0.024623 | 0.015742 | 0.009930 | 0.005547 | 0.003572 | 0.002532 |
+| cfr+ (alt) | 0.003411 | 0.002797 | 0.001194 | 0.000295 | 0.000254 | 0.000141 | 0.000052 |
+| cfr+ (alt), oracle | 0.003411 | 0.002797 | 0.001194 | 0.000295 | 0.000254 | 0.000141 | 0.000052 |
+| linear cfr | 0.052043 | 0.035799 | 0.025946 | 0.018440 | 0.012743 | 0.008715 | 0.006551 |
+| linear cfr, oracle | 0.033919 | 0.021756 | 0.026983 | 0.016758 | 0.007875 | 0.009614 | 0.007348 |
+| linear cfr (alt) | 0.007079 | 0.002372 | 0.001089 | 0.000527 | 0.000287 | 0.000125 | 0.000057 |
+| linear cfr (alt), oracle | 0.046265 | 0.033295 | 0.023999 | 0.017193 | 0.012276 | 0.008739 | 0.006206 |
+| dcfr | 0.071227 | 0.032127 | 0.017753 | 0.010043 | 0.009231 | 0.003996 | 0.003762 |
+| dcfr, oracle | 0.063903 | 0.024247 | 0.011490 | 0.011264 | 0.006842 | 0.003955 | 0.002237 |
+| dcfr (alt) | 0.008593 | 0.003198 | 0.001666 | 0.000909 | 0.000444 | 0.000190 | 0.000131 |
+| mccfr | 0.261574 | 0.211737 | 0.145518 | 0.071968 | 0.046794 | 0.043223 | 0.018532 |
+| mccfr, oracle | 0.196201 | 0.148343 | 0.117633 | 0.078709 | 0.052845 | 0.035629 | 0.020856 |
+| mccfr (linear) | 0.198760 | 0.142809 | 0.088126 | 0.045154 | 0.044134 | 0.013827 | 0.025461 |
+| fp | 0.053333 | 0.035000 | 0.023333 | 0.016250 | 0.011042 | 0.007292 | 0.005156 |
+| fp (alt) | 0.023333 | 0.006667 | 0.007500 | 0.005833 | 0.003750 | 0.001979 | 0.000729 |
+| fp (linear) | 0.043590 | 0.040000 | 0.027129 | 0.017347 | 0.011960 | 0.008773 | 0.005867 |
+| fp (linear, alt) | 0.024872 | 0.012941 | 0.004901 | 0.003901 | 0.002506 | 0.001832 | 0.001231 |
+| fp (linear, alt), oracle | 0.017960 | 0.011901 | 0.001947 | 0.002964 | 0.001726 | 0.001205 | 0.001070 |
+| fp (optimistic) | 0.020000 | 0.010000 | 0.004167 | 0.002500 | 0.001458 | 0.000625 | 0.000260 |
+| fp (optimistic, alt) | 0.016667 | 0.006667 | 0.003333 | 0.001250 | 0.001250 | 0.000417 | 0.000208 |
+| fp (linear, optimistic) | 0.033077 | 0.014118 | 0.004422 | 0.001849 | 0.001361 | 0.000344 | 0.000168 |
+| fp (linear, optimistic, alt) | 0.005128 | 0.004183 | 0.003729 | 0.002633 | 0.000528 | 0.000242 | 0.000116 |
+
+**Leduc, half-bet rules**
+
+| Algorithm | 25 | 50 | 100 | 200 | 400 | 800 | 1600 |
+|---|---|---|---|---|---|---|---|
+| cfr | 0.301497 | 0.173789 | 0.101037 | 0.064379 | 0.038780 | 0.025351 | 0.018686 |
+| cfr, oracle | 0.108020 | 0.066034 | 0.038713 | 0.025884 | 0.017289 | 0.011028 | 0.008085 |
+| cfr (alt) | 0.198804 | 0.100154 | 0.055101 | 0.030333 | 0.015299 | 0.009216 | 0.004741 |
+| cfr (alt), oracle | 0.167902 | 0.089306 | 0.058172 | 0.034085 | 0.022712 | 0.016269 | 0.011078 |
+| cfr+ | 0.163586 | 0.069046 | 0.027290 | 0.016189 | 0.008172 | 0.005085 | 0.003355 |
+| cfr+, oracle | 0.163586 | 0.069046 | 0.027290 | 0.016189 | 0.008172 | 0.005084 | 0.003332 |
+| cfr+ (alt) | 0.082076 | 0.026805 | 0.011122 | 0.003243 | 0.000881 | 0.000229 | 0.000065 |
+| cfr+ (alt), oracle | 0.082076 | 0.026805 | 0.011122 | 0.003250 | 0.000898 | 0.000224 | 0.000066 |
+| linear cfr | 0.301731 | 0.193782 | 0.118188 | 0.076610 | 0.047417 | 0.026360 | 0.019805 |
+| linear cfr, oracle | 0.086865 | 0.061432 | 0.035414 | 0.025147 | 0.016775 | 0.011418 | 0.007906 |
+| linear cfr (alt) | 0.098153 | 0.047306 | 0.025161 | 0.011418 | 0.006974 | 0.004777 | 0.002772 |
+| linear cfr (alt), oracle | 0.125646 | 0.063491 | 0.043742 | 0.030078 | 0.025729 | 0.020262 | 0.016330 |
+| dcfr | 0.246940 | 0.098611 | 0.042278 | 0.021355 | 0.010554 | 0.005731 | 0.003586 |
+| dcfr, oracle | 0.054939 | 0.036777 | 0.029152 | 0.023560 | 0.018403 | 0.013352 | 0.009717 |
+| dcfr (alt) | 0.052610 | 0.014813 | 0.004588 | 0.001329 | 0.000426 | 0.000178 | 0.000078 |
+| mccfr | 1.838054 | 1.565301 | 1.404393 | 1.201904 | 0.867404 | 0.500506 | 0.343444 |
+| mccfr, oracle | 1.315657 | 1.237701 | 1.136333 | 1.002446 | 0.933796 | 0.828834 | 0.549590 |
+| mccfr (linear) | 1.584682 | 1.518545 | 1.524127 | 1.180852 | 0.815705 | 0.434982 | 0.265191 |
+| fp | 0.592000 | 0.333333 | 0.181667 | 0.107333 | 0.063208 | 0.040812 | 0.027146 |
+| fp (alt) | 0.430667 | 0.221333 | 0.121667 | 0.063250 | 0.035417 | 0.020792 | 0.010969 |
+| fp (linear) | 0.621692 | 0.277124 | 0.138333 | 0.084973 | 0.068246 | 0.036010 | 0.025877 |
+| fp (linear, alt) | 0.237590 | 0.096118 | 0.057792 | 0.030761 | 0.016496 | 0.011472 | 0.007645 |
+| fp (linear, alt), oracle | 0.080624 | 0.068358 | 0.068226 | 0.038418 | 0.033956 | 0.030929 | 0.043996 |
+| fp (optimistic) | 0.558667 | 0.294333 | 0.147333 | 0.075333 | 0.036500 | 0.018042 | 0.008948 |
+| fp (optimistic, alt) | 0.376667 | 0.181000 | 0.087667 | 0.042750 | 0.020750 | 0.010583 | 0.004969 |
+| fp (linear, optimistic) | 0.487231 | 0.197111 | 0.069660 | 0.041976 | 0.020726 | 0.009693 | 0.005763 |
+| fp (linear, optimistic, alt) | 0.192769 | 0.079830 | 0.038356 | 0.015960 | 0.009827 | 0.004816 | 0.002588 |
+
+What the tables say.
+
+- **CFR+ is the same algorithm in both programs.** Both CFR+ rows are equal to
+  six digits on Kuhn. On Leduc they are equal for the first 100 iterations, and
+  within 3% after that.
+- **Plain CFR is worse in pkcore, on both games.** On Leduc at 1,600 it is
+  `0.018686` against `0.008085`, which is 2.31 times. The cause is the freeze
+  rule: pkcore waits for the end of a walk before it changes a regret, and the
+  reference does not. This was tested, not assumed. A throwaway program with
+  in-place updates gave the reference's Kuhn row to six digits, and `0.108020
+  0.066034 0.038713 0.025884` for the first four Leduc cells.
+- **Linear CFR, simultaneous, is worse in pkcore on Leduc** in every cell: at
+  1,600 it is `0.019805` against `0.007906`, which is 2.51 times. The freeze
+  rule is the main cause. With in-place updates the same throwaway program gave
+  `0.008510`. It did not give the reference's row exactly, so another small
+  difference is left, and it is not explained. On Kuhn, pkcore is worse in four
+  of seven cells and better at 1,600. Alternating Linear CFR is better in pkcore
+  in every cell of both games.
+- **DCFR (simultaneous) is worse in pkcore on Kuhn in all cells but one, and at 25 to 100
+  iterations on Leduc.** It has the same difference in update rule. That cause
+  was not tested on its own. From 200 iterations on Leduc, pkcore is better.
+- **Plain CFR, alternating, is worse in pkcore on Leduc at 25 and 50
+  iterations** and better from 100 on. The likely cause is the same, also not
+  tested on its own.
+- **Fictitious Play is better in pkcore on Leduc**: `0.007645` against
+  `0.043996` at 1,600, and it keeps falling. pkcore weights each response by its
+  own reach (Heinrich et al. 2015). The reference averages the rows without that
+  weight (finding 6). pkcore is worse at 25 and 50 iterations on Leduc, and in
+  every cell on Kuhn, by 2.52 times at worst. At 1,600 on Kuhn it is 1.15 times. The
+  different average is the likely cause; it was not tested on its own.
+- **MCCFR goes both ways.** Each cell is one random run, so pkcore is worse in
+  some cells and better in others. At 1,600 it is better on both games. The unit
+  tests use the mean of ten seeds.
+- **The optimistic form helps Fictitious Play** at 1,600 iterations in every
+  pair of rows above.
+- **Alternating updates help every variant.** On Leduc, alternating DCFR ends
+  at `0.000078` and simultaneous DCFR at `0.003586`. The hold'em solver's
+  default is DCFR and is not alternating.
+
+---
+
 ## The new EPICs
 
 Three free numbers were left in pkcore's fourth block (`ROADMAP.md:422`).

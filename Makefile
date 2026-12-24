@@ -50,6 +50,9 @@ help:
 	@echo "  make security-scan   - Secrets scan (betterleaks) + cargo audit + cargo deny advisories"
 	@echo "  make betterleaks     - Secrets scan only; dated report under docs/betterleaks/"
 	@echo "  make open            - Open the repo's GitHub page in the browser"
+	@echo "  make oracle-build    - Build the outside river solver from ORACLE_SRC (needs cmake and a C++17 compiler)"
+	@echo "  make oracle-river    - Solve five river spots with it and with pkcore; print the table"
+	@echo "  make oracle-record   - The same, and write new recordings for tests/oracle_river.rs"
 	@echo "  make validate-okf    - Check .okf/ knowledge bundle conformance (OKF v0.1, strict)"
 	@echo "  make ontology        - Check pkcore.ontology.toml against the code and tests (needs DKSKILLS)"
 	@echo "  make ontology-report - The same check, with unpinned invariants as warnings"
@@ -242,6 +245,40 @@ ontology-ledger: ontology-checker
 		&& echo "Wrote $(PKCORE_LEDGER)" \
 		|| { cat $(PKCORE_LEDGER).tmp; rm -f $(PKCORE_LEDGER).tmp; exit 1; }
 
+# EPIC-129: pkcore's river solver beside an outside one. The other program is
+# never vendored; ORACLE_SRC points at a checkout. No other target needs these.
+ORACLE_SRC ?= ../../noambrown/poker_solver
+ORACLE_COMMIT ?= 6a10442
+ORACLE_DIR := target/oracle
+ORACLE_BIN := $(ORACLE_DIR)/river_solver_optimized
+
+.PHONY: oracle-build oracle-river oracle-record
+oracle-build:
+	@if [ ! -d "$(ORACLE_SRC)/cpp" ]; then \
+		echo "No oracle at $(ORACLE_SRC). Clone https://github.com/noambrown/poker_solver there,"; \
+		echo "or set ORACLE_SRC=<path>. Nothing else in this repo needs it."; \
+		exit 1; \
+	fi
+	@found=$$(git -C "$(ORACLE_SRC)" rev-parse --short=7 HEAD) || exit 1; \
+	if [ "$$found" != "$(ORACLE_COMMIT)" ]; then \
+		echo "The oracle is at $$found, and the recordings are from $(ORACLE_COMMIT)."; \
+		echo "Check out $(ORACLE_COMMIT) there, or set ORACLE_COMMIT=$$found."; \
+		exit 1; \
+	fi; \
+	if [ -n "$$(git -C "$(ORACLE_SRC)" status --porcelain -- cpp)" ]; then \
+		echo "The oracle at $(ORACLE_SRC) has local changes in cpp/."; \
+		exit 1; \
+	fi
+	@cmake -S "$(ORACLE_SRC)/cpp" -B $(ORACLE_DIR) -DCFR_USE_DOUBLE=ON -DCMAKE_BUILD_TYPE=Release >/dev/null
+	@cmake --build $(ORACLE_DIR) >/dev/null
+	@echo "Oracle $(ORACLE_COMMIT) built: $(ORACLE_BIN)"
+
+oracle-river: oracle-build
+	@cargo run --quiet --release --features full --example oracle_river -- --bin $(ORACLE_BIN)
+
+oracle-record: oracle-build
+	@cargo run --quiet --release --features full --example oracle_river -- --bin $(ORACLE_BIN) --record
+
 # Regenerate DIARY_LINKED.md: every DIARY.md line linked to the commit that wrote it.
 diary-links:
 	@python3 scripts/link_diary.py DIARY.md DIARY_LINKED.md
@@ -311,7 +348,7 @@ test-serial:
 # test-kernel).
 check-features:
 	@cargo check --no-default-features --lib || exit 1; \
-	for f in hand-histories bot-profiles player-stats player-stats-persistence equity json csv persistence hup-charts terminal entropy; do \
+	for f in hand-histories bot-profiles player-stats player-stats-persistence equity json csv persistence hup-charts terminal tabular entropy; do \
 		echo "--- cargo check --no-default-features --features $$f --lib"; \
 		cargo check --no-default-features --features $$f --lib || exit 1; \
 		echo "--- cargo check --no-default-features --features $$f,entropy --lib --tests"; \

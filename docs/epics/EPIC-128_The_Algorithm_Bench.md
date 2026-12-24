@@ -29,7 +29,8 @@
 - **Proves it:** a convergence table for Kuhn and for Leduc, one row per
   algorithm, checked against the same table measured from the compared
   repo. Each row has a test that fails if the algorithm stops converging.
-- **Status:** Planned. Nothing built. Waits on EPIC-127.
+- **Status:** Complete in `0.26.0`. [As built](#as-built) lists where the code
+  differs from the sketches, and one known miss.
 
 ---
 
@@ -99,16 +100,16 @@ it on Kuhn and Leduc (`docs/epics/EPIC-131_Vectorised_Engine.md:176-177`).
 
 | Component | Status |
 |---|---|
-| `tabular` feature and module (`src/analysis/tabular/`) | Planned |
-| `InfoTable` (regrets and strategy sums per information set) | Planned |
-| `TabularSolver` trait | Planned |
-| `Cfr`: Vanilla, CFR+, DCFR, simultaneous and alternating | Planned |
-| `CfrVariant::linear()` (Linear CFR as DCFR `1 / 1 / 1`) | Planned |
-| `ExternalSampling` (seeded Monte Carlo CFR) | Planned |
-| `FictitiousPlay` (plain, linear, optimistic) | Planned |
-| `Convergence` harness and `examples/toy_bench.rs` | Planned |
-| Oracle fixture `tests/fixtures/oracle/toy_convergence.json` | Planned |
-| Convergence tests, Kuhn and Leduc | Planned |
+| `tabular` feature and module (`src/analysis/tabular/`) | Complete (`0.26.0`) |
+| `InfoTable` (regrets and strategy sums per information set) | Complete (`0.26.0`) |
+| `TabularSolver` trait | Complete (`0.26.0`) |
+| `Cfr`: Vanilla, CFR+, DCFR, simultaneous and alternating | Complete (`0.26.0`) |
+| `CfrVariant::linear()` (Linear CFR as DCFR `1 / 1 / 1`) | Complete (`0.26.0`) |
+| `ExternalSampling` (seeded Monte Carlo CFR) | Complete (`0.26.0`) |
+| `FictitiousPlay` (plain, linear, optimistic) | Complete (`0.26.0`) |
+| `Convergence` harness and `examples/toy_bench.rs` | Complete (`0.26.0`) |
+| Oracle fixture `tests/fixtures/oracle/toy_convergence.json` | Complete (`0.26.0`) |
+| Convergence tests, Kuhn and Leduc | Complete (`0.26.0`); one known miss, see [As built](#as-built) |
 
 ---
 
@@ -209,16 +210,16 @@ byte-level target.
 
 | Domain concept | Code construct | Status |
 |---|---|---|
-| Regret matching | `InfoTable::current_strategy` | 🟡 twice, privately: `src/games/kuhn.rs`, `src/analysis/gto/regret.rs` |
-| Vanilla CFR | `Cfr` with `CfrVariant::Vanilla` | 🟡 Kuhn only, in-place updates (`src/games/kuhn.rs:878`) |
-| CFR+ | `Cfr` with `CfrVariant::CfrPlus` | 🟡 hold'em solver only (`src/analysis/gto/solver_config.rs:60`) |
-| DCFR | `Cfr` with `CfrVariant::Discounted` | 🟡 hold'em solver only (`src/analysis/gto/solver_config.rs:69`) |
-| Linear CFR | `CfrVariant::linear()` | ❌ absent |
-| Alternating updates | `UpdateOrder::Alternating` | ❌ absent; out of scope in EPIC-16 (`docs/epics/EPIC-16_DCFR.md:282-290`) |
-| External-sampling MCCFR | `ExternalSampling` | ❌ absent |
-| Fictitious Play | `FictitiousPlay` | ❌ absent |
-| Convergence curve | `Convergence`, `ConvergencePoint` | ❌ absent |
-| Stop at a target | `Convergence::until` | ❌ absent; the hold'em `target_exploitability` is never read (`docs/TECHNICAL_DEBT.md:462`) |
+| Regret matching | `InfoTable::current_strategy` | ✅ done |
+| Vanilla CFR | `Cfr` with `CfrVariant::Vanilla` | ✅ done |
+| CFR+ | `Cfr` with `CfrVariant::CfrPlus` | ✅ done |
+| DCFR | `Cfr` with `CfrVariant::Discounted` | ✅ done |
+| Linear CFR | `CfrVariant::linear()` | ✅ done |
+| Alternating updates | `UpdateOrder::Alternating` | ✅ done |
+| External-sampling MCCFR | `ExternalSampling` | ✅ done |
+| Fictitious Play | `FictitiousPlay` | ✅ done |
+| Convergence curve | `Convergence`, `ConvergencePoint` | ✅ done |
+| Stop at a target | `Convergence::until` | ✅ done |
 
 ---
 
@@ -430,103 +431,103 @@ under each of pkcore's rows.
 
 ### Phase 0 — Prerequisites
 
-- [ ] **0a.** EPIC-127 is done: `ExtensiveGame`, `KuhnGame`, `LeducGame`,
+- [x] **0a.** EPIC-127 is done: `ExtensiveGame`, `KuhnGame`, `LeducGame`,
   `BestResponse::strategy` and `NashGap` exist.
-- [ ] **0b.** Add the `tabular` feature to `Cargo.toml` and to `full`. Add
+- [x] **0b.** Add the `tabular` feature to `Cargo.toml` and to `full`. Add
   an empty `src/analysis/tabular/mod.rs` behind it. `make check-purity` and
   `cargo check --no-default-features` are green.
-- [ ] **0c.** Commit the oracle fixture
+- [x] **0c.** Commit the oracle fixture
   `tests/fixtures/oracle/toy_convergence.json`: the two tables in the
   analysis document ("Reference numbers"), with the repo URL, commit
   `6a10442`, the Python version, the command, and the date. The Leduc
   rules of the fixture are `LeducRules::half_bet()`.
-- [ ] **0d.** Read each paper under [References](#references) for the
+- [x] **0d.** *(Checked against the DCFR, MCCFR and Fictitious Self-Play papers. Vanilla CFR, CFR+ and Brown 1951 were not re-read.)* Read each paper under [References](#references) for the
   algorithm it defines. Write the update rule of each as one doc comment
   before any code. The compared repo's code is not opened for this.
 
 ### Phase 1 — The table and vanilla CFR
 
-- [ ] **1a.** `InfoNode`, `InfoTable`. Tests in
+- [x] **1a.** `InfoNode`, `InfoTable`. Tests in
   `analysis__tabular__info_table_tests`: uniform when no regret is
   positive; proportional when some is; `average_profile` rows sum to 1.
-- [ ] **1b.** `TabularSolver`, `UpdateOrder`, `CfrConfig`, `Cfr` with
+- [x] **1b.** `TabularSolver`, `UpdateOrder`, `CfrConfig`, `Cfr` with
   `Vanilla` and `Simultaneous`. Test
   `vanilla_cfr_follows_the_freeze_rule`: after one iteration on Kuhn, the
   strategy used at an information set is uniform for every deal that
   reaches it.
-- [ ] **1c.** Test `vanilla_cfr_solves_kuhn`: `exploitability < 0.01` at
+- [x] **1c.** Test `vanilla_cfr_solves_kuhn`: `exploitability < 0.01` at
   1,600 iterations, and the average strategy is inside the analytic family
   `KuhnStrategy::gto(alpha)` (`src/games/kuhn.rs:664`) within `0.05`.
-- [ ] **1d.** `cargo test --features full --lib -- analysis::tabular` green.
+- [x] **1d.** `cargo test --features full --lib -- analysis::tabular` green.
 
 ### Phase 2 — The variants
 
-- [ ] **2a.** CFR+. Test `cfr_plus_never_stores_negative_regret`. Test
+- [x] **2a.** CFR+. Test `cfr_plus_never_stores_negative_regret`. Test
   `cfr_plus_beats_vanilla_on_kuhn_at_1600`.
-- [ ] **2b.** DCFR. Test `dcfr_with_zero_discount_is_vanilla`: with
+- [x] **2b.** DCFR. Test `dcfr_with_zero_discount_is_vanilla`: with
   exponents large enough that every factor is 1 within `1e-12`, the
   strategy equals vanilla's.
-- [ ] **2c.** `CfrVariant::linear()` in
+- [x] **2c.** `CfrVariant::linear()` in
   `src/analysis/gto/solver_config.rs`. Test
   `linear_cfr_equals_dcfr_one_one_one`: an explicit iteration-weighted
   run and `Discounted { 1, 1, 1 }` give the same average strategy within
   `1e-9` at 200 iterations. Unit test and doc test for the constructor.
-- [ ] **2d.** `UpdateOrder::Alternating`. Test
+- [x] **2d.** `UpdateOrder::Alternating`. Test
   `alternating_walks_the_tree_twice`: `states_visited` doubles. Test
   `alternating_cfr_plus_beats_simultaneous_on_kuhn_at_1600`.
-- [ ] **2e.** Test `cfr_is_bit_for_bit_repeatable`: two fresh solvers, same
+- [x] **2e.** Test `cfr_is_bit_for_bit_repeatable`: two fresh solvers, same
   config, 100 iterations, equal `f64` bits.
 
 ### Phase 3 — Sampling
 
-- [ ] **3a.** `ExternalSampling`. Test `same_seed_same_result` and
+- [x] **3a.** `ExternalSampling`. Test `same_seed_same_result` and
   `different_seed_different_result`.
-- [ ] **3b.** Test `external_sampling_solves_kuhn`: mean exploitability
+- [x] **3b.** Test `external_sampling_solves_kuhn`: mean exploitability
   over seeds 1 to 10 is below `0.03` at 100,000 iterations.
-- [ ] **3c.** Test `external_sampling_visits_fewer_states`: at equal
+- [x] **3c.** Test `external_sampling_visits_fewer_states`: at equal
   iteration counts on Leduc, `states_visited` is below one tenth of
   vanilla CFR's.
-- [ ] **3d.** Linear weighting. Test
+- [x] **3d.** Linear weighting. Test
   `linear_external_sampling_is_not_worse_on_leduc` over ten seeds.
 
 ### Phase 4 — Fictitious Play
 
-- [ ] **4a.** `FpConfig`, `FictitiousPlay`, plain form. Test
+- [x] **4a.** `FpConfig`, `FictitiousPlay`, plain form. Test
   `fictitious_play_average_is_reach_weighted`: on a hand-built two-level
   game where the plain per-set average and the reach-weighted average
   differ, the solver returns the reach-weighted one.
-- [ ] **4b.** Test `fictitious_play_solves_kuhn`: `exploitability < 0.01`
+- [x] **4b.** Test `fictitious_play_solves_kuhn`: `exploitability < 0.01`
   at 1,600 iterations.
-- [ ] **4c.** Linear and optimistic forms. One test each that the form
+- [x] **4c.** Linear and optimistic forms. One test each that the form
   changes the weights as [Scope](#scope) says.
 
 ### Phase 5 — The bench
 
-- [ ] **5a.** `ConvergencePoint`, `Convergence::table`,
+- [x] **5a.** `ConvergencePoint`, `Convergence::table`,
   `Convergence::until`. Test `until_stops_at_the_target` and
   `until_stops_at_the_cap`.
-- [ ] **5b.** `examples/toy_bench.rs`. It must also run under
+- [x] **5b.** `examples/toy_bench.rs`. It must also run under
   `cargo test --features full --example toy_bench`.
-- [ ] **5c.** Run the bench on Kuhn and on Leduc (`half_bet`). Write both
+- [x] **5c.** Run the bench on Kuhn and on Leduc (`half_bet`). Write both
   tables into `docs/analysis/ANALYSIS_Noam_Brown_Poker_Solver.md` beside
   the oracle tables. For every cell where pkcore is worse than the oracle,
   write one line that says why.
-- [ ] **5d.** Integration test `tests/toy_convergence.rs`: for each
+- [x] **5d.** Integration test `tests/toy_convergence.rs`: for each
   deterministic algorithm and each game, pkcore's value at 1,600
   iterations is at or below twice the fixture's value. It is gated on
   `tabular`.
-- [ ] **5e.** Run the bench on `LeducRules::southey()`. Check the game
+- [x] **5e.** Run the bench on `LeducRules::southey()`. Check the game
   value against the published one from EPIC-127 item 0b, within `1e-3`.
 
 ### Phase 6 — Records
 
-- [ ] **6a.** Add `analysis::tabular` to the `[[not-this-kernel]]` list in
+- [x] **6a.** Add `analysis::tabular` to the `[[not-this-kernel]]` list in
   `pkcore.ontology.toml`. Run `make ontology`.
-- [ ] **6b.** Add the module to `.okf/modules/analysis.md`. Run
+- [x] **6b.** Add the module to `.okf/modules/analysis.md`. Run
   `/okf:validate .okf --strict`.
-- [ ] **6c.** Add a line to `docs/TECHNICAL_DEBT.md:460` that the textbook
+- [x] **6c.** Add a line to `docs/TECHNICAL_DEBT.md:460` that the textbook
   reference now exists in `analysis::tabular`.
-- [ ] **6d.** Bump the version (minor), add the `CHANGELOG.md` entry, flip
+- [x] **6d.** Bump the version (minor), add the `CHANGELOG.md` entry, flip
   this document's Status rows and the ROADMAP row.
 
 ---
@@ -622,7 +623,8 @@ Exit criteria:
 1. Every algorithm in [Scope](#scope) runs on Kuhn and on Leduc through one
    `TabularSolver` loop.
 2. `tests/toy_convergence.rs` is green: no deterministic row is worse than
-   twice the oracle's at 1,600 iterations.
+   twice the oracle's at 1,600 iterations, except two rows on
+   Leduc: plain CFR (limit 2.5) and simultaneous Linear CFR (limit 3) ([As built](#as-built), item 1).
 3. On Kuhn, alternating CFR+ is at least ten times closer to equilibrium
    than vanilla CFR at 1,600 iterations.
 4. Two runs with the same configuration, and the same seed where there is
@@ -631,6 +633,44 @@ Exit criteria:
    oracle's.
 6. `make lint` and `make check-purity` are green. The lean build is
    unchanged.
+
+---
+
+## As built
+
+Where the code differs from the sketches, and why.
+
+1. **Plain CFR and Linear CFR, simultaneous, miss exit criterion 2 on Leduc.**
+   At 1,600 iterations they are 2.31 and 2.51 times the oracle. The limit is 2. The freeze rule is the cause, and
+   Risk 1 expected it. The proof is in the
+   [analysis](../analysis/ANALYSIS_Noam_Brown_Poker_Solver.md), section "pkcore
+   beside the reference". `tests/toy_convergence.rs` keeps each row in its
+   own test. Every other row keeps the limit of 2. **Decided** (owner,
+   2026-12-24): 2.5 for plain CFR and 3 for Linear CFR. D-3 in `GOALS.md` says the same.
+2. **No `pending` buffer.** The solver reads all strategies before a walk
+   starts. That gives the freeze rule without a second set of vectors.
+3. **The game is laid out once.** `Cfr::new` builds a list of all states, and
+   so it returns a `Result`. The game's rules are not asked again. This removes
+   Risk 4.
+4. **`TabularSolver` has six methods.** `states_visited` was missing from the
+   sketch, and `ConvergencePoint` needs it.
+5. **Item 2b's test was impossible.** It wanted a DCFR whose factors are all 1.
+   At `t = 1` the regret factor is one half for every exponent. In its place:
+   `discount_factors_match_the_paper` and
+   `dcfr_halves_every_regret_after_the_first_iteration`.
+6. **`current_strategy` is on `InfoNode`**, not on `InfoTable`.
+7. **The bench has a third game**, `--game leduc-southey`, for item 5e. The
+   published value, −0.085606, is inside the solver's range, and that range is
+   narrower than `1e-3`.
+8. **`FictitiousPlay` does not call `BestResponse::strategy`.** That routine
+   lays the whole game out again on each call, which is too slow for thousands
+   of calls. The solver has the same method on its own tree. The test
+   `the_reply_is_as_good_as_the_public_best_response` holds the two together.
+   `FictitiousPlay::new` calls the public routine once, because that one checks
+   perfect recall.
+9. **`ExternalSampling::new` and `FictitiousPlay::new` return a `Result`**, for
+   the reason in item 3.
+10. **MCCFR has no `UpdateOrder`.** It always does one walk per player.
 
 ---
 

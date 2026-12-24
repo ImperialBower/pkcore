@@ -4,7 +4,7 @@ title: Analysis
 description: Hand evaluation, nut calculation, preflop and multi-way equity, GTO combos, outs, and player statistics.
 resource: https://github.com/ImperialBower/pkcore/tree/main/src/analysis
 tags: [evaluation, equity, gto, player-stats]
-timestamp: '2026-10-25T00:00:00Z'
+timestamp: '2026-12-24T00:00:00Z'
 ---
 
 # Overview
@@ -55,6 +55,15 @@ See `docs/defects/DEFECT_043_dead_cards_reach_only_the_turn.md`.
   explosion and combo-weighted equity breakdowns; `range_equity`
   computes equities over ranges. See `examples/gto.rs` and
   [GTO combos](/gto-combos.md).
+* `analysis::gto::subgame` and `analysis::gto::oracle` — a river spot as a
+  JSON file, and strategies to and from another solver (feature `json`,
+  EPIC-129). **Pitfall:** equilibria are not unique. Two good solvers can give
+  different strategies, so do not compare strategies. Score both with
+  `Solver::score`. See `tests/oracle_river.rs`.
+* `analysis::tabular` — textbook CFR, CFR+, Linear CFR, DCFR, Monte Carlo
+  CFR and Fictitious Play for the toy games in the [games module](/modules/games.md). Opt-in, feature `tabular`.
+  It is the correct-and-slow reference, not a hold'em solver. See
+  `examples/toy_bench.rs` and EPIC-128.
 
 # Player statistics
 

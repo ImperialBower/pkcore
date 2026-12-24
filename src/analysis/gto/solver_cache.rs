@@ -8,7 +8,7 @@
 //!
 //! [`SolverCache::cache_key`] produces a `u64` from every field of the config: hero range,
 //! villain range, board, bet sizings, effective stack, pot, and the convergence
-//! controls (max iterations, target exploitability, CFR variant). [`crate::analysis::gto::combos::Combos`] is backed by a
+//! controls (max iterations, target exploitability, check interval, CFR variant). [`crate::analysis::gto::combos::Combos`] is backed by a
 //! `HashSet`, so its contents are sorted before hashing to guarantee the same
 //! key regardless of iteration order. Bet sizings are hashed in the order
 //! given, because the game tree emits its actions in that order.
@@ -126,7 +126,8 @@ impl SolverCache {
     /// `1`: `0.20.9` — after the `0.20.7` effective-stack cap (`DEFECT_045`).
     /// `2`: `0.20.10` — bet sizings keyed in input order. A version-1 entry
     /// can hold actions in the other order, so it must miss.
-    const FORMAT_VERSION: u32 = 2;
+    /// `3`: `0.26.0` — `solve` stops at its target.
+    const FORMAT_VERSION: u32 = 3;
 
     /// Opens a cache backed by `dir`, creating the directory if it does not
     /// exist.
@@ -368,6 +369,7 @@ impl SolverCache {
         config.bet_sizings.flop.hash(&mut hasher);
         config.bet_sizings.turn.hash(&mut hasher);
         config.bet_sizings.river.hash(&mut hasher);
+        config.bet_sizings.all_in.hash(&mut hasher);
 
         config.effective_stack.hash(&mut hasher);
         config.pot.hash(&mut hasher);
@@ -379,6 +381,7 @@ impl SolverCache {
         // vanilla one.
         config.max_iterations.hash(&mut hasher);
         config.target_exploitability.to_bits().hash(&mut hasher);
+        config.check_every.hash(&mut hasher);
         Self::hash_cfr_variant(&config.cfr_variant, &mut hasher);
 
         hasher.finish()
@@ -630,6 +633,20 @@ mod analysis__gto__solver_cache_tests {
     fn cache_key_different_target_exploitability_differs() {
         let config1 = Fixture::river_config().with_target_exploitability(0.1);
         let config2 = Fixture::river_config().with_target_exploitability(0.000_1);
+        assert_ne!(SolverCache::cache_key(&config1), SolverCache::cache_key(&config2));
+    }
+
+    #[test]
+    fn cache_key_different_all_in_differs() {
+        let config1 = Fixture::river_config();
+        let config2 = Fixture::river_config().with_bet_sizings(BetSizings::default().with_all_in(true));
+        assert_ne!(SolverCache::cache_key(&config1), SolverCache::cache_key(&config2));
+    }
+
+    #[test]
+    fn cache_key_different_check_every_differs() {
+        let config1 = Fixture::river_config().with_check_every(10);
+        let config2 = Fixture::river_config().with_check_every(25);
         assert_ne!(SolverCache::cache_key(&config1), SolverCache::cache_key(&config2));
     }
 

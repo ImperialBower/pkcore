@@ -54,6 +54,7 @@
 //! assert!(result.iterations > 0);
 //! ```
 
+use crate::Pile;
 use crate::analysis::gto::combos::Combos;
 use crate::analysis::gto::game_tree::{GameTree, Node, NodeId, Player, TerminalNode, TerminalOutcome};
 use crate::analysis::gto::regret::RegretAccumulator;
@@ -103,6 +104,9 @@ use std::path::Path;
 /// 50 iterations over 36 hand pairs).
 type ShowdownMap = HashMap<(Two, Two, Option<Card>), Ordering>;
 
+/// Hand pairs, and the two weights of each. Out of position first.
+type WeightedPairs = (Vec<(Two, Two)>, Vec<(f64, f64)>);
+
 // ── SolverError ───────────────────────────────────────────────────────────────
 
 /// Errors that can occur when saving or loading a [`SolverResult`].
@@ -122,6 +126,10 @@ pub enum SolverError {
     Json(String),
     /// Stringify `postcard` errors for the same reason
     Binary(String),
+    /// A weighted range the solver cannot use.
+    Range(String),
+    /// A strategy that does not fit this solver's tree or ranges.
+    Profile(String),
 }
 
 impl fmt::Display for SolverError {
@@ -130,6 +138,8 @@ impl fmt::Display for SolverError {
             SolverError::Io(e) => write!(f, "I/O error: {e}"),
             SolverError::Json(e) => write!(f, "JSON error: {e}"),
             SolverError::Binary(e) => write!(f, "binary serialization error: {e}"),
+            SolverError::Range(e) => write!(f, "bad range: {e}"),
+            SolverError::Profile(e) => write!(f, "bad strategy profile: {e}"),
         }
     }
 }
@@ -139,7 +149,7 @@ impl std::error::Error for SolverError {
         match self {
             SolverError::Io(e) => Some(e),
             // Json/Binary carry stringified causes (no live source to chain).
-            SolverError::Json(_) | SolverError::Binary(_) => None,
+            SolverError::Json(_) | SolverError::Binary(_) | SolverError::Range(_) | SolverError::Profile(_) => None,
         }
     }
 }
@@ -164,6 +174,202 @@ impl From<postcard::Error> for SolverError {
     fn from(e: postcard::Error) -> Self {
         SolverError::Binary(e.to_string())
     }
+}
+
+// ── WeightedHands ────────────────────────────────────────────────────────────
+
+/// One player's range for the solver: exact hands, each with a weight.
+///
+/// Only the ratio of the weights matters. A hand of weight zero is kept here,
+/// and the solver leaves it out.
+///
+/// # Domain
+///
+/// - **Role:** value object
+/// - **Invariants:**
+///   - sorted by hand, no hand twice
+///   - every weight is finite and not negative, and the total is above zero
+///
+/// # Examples
+///
+/// ```
+/// use pkcore::analysis::gto::solver::WeightedHands;
+/// use pkcore::arrays::two::Two;
+///
+/// let range = WeightedHands::new(vec![(Two::HAND_AS_AH, 1.0), (Two::HAND_AS_AD, 0.5)]).unwrap();
+/// assert_eq!(range.weight(Two::HAND_AS_AD), 0.5);
+/// assert_eq!(range.len(), 2);
+/// ```
+#[derive(Clone, Debug, PartialEq)]
+pub struct WeightedHands {
+    hands: Vec<(Two, f64)>,
+}
+
+impl WeightedHands {
+    /// A range from hands and weights, in any order.
+    ///
+    /// # Errors
+    ///
+    /// [`SolverError::Range`] if a hand is blank or listed twice, if a weight is
+    /// negative or not finite, or if the total weight is zero.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::gto::solver::WeightedHands;
+    /// use pkcore::arrays::two::Two;
+    ///
+    /// assert!(WeightedHands::new(vec![(Two::HAND_AS_AH, 1.0)]).is_ok());
+    /// assert!(WeightedHands::new(vec![(Two::HAND_AS_AH, -1.0)]).is_err());
+    /// assert!(WeightedHands::new(vec![]).is_err());
+    /// ```
+    pub fn new(mut hands: Vec<(Two, f64)>) -> Result<Self, SolverError> {
+        for (hand, weight) in &hands {
+            if !hand.is_dealt() {
+                return Err(SolverError::Range(format!("{hand} is not a hand")));
+            }
+            if !weight.is_finite() || *weight < 0.0 {
+                return Err(SolverError::Range(format!("{hand} has weight {weight}")));
+            }
+        }
+        hands.sort_unstable_by_key(|(hand, _)| *hand);
+        if let Some(pair) = hands.windows(2).find(|pair| pair[0].0 == pair[1].0) {
+            return Err(SolverError::Range(format!("{} is listed twice", pair[0].0)));
+        }
+        if hands.iter().all(|(_, weight)| *weight == 0.0) {
+            return Err(SolverError::Range("the total weight is zero".to_string()));
+        }
+        Ok(WeightedHands { hands })
+    }
+
+    /// Every hand of `range` that misses `board`, with weight 1. It is empty if
+    /// the board blocks them all.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::gto::combos::Combos;
+    /// use pkcore::analysis::gto::solver::WeightedHands;
+    /// use pkcore::card::Card;
+    /// use std::str::FromStr;
+    ///
+    /// let aces = Combos::from_str("AA").unwrap();
+    /// assert_eq!(WeightedHands::uniform(&aces, &[]).len(), 6);
+    /// assert_eq!(WeightedHands::uniform(&aces, &[Card::ACE_SPADES]).len(), 3);
+    /// ```
+    #[must_use]
+    pub fn uniform(range: &Combos, board: &[Card]) -> Self {
+        WeightedHands {
+            hands: Solver::sorted_hands(range, board)
+                .into_iter()
+                .map(|hand| (hand, 1.0))
+                .collect(),
+        }
+    }
+
+    /// The weight of `hand`, or `0.0` if it is not in the range.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::gto::solver::WeightedHands;
+    /// use pkcore::arrays::two::Two;
+    ///
+    /// let range = WeightedHands::new(vec![(Two::HAND_AS_AH, 0.25)]).unwrap();
+    /// assert_eq!(range.weight(Two::HAND_AS_AH), 0.25);
+    /// assert_eq!(range.weight(Two::HAND_AS_AD), 0.0);
+    /// ```
+    #[must_use]
+    pub fn weight(&self, hand: Two) -> f64 {
+        self.hands
+            .binary_search_by_key(&hand, |(other, _)| *other)
+            .map_or(0.0, |position| self.hands[position].1)
+    }
+
+    /// The hands and their weights, sorted by hand.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::gto::solver::WeightedHands;
+    /// use pkcore::arrays::two::Two;
+    ///
+    /// let range = WeightedHands::new(vec![(Two::HAND_AS_AH, 0.25)]).unwrap();
+    /// assert_eq!(range.as_slice(), [(Two::HAND_AS_AH, 0.25)]);
+    /// ```
+    #[must_use]
+    pub fn as_slice(&self) -> &[(Two, f64)] {
+        &self.hands
+    }
+
+    /// How many hands the range lists.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::gto::solver::WeightedHands;
+    /// use pkcore::arrays::two::Two;
+    ///
+    /// assert_eq!(WeightedHands::new(vec![(Two::HAND_AS_AH, 1.0)]).unwrap().len(), 1);
+    /// ```
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.hands.len()
+    }
+
+    /// `true` if the range lists no hand.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::gto::combos::Combos;
+    /// use pkcore::analysis::gto::solver::WeightedHands;
+    ///
+    /// assert!(WeightedHands::uniform(&Combos::default(), &[]).is_empty());
+    /// ```
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.hands.is_empty()
+    }
+
+    /// The hands the solver plays: those with a weight above zero.
+    fn live(self) -> Self {
+        WeightedHands {
+            hands: self.hands.into_iter().filter(|(_, weight)| *weight > 0.0).collect(),
+        }
+    }
+
+    pub(super) fn twos(&self) -> Vec<Two> {
+        self.hands.iter().map(|(hand, _)| *hand).collect()
+    }
+}
+
+/// How good a strategy is, measured by best responses. From [`Solver::score`].
+///
+/// All values are in chips per hand, counted from half the starting pot: a
+/// player who wins the starting pot and nothing else gains `pot / 2`.
+///
+/// # Domain
+///
+/// - **Role:** value object
+///
+/// # Examples
+///
+/// ```
+/// use pkcore::analysis::gto::solver::Score;
+///
+/// let score = Score { value: 50.0, best_response: [51.0, -48.0], exploitability: 1.5 };
+/// assert_eq!(score.exploitability, (score.best_response[0] + score.best_response[1]) / 2.0);
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Score {
+    /// What the out-of-position player wins when both follow the strategy.
+    pub value: f64,
+    /// What each player wins with a best response to the other's strategy. Out
+    /// of position first.
+    pub best_response: [f64; 2],
+    /// Half the sum of what the two players gain by a best response.
+    pub exploitability: f64,
 }
 
 // ── SolverResult ─────────────────────────────────────────────────────────────
@@ -221,6 +427,36 @@ pub struct SolverResult {
 }
 
 impl SolverResult {
+    /// Exploitability as a fraction of `pot`: `0.005` is half a percent.
+    ///
+    /// `pot` is the pot at the start of the solve, [`SolverConfig::pot`]. For an
+    /// empty pot the answer is `0.0` at equilibrium, and infinite otherwise.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::gto::solver::SolverResult;
+    /// use pkcore::analysis::gto::strategy_profile::StrategyProfile;
+    /// use std::collections::HashMap;
+    ///
+    /// let result = SolverResult {
+    ///     iterations: 100,
+    ///     exploitability: 1.0,
+    ///     equilibrium: StrategyProfile::from_map(HashMap::new()),
+    /// };
+    /// assert_eq!(result.exploitability_fraction(200), 0.005);
+    /// ```
+    #[must_use]
+    pub fn exploitability_fraction(&self, pot: u64) -> f64 {
+        if self.exploitability == 0.0 {
+            return 0.0;
+        }
+        // Exact below 2^53 chips.
+        #[allow(clippy::cast_precision_loss)]
+        let pot = pot as f64;
+        self.exploitability / pot
+    }
+
     // ── Byte / string serialization (always available, including WASM) ────────
 
     /// Serializes this result to compact binary bytes using postcard.
@@ -635,7 +871,12 @@ pub struct Solver {
     /// Full solver configuration: ranges, board, bet sizings, iteration limits.
     pub config: SolverConfig,
     /// The game tree built from `config`.
-    tree: GameTree,
+    pub(super) tree: GameTree,
+    /// The hands each player holds, with their weights.
+    pub(super) oop: WeightedHands,
+    pub(super) ip: WeightedHands,
+    /// The weights of each entry of `hand_pairs`, out of position first.
+    pair_weights: Vec<(f64, f64)>,
     /// Regret accumulator. Drives the current-iteration strategy via
     /// regret-matching. Floors at zero only for CFR+.
     regrets: RegretAccumulator,
@@ -693,24 +934,89 @@ impl Solver {
         let regrets = RegretAccumulator::new(&tree, &config.hero_range, &config.villain_range)
             .with_floor(config.cfr_variant == CfrVariant::CfrPlus);
         let strategy_sum = Solver::build_strategy_sum(&tree, &config.hero_range, &config.villain_range);
-        let board_cards: Vec<Card> = vec![
-            config.board.flop.first(),
-            config.board.flop.second(),
-            config.board.flop.third(),
-            config.board.turn,
-            config.board.river,
-        ];
-        let hand_pairs = Solver::build_hand_pairs(&config.hero_range, &config.villain_range, &board_cards);
+        let board_cards = Solver::board_cards(&config.board);
+        let oop = WeightedHands::uniform(&config.hero_range, &board_cards);
+        let ip = WeightedHands::uniform(&config.villain_range, &board_cards);
+        let (hand_pairs, pair_weights) = Solver::build_hand_pairs(&oop, &ip);
         let showdown_map = Solver::build_showdown_map(&hand_pairs, &config.board);
         Self {
             config,
             tree,
+            oop,
+            ip,
+            pair_weights,
             regrets,
             strategy_sum,
             iteration: 0,
             hand_pairs,
             showdown_map,
         }
+    }
+
+    /// A river solver over exact, weighted hands.
+    ///
+    /// The hands come from `oop` and `ip`. `config.hero_range` and
+    /// `config.villain_range` are not read. A pair of hands is dealt in
+    /// proportion to the product of its two weights.
+    ///
+    /// Do not put the result in a `SolverCache`: its key does not have the
+    /// weights.
+    ///
+    /// # Errors
+    ///
+    /// [`SolverError::Range`] if a hand touches the board, or if no hand of one
+    /// player can be dealt together with a hand of the other.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::gto::combos::Combos;
+    /// use pkcore::analysis::gto::solver::{Solver, WeightedHands};
+    /// use pkcore::analysis::gto::solver_config::SolverConfig;
+    /// use pkcore::arrays::two::Two;
+    /// use pkcore::play::board::Board;
+    /// use std::str::FromStr;
+    ///
+    /// let board = Board::from_str("Jd 8c 5h 3s 2d").unwrap();
+    /// let config = SolverConfig::new(Combos::default(), Combos::default(), board, 1_000, 200);
+    /// let oop = WeightedHands::new(vec![(Two::HAND_AS_AH, 1.0), (Two::HAND_QS_QH, 0.5)]).unwrap();
+    /// let ip = WeightedHands::new(vec![(Two::HAND_KS_KH, 1.0)]).unwrap();
+    /// let solver = Solver::new_weighted(config, oop, ip).unwrap();
+    /// assert_eq!(solver.hand_pairs().len(), 2);
+    /// ```
+    pub fn new_weighted(config: SolverConfig, oop: WeightedHands, ip: WeightedHands) -> Result<Self, SolverError> {
+        let board_cards = Solver::board_cards(&config.board);
+        let (oop, ip) = (oop.live(), ip.live());
+        if let Some((hand, _)) = oop
+            .as_slice()
+            .iter()
+            .chain(ip.as_slice())
+            .find(|(hand, _)| Solver::conflicts_with_board(*hand, &board_cards))
+        {
+            return Err(SolverError::Range(format!("{hand} touches the board")));
+        }
+        let (hand_pairs, pair_weights) = Solver::build_hand_pairs(&oop, &ip);
+        if hand_pairs.is_empty() {
+            return Err(SolverError::Range("no two hands can be dealt together".to_string()));
+        }
+        let tree = GameTree::build_river(&config);
+        let (oop_hands, ip_hands) = (oop.twos(), ip.twos());
+        let regrets = RegretAccumulator::for_hands(&tree, &oop_hands, &ip_hands)
+            .with_floor(config.cfr_variant == CfrVariant::CfrPlus);
+        let strategy_sum = Solver::zeroed_strategy_sum(&tree, &oop_hands, &ip_hands);
+        let showdown_map = Solver::build_showdown_map(&hand_pairs, &config.board);
+        Ok(Self {
+            config,
+            tree,
+            oop,
+            ip,
+            pair_weights,
+            regrets,
+            strategy_sum,
+            iteration: 0,
+            hand_pairs,
+            showdown_map,
+        })
     }
 
     /// Constructs a turn+river solver from a [`SolverConfig`].
@@ -758,7 +1064,9 @@ impl Solver {
             config.board.flop.third(),
             config.board.turn,
         ];
-        let hand_pairs = Solver::build_hand_pairs(&config.hero_range, &config.villain_range, &board_cards);
+        let oop = WeightedHands::uniform(&config.hero_range, &board_cards);
+        let ip = WeightedHands::uniform(&config.villain_range, &board_cards);
+        let (hand_pairs, pair_weights) = Solver::build_hand_pairs(&oop, &ip);
 
         // Enumerate all river runout candidates: 52 cards minus the 4 known.
         let known: HashSet<Card> = board_cards.iter().copied().collect();
@@ -771,6 +1079,9 @@ impl Solver {
         Self {
             config,
             tree,
+            oop,
+            ip,
+            pair_weights,
             regrets,
             strategy_sum,
             iteration: 0,
@@ -825,10 +1136,11 @@ impl Solver {
         // `self.strategy_sum` inside the loop without hitting borrow-check
         // conflicts with `self.hand_pairs`.
         let pairs = self.hand_pairs.clone();
+        let weights = self.pair_weights.clone();
         let root = self.tree.root_id();
         let mut total_ev = 0.0_f64;
 
-        for &(oop_hand, ip_hand) in &pairs {
+        for (&(oop_hand, ip_hand), &(oop_weight, ip_weight)) in pairs.iter().zip(&weights) {
             // Rust's field-level borrow splitting: binding each field to a
             // named local lets the borrow checker see that the immutable
             // borrows (`tree`, `showdown_map`) and the mutable borrows
@@ -841,30 +1153,34 @@ impl Solver {
             let showdown_map = &self.showdown_map;
             let regrets = &mut self.regrets;
             let strategy_sum = &mut self.strategy_sum;
-            total_ev += Solver::traverse(
+            let value = Solver::traverse(
                 root,
                 oop_hand,
                 ip_hand,
-                1.0,
-                1.0,
+                oop_weight,
+                ip_weight,
                 strategy_weight,
                 tree,
                 showdown_map,
                 regrets,
                 strategy_sum,
             );
+            total_ev += oop_weight * ip_weight * value;
         }
 
         if pairs.is_empty() {
             0.0
         } else {
-            #[allow(clippy::cast_precision_loss)]
-            let avg = total_ev / pairs.len() as f64;
-            avg
+            total_ev / self.total_weight()
         }
     }
 
-    /// Runs CFR for `config.max_iterations` iterations and returns the result.
+    /// Runs CFR until the target is met, or for `config.max_iterations`
+    /// iterations, and returns the result.
+    ///
+    /// The target is [`SolverConfig::target_exploitability`], and it is on by
+    /// default. It is checked every [`SolverConfig::check_every`] iterations. Set
+    /// it to `0.0` to always run to the cap.
     ///
     /// # Examples
     ///
@@ -887,10 +1203,22 @@ impl Solver {
     /// assert_eq!(result.iterations, 10);
     /// ```
     pub fn solve(&mut self) -> SolverResult {
-        let max = self.config.max_iterations;
-        for _ in 0..max {
+        let target = self.config.target_exploitability;
+        let check_every = self.config.check_every.max(1);
+        for done in 1..=self.config.max_iterations {
             self.iterate();
+            if target > 0.0 && done % check_every == 0 {
+                let result = self.measure();
+                if result.exploitability <= target {
+                    return result;
+                }
+            }
         }
+        self.measure()
+    }
+
+    /// The average strategy so far, and how far it is from equilibrium.
+    fn measure(&self) -> SolverResult {
         let equilibrium = self.equilibrium();
         let exploitability = self.compute_exploitability(&equilibrium);
         SolverResult {
@@ -1088,7 +1416,130 @@ impl Solver {
         (best_for_oop - best_for_ip) / 2.0
     }
 
+    /// Scores any strategy on this solver's tree, also one that this solver did
+    /// not make.
+    ///
+    /// It uses the same best response as [`Solver::compute_exploitability`]. That
+    /// method plays a missing hand at random; this one refuses.
+    ///
+    /// # Errors
+    ///
+    /// [`SolverError::Profile`] if a hand has no strategy at one of its nodes, or
+    /// has the wrong number of actions there.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::gto::combos::Combos;
+    /// use pkcore::analysis::gto::solver::Solver;
+    /// use pkcore::analysis::gto::solver_config::SolverConfig;
+    /// use pkcore::play::board::Board;
+    /// use std::str::FromStr;
+    ///
+    /// let config = SolverConfig::new(
+    ///     Combos::from_str("AA,QQ").unwrap(),
+    ///     Combos::from_str("KK").unwrap(),
+    ///     Board::from_str("Jd 8c 5h 3s 2d").unwrap(),
+    ///     1_000,
+    ///     200,
+    /// ).with_max_iterations(20);
+    /// let mut solver = Solver::new(config);
+    /// let result = solver.solve();
+    /// let score = solver.score(&result.equilibrium).unwrap();
+    /// assert_eq!(score.exploitability, result.exploitability);
+    /// ```
+    pub fn score(&self, profile: &StrategyProfile) -> Result<Score, SolverError> {
+        for index in 0..self.tree.len() {
+            let node_id = NodeId::new(index);
+            let Some(Node::Action(node)) = self.tree.get(node_id) else {
+                continue;
+            };
+            let range = match node.player {
+                Player::Oop => &self.oop,
+                Player::Ip => &self.ip,
+            };
+            for (hand, _) in range.as_slice() {
+                let actions = profile.get(node_id, hand).map(|freqs| freqs.as_slice().len());
+                if actions != Some(node.actions.len()) {
+                    return Err(SolverError::Profile(format!("{hand} has no strategy at {node_id}")));
+                }
+            }
+        }
+        let (best_for_oop, best_for_ip) = self.best_response_values(profile);
+        Ok(Score {
+            value: self.expected_value(profile),
+            best_response: [best_for_oop, -best_for_ip],
+            exploitability: (best_for_oop - best_for_ip) / 2.0,
+        })
+    }
+
     // region Private helpers
+
+    /// Average OOP payoff when both players follow `profile`.
+    fn expected_value(&self, profile: &StrategyProfile) -> f64 {
+        if self.hand_pairs.is_empty() {
+            return 0.0;
+        }
+        let root = self.tree.root_id();
+        let total: f64 = self
+            .hand_pairs
+            .iter()
+            .zip(&self.pair_weights)
+            .map(|(&(oop_hand, ip_hand), (oop, ip))| oop * ip * self.pair_value(root, oop_hand, ip_hand, profile))
+            .sum();
+        total / self.total_weight()
+    }
+
+    /// OOP payoff from `node_id` for one pair of hands under `profile`.
+    fn pair_value(&self, node_id: NodeId, oop_hand: Two, ip_hand: Two, profile: &StrategyProfile) -> f64 {
+        match self.tree.get(node_id) {
+            None => 0.0,
+            Some(Node::Terminal(terminal)) => Solver::terminal_payoff(terminal, oop_hand, ip_hand, &self.showdown_map),
+            Some(Node::Chance(chance)) => {
+                let values: Vec<f64> = chance
+                    .children
+                    .iter()
+                    .filter(|(card, _)| !oop_hand.contains_card(*card) && !ip_hand.contains_card(*card))
+                    .map(|(_, child)| self.pair_value(*child, oop_hand, ip_hand, profile))
+                    .collect();
+                #[allow(clippy::cast_precision_loss)]
+                let live = values.len().max(1) as f64;
+                values.iter().sum::<f64>() / live
+            }
+            Some(Node::Action(node)) => {
+                let hand = match node.player {
+                    Player::Oop => oop_hand,
+                    Player::Ip => ip_hand,
+                };
+                let actions = node.children.len();
+                node.children
+                    .iter()
+                    .enumerate()
+                    .map(|(action, child)| {
+                        Solver::probability(profile, node_id, hand, action, actions)
+                            * self.pair_value(*child, oop_hand, ip_hand, profile)
+                    })
+                    .sum()
+            }
+        }
+    }
+
+    /// The five board cards.
+    pub(super) fn board_cards(board: &Board) -> Vec<Card> {
+        vec![
+            board.flop.first(),
+            board.flop.second(),
+            board.flop.third(),
+            board.turn,
+            board.river,
+        ]
+    }
+
+    /// The summed weight of every hand pair. With weights of 1 it is the number
+    /// of pairs, exactly.
+    fn total_weight(&self) -> f64 {
+        self.pair_weights.iter().map(|(oop, ip)| oop * ip).sum()
+    }
 
     /// Initialises the zeroed strategy-sum table from the tree and player ranges.
     ///
@@ -1103,15 +1554,23 @@ impl Solver {
     ) -> HashMap<NodeId, HashMap<Two, Vec<f64>>> {
         let oop_hands: Vec<Two> = oop_range.iter().flat_map(|combo| Twos::from(*combo).to_vec()).collect();
         let ip_hands: Vec<Two> = ip_range.iter().flat_map(|combo| Twos::from(*combo).to_vec()).collect();
+        Solver::zeroed_strategy_sum(tree, &oop_hands, &ip_hands)
+    }
 
+    /// Like [`Solver::build_strategy_sum`], for exact hands.
+    fn zeroed_strategy_sum(
+        tree: &GameTree,
+        oop_hands: &[Two],
+        ip_hands: &[Two],
+    ) -> HashMap<NodeId, HashMap<Two, Vec<f64>>> {
         let mut outer: HashMap<NodeId, HashMap<Two, Vec<f64>>> = HashMap::new();
         for idx in 0..tree.len() {
             let node_id = NodeId::new(idx);
             if let Some(Node::Action(action_node)) = tree.get(node_id) {
                 let n_actions = action_node.actions.len();
                 let hands = match action_node.player {
-                    Player::Oop => &oop_hands,
-                    Player::Ip => &ip_hands,
+                    Player::Oop => oop_hands,
+                    Player::Ip => ip_hands,
                 };
                 let inner: HashMap<Two, Vec<f64>> = hands.iter().map(|&hand| (hand, vec![0.0; n_actions])).collect();
                 outer.insert(node_id, inner);
@@ -1120,27 +1579,20 @@ impl Solver {
         outer
     }
 
-    /// Pre-computes all valid `(oop_hand, ip_hand)` pairs given a set of known board cards.
+    /// Every `(oop_hand, ip_hand)` pair that shares no card, and its weights.
     ///
-    /// A pair is valid if none of the 4 hole cards appears among `board_cards`
-    /// and the two hands share no card. Filtering once at construction avoids
+    /// The hands already miss the board. Filtering once at construction avoids
     /// repeating the conflict check on every traversal in every iteration.
-    ///
-    /// `board_cards` is a slice so the same function works for 5-card boards
-    /// (river trees) and 4-card boards (turn trees where the river is unknown).
-    fn build_hand_pairs(oop_range: &Combos, ip_range: &Combos, board_cards: &[Card]) -> Vec<(Two, Two)> {
-        let oop_hands = Solver::sorted_hands(oop_range, board_cards);
-        let ip_hands = Solver::sorted_hands(ip_range, board_cards);
-
-        oop_hands
+    fn build_hand_pairs(oop: &WeightedHands, ip: &WeightedHands) -> WeightedPairs {
+        oop.as_slice()
             .iter()
-            .flat_map(|&oop| {
-                ip_hands
+            .flat_map(|&(oop_hand, oop_weight)| {
+                ip.as_slice()
                     .iter()
-                    .filter(move |&&ip| !Solver::hands_conflict(oop, ip))
-                    .map(move |&ip| (oop, ip))
+                    .filter(move |(ip_hand, _)| !Solver::hands_conflict(oop_hand, *ip_hand))
+                    .map(move |&(ip_hand, ip_weight)| ((oop_hand, ip_hand), (oop_weight, ip_weight)))
             })
-            .collect()
+            .unzip()
     }
 
     /// The range's hands that miss the board, sorted and without duplicates.
@@ -1390,24 +1842,29 @@ impl Solver {
             return (0.0, 0.0);
         }
         // BTreeMap, not HashMap: the float sum below must run in a fixed order.
-        let mut oop_opponents: BTreeMap<Two, Vec<Two>> = BTreeMap::new();
-        let mut ip_opponents: BTreeMap<Two, Vec<Two>> = BTreeMap::new();
-        for &(oop_hand, ip_hand) in &self.hand_pairs {
-            oop_opponents.entry(oop_hand).or_default().push(ip_hand);
-            ip_opponents.entry(ip_hand).or_default().push(oop_hand);
+        // Hand → (its weight, opponent hands, their weights).
+        let mut oop_opponents: BTreeMap<Two, (f64, Vec<Two>, Vec<f64>)> = BTreeMap::new();
+        let mut ip_opponents: BTreeMap<Two, (f64, Vec<Two>, Vec<f64>)> = BTreeMap::new();
+        for (&(oop_hand, ip_hand), &(oop_weight, ip_weight)) in self.hand_pairs.iter().zip(&self.pair_weights) {
+            let (own, hands, reach) = oop_opponents.entry(oop_hand).or_default();
+            *own = oop_weight;
+            hands.push(ip_hand);
+            reach.push(ip_weight);
+            let (own, hands, reach) = ip_opponents.entry(ip_hand).or_default();
+            *own = ip_weight;
+            hands.push(oop_hand);
+            reach.push(oop_weight);
         }
         let root = self.tree.root_id();
-        let total = |responder: Player, opponents_of: &BTreeMap<Two, Vec<Two>>| -> f64 {
+        let total = |responder: Player, opponents_of: &BTreeMap<Two, (f64, Vec<Two>, Vec<f64>)>| -> f64 {
             opponents_of
                 .iter()
-                .map(|(&hand, opponents)| {
-                    let reach = vec![1.0; opponents.len()];
-                    self.best_response(root, responder, hand, opponents, &reach, profile)
+                .map(|(&hand, (own, opponents, reach))| {
+                    own * self.best_response(root, responder, hand, opponents, reach, profile)
                 })
                 .sum()
         };
-        #[allow(clippy::cast_precision_loss)]
-        let n = self.hand_pairs.len() as f64;
+        let n = self.total_weight();
         (
             total(Player::Oop, &oop_opponents) / n,
             total(Player::Ip, &ip_opponents) / n,
@@ -1746,7 +2203,9 @@ mod analysis__gto__solver__tests {
         let board = Board::from_str("2h 3d 4c 5s 6h").unwrap_or_default();
 
         let make = |iters: usize| {
-            let config = SolverConfig::new(oop.clone(), ip.clone(), board, 1_000, 200).with_max_iterations(iters);
+            let config = SolverConfig::new(oop.clone(), ip.clone(), board, 1_000, 200)
+                .with_max_iterations(iters)
+                .with_target_exploitability(0.0);
             Solver::new(config).solve().exploitability
         };
 
@@ -1782,7 +2241,11 @@ mod analysis__gto__solver__tests {
         // In the polarized river AA always bets at Nash. The old version of
         // this test used a board straight, where every hand ties, and passed
         // only because folds overpaid the bettor (DEFECT_029).
-        let mut solver = Solver::new(polarized_config().with_max_iterations(500));
+        let mut solver = Solver::new(
+            polarized_config()
+                .with_max_iterations(500)
+                .with_target_exploitability(0.0),
+        );
         let result = solver.solve();
         let root = solver.tree.root_id();
         for hand in hands("AA") {
@@ -1805,6 +2268,7 @@ mod analysis__gto__solver__tests {
         let board = Board::from_str("2h 3d 4c 5s 6h").unwrap_or_default();
         let config = SolverConfig::new(oop, ip, board, 1_000, 200)
             .with_max_iterations(n)
+            .with_target_exploitability(0.0)
             .with_cfr_variant(variant);
         Solver::new(config).solve().exploitability
     }
@@ -2217,8 +2681,268 @@ mod analysis__gto__solver__tests {
 
     #[test]
     fn default_solver_converges_on_the_polarized_river() {
-        let result = Solver::new(polarized_config().with_max_iterations(1_000)).solve();
+        let result = Solver::new(
+            polarized_config()
+                .with_max_iterations(1_000)
+                .with_target_exploitability(0.0),
+        )
+        .solve();
         assert!(result.exploitability < 0.5, "exploitability {}", result.exploitability);
+    }
+
+    // ── The early stop (EPIC-129, item 3c) ───────────────────────────────────
+
+    #[test]
+    fn solve_stops_at_the_target() {
+        let config = polarized_config()
+            .with_max_iterations(5_000)
+            .with_target_exploitability(1.0)
+            .with_check_every(10);
+        let mut solver = Solver::new(config);
+        let result = solver.solve();
+        assert!(result.exploitability <= 1.0, "exploitability {}", result.exploitability);
+        assert!(result.iterations < 5_000);
+        assert_eq!(result.iterations % 10, 0);
+        // The result is the one that was measured at the stop.
+        let again = solver.compute_exploitability(&result.equilibrium);
+        assert_eq!(result.exploitability.to_bits(), again.to_bits());
+    }
+
+    #[test]
+    fn solve_stops_at_the_first_check_that_meets_the_target() {
+        let config = polarized_config()
+            .with_max_iterations(5_000)
+            .with_target_exploitability(1.0)
+            .with_check_every(10);
+        let stopped = Solver::new(config.clone()).solve().iterations;
+        let mut solver = Solver::new(config);
+        for iteration in 1..stopped {
+            solver.iterate();
+            if iteration % 10 == 0 {
+                assert!(
+                    solver.compute_exploitability(&solver.equilibrium()) > 1.0,
+                    "{iteration}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn solve_without_a_target_runs_to_the_cap() {
+        for target in [0.0, -1.0, f64::NAN] {
+            let config = polarized_config()
+                .with_max_iterations(300)
+                .with_target_exploitability(target)
+                .with_check_every(1);
+            assert_eq!(Solver::new(config).solve().iterations, 300, "target {target}");
+        }
+    }
+
+    #[test]
+    fn a_target_that_is_not_met_runs_to_the_cap() {
+        let config = polarized_config()
+            .with_max_iterations(30)
+            .with_target_exploitability(1e-9);
+        let result = Solver::new(config).solve();
+        assert_eq!(result.iterations, 30);
+        assert!(result.exploitability > 1e-9);
+    }
+
+    #[test]
+    fn a_default_solve_may_stop_early() {
+        let result = Solver::new(polarized_config()).solve();
+        assert!(result.iterations < 10_000);
+        assert!(result.exploitability <= 0.1, "exploitability {}", result.exploitability);
+    }
+
+    #[test]
+    fn checking_does_not_change_the_strategy() {
+        let config = polarized_config().with_max_iterations(60);
+        let plain = Solver::new(config.clone().with_target_exploitability(0.0)).solve();
+        let checked = Solver::new(config.with_target_exploitability(1e-9).with_check_every(1)).solve();
+        assert_eq!(plain.exploitability.to_bits(), checked.exploitability.to_bits());
+    }
+
+    #[test]
+    fn a_check_interval_of_zero_checks_every_iteration() {
+        let config = polarized_config()
+            .with_max_iterations(5_000)
+            .with_target_exploitability(1.0);
+        let zero = Solver::new(config.clone().with_check_every(0)).solve();
+        let one = Solver::new(config.with_check_every(1)).solve();
+        assert_eq!(zero.iterations, one.iterations);
+    }
+
+    // ── Weighted ranges and scoring (EPIC-129, items 2d, 3a, 3b) ─────────────
+
+    fn weighted(oop: &[(&str, f64)], ip: &[(&str, f64)]) -> Result<Solver, SolverError> {
+        let range = |parts: &[(&str, f64)]| {
+            WeightedHands::new(
+                parts
+                    .iter()
+                    .flat_map(|(range, weight)| hands(range).into_iter().map(|hand| (hand, *weight)))
+                    .collect(),
+            )
+        };
+        let config = polarized_config()
+            .with_max_iterations(200)
+            .with_target_exploitability(0.0);
+        Solver::new_weighted(config, range(oop)?, range(ip)?)
+    }
+
+    fn assert_same_bits(left: &mut Solver, right: &mut Solver) {
+        let (one, two) = (left.solve(), right.solve());
+        assert_eq!(one.exploitability.to_bits(), two.exploitability.to_bits());
+        for index in 0..left.tree.len() {
+            let node = NodeId::new(index);
+            for (hand, _) in left.oop.as_slice().iter().chain(left.ip.as_slice()) {
+                assert_eq!(one.equilibrium.get(node, hand), two.equilibrium.get(node, hand));
+            }
+        }
+    }
+
+    #[test]
+    fn weighted_hands_refuses_bad_input() {
+        let aces = hands("AA");
+        let bad = |hands: Vec<(Two, f64)>| matches!(WeightedHands::new(hands), Err(SolverError::Range(_)));
+        assert!(bad(vec![]));
+        assert!(bad(vec![(aces[0], 0.0)]));
+        assert!(bad(vec![(aces[0], -0.5), (aces[1], 1.0)]));
+        assert!(bad(vec![(aces[0], f64::NAN)]));
+        assert!(bad(vec![(aces[0], f64::INFINITY)]));
+        assert!(bad(vec![(aces[0], 1.0), (aces[0], 0.5)]));
+        assert!(bad(vec![(Two::default(), 1.0)]));
+    }
+
+    #[test]
+    fn weighted_hands_finds_a_weight_in_any_order() {
+        let input: Vec<(Two, f64)> = hands("AA").into_iter().zip([0.1, 0.2, 0.3, 0.4, 0.5, 0.6]).collect();
+        let range = WeightedHands::new(input.clone()).unwrap();
+        for (hand, weight) in input {
+            assert_eq!(range.weight(hand).to_bits(), weight.to_bits());
+        }
+        assert_eq!(range.weight(hands("KK")[0]), 0.0);
+        assert!(range.as_slice().is_sorted_by_key(|(hand, _)| *hand));
+    }
+
+    #[test]
+    fn uniform_weights_give_the_same_bits_as_before() {
+        let config = polarized_config()
+            .with_max_iterations(200)
+            .with_target_exploitability(0.0);
+        let mut weighted = weighted(&[("AA", 1.0), ("QQ", 1.0)], &[("KK", 1.0)]).unwrap();
+        assert_same_bits(&mut weighted, &mut Solver::new(config));
+    }
+
+    #[test]
+    fn doubling_every_weight_changes_nothing() {
+        let mut one = weighted(&[("AA", 0.3), ("QQ", 0.7)], &[("KK", 0.9)]).unwrap();
+        let mut two = weighted(&[("AA", 0.6), ("QQ", 1.4)], &[("KK", 1.8)]).unwrap();
+        assert_same_bits(&mut one, &mut two);
+    }
+
+    #[test]
+    fn a_zero_weight_hand_never_acts() {
+        let mut with = weighted(&[("AA", 1.0), ("QQ", 1.0), ("99", 0.0)], &[("KK", 1.0)]).unwrap();
+        let mut without = weighted(&[("AA", 1.0), ("QQ", 1.0)], &[("KK", 1.0)]).unwrap();
+        assert_eq!(with.hand_pairs(), without.hand_pairs());
+        assert_same_bits(&mut with, &mut without);
+    }
+
+    #[test]
+    fn an_empty_range_is_an_error() {
+        assert!(matches!(weighted(&[], &[("KK", 1.0)]), Err(SolverError::Range(_))));
+        // The only two hands share a card.
+        let ace = |hand: Two| WeightedHands::new(vec![(hand, 1.0)]).unwrap();
+        let clash = Solver::new_weighted(polarized_config(), ace(Two::HAND_AS_AH), ace(Two::HAND_AS_AD));
+        assert!(matches!(clash, Err(SolverError::Range(_))));
+    }
+
+    #[test]
+    fn a_weighted_hand_on_the_board_is_an_error() {
+        // The board has the jack of diamonds.
+        assert!(matches!(
+            weighted(&[("JJ", 1.0)], &[("KK", 1.0)]),
+            Err(SolverError::Range(_))
+        ));
+    }
+
+    /// QQ at half weight: 6 value hands and 3 bluffs. The pot-size bet needs
+    /// exactly one bluff for two value hands, so every QQ bets. IP cannot gain:
+    /// call or fold, OOP wins 100 on average. If IP calls half the time, QQ
+    /// makes as much by a check.
+    #[test]
+    fn half_weight_bluffs_all_bet_and_the_value_is_one_hundred() {
+        let mut solver = weighted(&[("AA", 1.0), ("QQ", 0.5)], &[("KK", 1.0)]).unwrap();
+        let mut nash = polarized_nash(&solver);
+        let root = solver.tree.root_id();
+        for hand in hands("QQ") {
+            nash.get_mut(root)
+                .unwrap()
+                .insert(hand, ActionFrequencies::from_normalized(vec![0.0, 1.0]));
+        }
+        let score = solver.score(&nash).unwrap();
+        assert!((score.value - 100.0).abs() < 1e-9, "{score:?}");
+        assert!((score.best_response[0] - 100.0).abs() < 1e-9, "{score:?}");
+        assert!((score.best_response[1] + 100.0).abs() < 1e-9, "{score:?}");
+
+        let result = solver.solve();
+        let score = solver.score(&result.equilibrium).unwrap();
+        assert!((score.value - 100.0).abs() < 5.0, "{score:?}");
+    }
+
+    #[test]
+    fn score_matches_compute_exploitability() {
+        let mut solver = Solver::new(polarized_config().with_max_iterations(100));
+        let result = solver.solve();
+        let score = solver.score(&result.equilibrium).unwrap();
+        assert_eq!(score.exploitability.to_bits(), result.exploitability.to_bits());
+        assert!(score.best_response[0] >= score.value);
+        assert!(score.best_response[1] >= -score.value);
+    }
+
+    #[test]
+    fn analytic_equilibrium_scores_zero() {
+        let solver = Solver::new(polarized_config());
+        let score = solver.score(&polarized_nash(&solver)).unwrap();
+        assert!(score.exploitability.abs() < 1e-9, "{score:?}");
+        assert!((score.value - 50.0).abs() < 1e-9, "{score:?}");
+    }
+
+    #[test]
+    fn score_works_on_a_turn_tree() {
+        let config = polarized_config().with_max_iterations(1);
+        let mut solver = Solver::new_turn(config);
+        let result = solver.solve();
+        let score = solver.score(&result.equilibrium).unwrap();
+        assert!(score.best_response[0] >= score.value - 1e-9, "{score:?}");
+        assert!(score.best_response[1] >= -score.value - 1e-9, "{score:?}");
+    }
+
+    #[test]
+    fn score_refuses_a_profile_with_a_missing_hand() {
+        let solver = Solver::new(polarized_config());
+        let mut profile = polarized_nash(&solver);
+        profile.get_mut(solver.tree.root_id()).unwrap().remove(&hands("QQ")[0]);
+        assert!(matches!(solver.score(&profile), Err(SolverError::Profile(_))));
+        let empty = StrategyProfile::from_map(HashMap::new());
+        assert!(matches!(solver.score(&empty), Err(SolverError::Profile(_))));
+    }
+
+    #[test]
+    fn exploitability_fraction_is_a_share_of_the_pot() {
+        let mut result = small_result();
+        result.exploitability = 5.0;
+        assert!((result.exploitability_fraction(200) - 0.025).abs() < 1e-12);
+    }
+
+    #[test]
+    fn exploitability_fraction_of_an_empty_pot_is_infinite() {
+        let mut result = small_result();
+        result.exploitability = 5.0;
+        assert!(result.exploitability_fraction(0).is_infinite());
+        result.exploitability = 0.0;
+        assert!(result.exploitability_fraction(0).abs() < f64::EPSILON);
     }
 
     #[test]
@@ -2263,7 +2987,9 @@ mod analysis__gto__solver__tests {
         let pot: u64 = 200;
         let half_pot = pot as f64 / 2.0;
 
-        let config = SolverConfig::new(oop, ip, board, 1_000, pot).with_max_iterations(100);
+        let config = SolverConfig::new(oop, ip, board, 1_000, pot)
+            .with_max_iterations(100)
+            .with_target_exploitability(0.0);
         let result = Solver::new(config).solve();
 
         // exploitability is the average best-response gain per hand matchup.

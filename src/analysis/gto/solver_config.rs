@@ -77,6 +77,29 @@ pub enum CfrVariant {
     },
 }
 
+impl CfrVariant {
+    /// Linear CFR: iteration `t` counts `t` times, for regret and for the
+    /// average strategy (Brown & Sandholm 2019). It is DCFR with every
+    /// exponent at 1.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::gto::solver_config::CfrVariant;
+    ///
+    /// let linear = CfrVariant::Discounted { alpha: 1.0, beta: 1.0, gamma: 1.0 };
+    /// assert_eq!(CfrVariant::linear(), linear);
+    /// ```
+    #[must_use]
+    pub const fn linear() -> Self {
+        Self::Discounted {
+            alpha: 1.0,
+            beta: 1.0,
+            gamma: 1.0,
+        }
+    }
+}
+
 impl Default for CfrVariant {
     /// Returns `Discounted { alpha: 1.5, beta: 0.0, gamma: 2.0 }` — the
     /// recommended DCFR parameters (Brown & Sandholm 2019).
@@ -325,6 +348,8 @@ pub struct BetSizings {
     pub turn: Vec<BetSize>,
     /// Bet sizes available on the river.
     pub river: Vec<BetSize>,
+    /// Also offer a bet of the whole remaining stack, on every street.
+    pub all_in: bool,
 }
 
 impl BetSizings {
@@ -345,7 +370,12 @@ impl BetSizings {
     /// ```
     #[must_use]
     pub fn new(flop: Vec<BetSize>, turn: Vec<BetSize>, river: Vec<BetSize>) -> Self {
-        Self { flop, turn, river }
+        Self {
+            flop,
+            turn,
+            river,
+            all_in: false,
+        }
     }
 
     /// Creates a `BetSizings` with the same sizes on every street.
@@ -365,7 +395,24 @@ impl BetSizings {
             flop: sizes.clone(),
             turn: sizes.clone(),
             river: sizes,
+            all_in: false,
         }
+    }
+
+    /// Returns a copy that also offers all-in, or does not.
+    ///
+    /// # Examples
+    /// ```
+    /// use pkcore::analysis::gto::solver_config::{BetSize, BetSizings};
+    ///
+    /// let sizings = BetSizings::uniform(vec![BetSize::half_pot()]);
+    /// assert!(!sizings.all_in);
+    /// assert!(sizings.with_all_in(true).all_in);
+    /// ```
+    #[must_use]
+    pub fn with_all_in(mut self, all_in: bool) -> Self {
+        self.all_in = all_in;
+        self
     }
 }
 
@@ -407,9 +454,9 @@ impl Default for BetSizings {
 /// ```
 #[derive(Clone, Debug)]
 pub struct SolverConfig {
-    /// The in-position (hero) range.
+    /// The out-of-position range. Hero acts first.
     pub hero_range: Combos,
-    /// The out-of-position (villain) range.
+    /// The in-position range. Villain acts second.
     pub villain_range: Combos,
     /// The board at the start of the solve (3–5 cards).
     pub board: Board,
@@ -422,8 +469,12 @@ pub struct SolverConfig {
     pub bet_sizings: BetSizings,
     /// Maximum number of CFR iterations before stopping.
     pub max_iterations: usize,
-    /// Stop early if exploitability drops below this threshold (chips/100 hands).
+    /// Stop early when exploitability is at or below this many chips per hand.
+    /// `0.0` or less means no target: run to `max_iterations`.
     pub target_exploitability: f64,
+    /// How many iterations between two checks of the target. `0` acts as `1`.
+    /// One check costs about as much as one iteration.
+    pub check_every: usize,
     /// Which CFR update algorithm to use. Defaults to
     /// [`CfrVariant::Discounted`] with `alpha = 1.5`, `beta = 0.0`.
     pub cfr_variant: CfrVariant,
@@ -432,7 +483,8 @@ pub struct SolverConfig {
 impl SolverConfig {
     /// Creates a `SolverConfig` with default bet sizings and convergence targets.
     ///
-    /// Defaults: `BetSizings::default()`, 10 000 iterations, target exploitability 0.1.
+    /// Defaults: `BetSizings::default()`, 10 000 iterations, target exploitability 0.1
+    /// chips per hand, checked every 25 iterations.
     ///
     /// # Examples
     /// ```
@@ -462,6 +514,7 @@ impl SolverConfig {
             bet_sizings: BetSizings::default(),
             max_iterations: 10_000,
             target_exploitability: 0.1,
+            check_every: 25,
             cfr_variant: CfrVariant::default(),
         }
     }
@@ -510,7 +563,8 @@ impl SolverConfig {
         self
     }
 
-    /// Returns a copy of this config with the given exploitability target.
+    /// Returns a copy of this config with the given exploitability target, in
+    /// chips per hand. `0.0` turns the early stop off.
     ///
     /// # Examples
     /// ```
@@ -527,6 +581,27 @@ impl SolverConfig {
     #[must_use]
     pub fn with_target_exploitability(mut self, target: f64) -> Self {
         self.target_exploitability = target;
+        self
+    }
+
+    /// Returns a copy of this config that checks its target every `iterations`
+    /// iterations.
+    ///
+    /// # Examples
+    /// ```
+    /// use pkcore::analysis::gto::combos::Combos;
+    /// use pkcore::analysis::gto::solver_config::SolverConfig;
+    /// use pkcore::play::board::Board;
+    ///
+    /// let config = SolverConfig::new(
+    ///     Combos::default(), Combos::default(), Board::default(), 500, 100,
+    /// ).with_check_every(10);
+    ///
+    /// assert_eq!(config.check_every, 10);
+    /// ```
+    #[must_use]
+    pub fn with_check_every(mut self, iterations: usize) -> Self {
+        self.check_every = iterations;
         self
     }
 
@@ -711,6 +786,20 @@ mod tests {
         let config = SolverConfig::new(Combos::default(), Combos::default(), Board::default(), 500, 100)
             .with_target_exploitability(0.01);
         assert!((config.target_exploitability - 0.01).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn all_in_is_off_by_default() {
+        assert!(!BetSizings::default().all_in);
+        assert!(!BetSizings::new(vec![], vec![], vec![]).all_in);
+        assert!(BetSizings::default().with_all_in(true).all_in);
+    }
+
+    #[test]
+    fn check_every_has_a_default_and_a_setter() {
+        let config = SolverConfig::new(Combos::default(), Combos::default(), Board::default(), 500, 100);
+        assert_eq!(config.check_every, 25);
+        assert_eq!(config.with_check_every(5).check_every, 5);
     }
 
     #[test]

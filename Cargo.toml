@@ -1,7 +1,7 @@
 [package]
 name = "pkcore"
 description = "Prototype core poker library."
-version = "0.25.4"
+version = "0.26.0"
 rust-version = "1.100.1"
 edition = "2024"
 authors = ["electronicpanopticon <gaoler@electronicpanopticon.com>"]
@@ -71,6 +71,7 @@ full = [
     "pokerbench",
     "bot-training",
     "store",
+    "tabular",
 ]
 ## OS nondeterminism — randomness and the wall clock (0.15.0,
 ## docs/audits/KERNEL_PURITY_AUDIT.md fix 8). On by default. It backs the
@@ -142,6 +143,10 @@ hup-charts = []
 
 ## Enables the HuggingFace `pokerbench` module. In `full` since 0.16.0.
 pokerbench = ["csv", "json"]
+## Tabular equilibrium solvers for toy games (EPIC-128): CFR, CFR+, Linear CFR,
+## DCFR, external-sampling MCCFR and Fictitious Play over
+## `games::extensive::ExtensiveGame`. Pure compute. Opt-in.
+tabular = []
 ## Enables historical offline generator inputs (e.g. `UNIQUE_HANDS`, the distinct
 ## 5-card hand enumeration read from a self-generated file).
 generators = []
@@ -189,6 +194,16 @@ uuid = { version = "1.22", features = ["serde", "v5", "js"] }
 [[example]]
 name = "calc"
 required-features = ["equity"]
+
+# Convergence tables for the toy games. `json` reads the reference numbers.
+[[example]]
+name = "toy_bench"
+required-features = ["tabular", "json"]
+
+# The live check against another river solver. Run it with `make oracle-river`.
+[[example]]
+name = "oracle_river"
+required-features = ["json"]
 
 # Reads Pluribus logs from disk (`Pluribus::read_in_log`).
 [[example]]
@@ -337,6 +352,10 @@ name = "heavy_tests"
 required-features = ["persistence", "hup-charts"]
 
 [[test]]
+name = "toy_convergence"
+required-features = ["tabular", "json"]
+
+[[test]]
 name = "replay_consistency"
 required-features = ["hand-histories", "bot-profiles", "persistence"]
 
@@ -405,6 +424,11 @@ required-features = ["bot-profiles", "player-stats"]
 [[test]]
 name = "training_integration"
 required-features = ["bot-training"]
+
+# EPIC-129: the river solver against recorded answers of another solver.
+[[test]]
+name = "oracle_river"
+required-features = ["json"]
 
 [dev-dependencies]
 clap = { version = "4.6", features = ["derive", "unicode"] }
