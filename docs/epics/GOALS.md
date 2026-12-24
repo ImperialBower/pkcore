@@ -15,7 +15,7 @@ Set: 2026-12-24
 
 | ID | Deliverable | Show | Status |
 |---|---|---|---|
-| D-1 | Leduc is a game pkcore can walk and measure (EPIC-127) | Run (new): `cargo run --features full --example leduc_tree`<br>See: the Leduc rules, the information-set count that EPIC-127 records, and the uniform profile's `NashGap` | todo |
+| D-1 | Leduc is a game pkcore can walk and measure (EPIC-127) | Run (new): `cargo run --features full --example leduc_tree`<br>See: the Leduc rules, the information-set count that EPIC-127 records, and the uniform profile's `NashGap` | shown 2026-12-24 0dc19975 |
 | D-2 | One algorithm converges on Kuhn through the new bench (EPIC-128, Phases 0–2 and 5) | Run (new): `cargo run --features full --example toy_bench -- --game kuhn --algo cfr+ --alternating`<br>See: one table row with seven cells, 25 to 1,600 iterations; the last cell is `0.000104` or less | todo |
 | D-3 | Every algorithm runs on Leduc beside the reference numbers (EPIC-128, the rest) | Run (new): `cargo run --features full --example toy_bench -- --game leduc --oracle`<br>See: rows for CFR, CFR+, Linear CFR, DCFR, MCCFR and Fictitious Play, with the oracle's row under each; at 1,600 each deterministic pkcore cell is at most twice the oracle's | todo |
 | D-4 | The river solver stops at its target and reports percent of pot (EPIC-129, items 3c and 3d) | Run: `cargo run --features full --example gto_solver`<br>See: `Iterations run` is less than `Max iters`, and the exploitability line also shows percent of pot | todo |
