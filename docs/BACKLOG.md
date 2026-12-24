@@ -121,7 +121,11 @@ Read each EPIC before trusting it as a plan.
   [129](epics/EPIC-129_The_River_Oracle.md): subgame JSON, weighted ranges,
   a working early stop, and a cross-check against an independent river
   solver; does not wait on the others, and feeds EPIC-130 items 1b and 1d.
-  The fourth block is full. Next free pkcore number: `EPIC-140`.
+  The fourth block is full. Next free pkcore number: `EPIC-141`.
+- **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)** —
+  Planned, nothing built, not part of the current goal. A game with dials
+  and a harness that compares small poker variants: size, cost to solve,
+  and hands before a solver's edge shows over luck. Opens the fifth block.
 - **EPIC-125 — Dioxus Spike** — Planned, nothing built. Spike: example apps
   and a verdict, no pkcore API.
 - **EPIC-130–139 — the pksolver block** — Reference Spot, Vectorised
