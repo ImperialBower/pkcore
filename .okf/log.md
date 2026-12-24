@@ -4,6 +4,7 @@
 * **Update**: Added the toy games to the [games](/modules/games.md) concept — Kuhn and Leduc behind the `ExtensiveGame` trait, and the two meanings of "exploitability" (EPIC-127).
 * **Update**: Added `analysis::tabular` to the [analysis](/modules/analysis.md) concept and the `tabular` feature to [pkcore crate](/crate.md) (EPIC-128).
 * **Update**: Added `analysis::gto::subgame` and `analysis::gto::oracle` to the [analysis](/modules/analysis.md) concept (EPIC-129).
+* **Update**: Added `pkleduc-web` to [downstream repos](/ecosystem/downstream-repos.md) (EPIC-127a).
 
 ## 2026-12-23
 * **Update**: Merged `audit.yml` into `security.yaml`; the [quality gate](/processes/quality-gate.md) now lists its triggers and its required check name.

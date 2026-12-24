@@ -7,7 +7,15 @@
 > Standards source: `CLAUDE.md` (no `unwrap()`/`expect()`/`panic!()` in library
 > code; every public fn needs a doc test + unit test).
 >
-> **Last refreshed 2026-12-23** against `main` @ `7492043e`, pkcore `0.25.3`.
+> **Last refreshed 2026-12-24** against `main` @ `c15d8a74`, pkcore `0.26.0`.
+> Since `7492043e`: `0.25.4` fixed DEFECT_056; `0.26.0` added EPIC-127, 128
+> and 129. Markers 58, `fn test_` 329, 31 `#[deprecated]` — unchanged. No new
+> tracked items: the new files have no markers and no free functions. Four 🤖
+> findings re-read in source and still live: `Table::act()` blinds,
+> `EightOrBetter` lows, chop EV, turn odds. Review not re-run (last:
+> 2026-12-19), so it has not seen the `0.26.0` code.
+>
+> **Refreshed 2026-12-23** against `main` @ `7492043e`, pkcore `0.25.3`.
 > Since `db901cc3`: `0.25.1` fixed DEFECT_054 and DEFECT_055; `0.25.2` and
 > `0.25.3` changed docs, example comments and CI only. Markers 58, `fn test_`
 > 329, 31 `#[deprecated]` — unchanged. One new 🤖 item: `Game` does not check
@@ -150,7 +158,7 @@ _Sourced from `TODO TD` / `TODO DEFECT` comments in the codebase, and from open
 - [ ] **`Seats::reset_state_in_hand` still clobbers all-in seats** — the
   `DEFECT_025` trap. Library code no longer calls it, but it is public and
   tests use it. Consider making it skip all-in seats, like the crate-private
-  `reset_non_allin_to_yet_to_act`. (`src/casino/table/seats.rs:658`)
+  `reset_non_allin_to_yet_to_act`. (`src/casino/table/seats.rs:664`)
 - [x] **`TableManager` / `TableEvent` removal overdue** — done in `0.13.0`:
   `src/casino/manager.rs` deleted, along with the `pub mod manager;`
   declaration and the `TableManager` re-export from `pkcore::prelude`.
@@ -384,7 +392,7 @@ orchestrating session._
 - [ ] 🤖 **Pluribus export walks every hand in the log** — `Harvest::from(&Table)` ignores `NewHand`, `ResetTable` and `HandAborted`, and the log is never trimmed. After 2+ hands, `TryFrom<&Table> for Pluribus` joins every hand: a seat gets 4+ hole cards, and the cumulative `r<amount>` in hand 2 includes hand 1's bets; aborted hands are exported too. `0.25.0` now logs the `NewHand` marker needed to fix it. Suggested: reset `earlier`, `street`, `events`, `dealt`, `board_cards` on `NewHand`, or harvest only after the last `NewHand`; add a two-hand test. Confidence 72%. (`src/analysis/nubibus.rs:539-609`)
 - [ ] 🤖 **`SimTable::run_hand` bypasses the new session events** — it does not call `act_shuffle_deck_with` / `act_new_hand`, so its log has no `ShuffleDeck`/`NewHand`, and it calls `table.button_up()` directly. A mid-hand `?` error leaves the table mid-hand with no `abort_hand`, so the next `run_hand` reshuffles with chips committed. Suggested: `act_shuffle_deck_with(&mut self.seed_rng)` + `act_new_hand()` (same RNG stream), and `abort_hand()` on error. Confidence 70%. (`src/bot/sim.rs:593`, `:617`)
 - [ ] 🤖 **An aborted hand still moves the big blind** — `last_big_blind` scans back for the last `ForcedBetBigBlind` and does not see a following `HandAborted`, so `advance_button` after `abort_hand` skips that player's big blind. Nothing enforces "never call both `advance_button` and `table.button_up()`". Suggested: skip a `ForcedBetBigBlind` that is followed by `HandAborted`, or document that an aborted hand counts. Confidence 65% (below the bar; fragile pattern). (`src/casino/session.rs:337-341`, `src/casino/table.rs:2402-2411`)
-- [ ] 🤖 **Solver determinism only half-applied** — `build_hand_pairs` uses the sorted, board-filtered `sorted_hands`, but `build_strategy_sum` still builds from the unsorted, unfiltered `Combos` iterators, so it makes entries for hands that conflict with the board. No result differs today; a future sum across the map would bring back run-to-run drift. Suggested: build from `Solver::sorted_hands(range, board_cards)`. Confidence 55% (below the bar; fragile pattern). (`src/analysis/gto/solver.rs:1104-1105`)
+- [ ] 🤖 **Solver determinism only half-applied** — `build_hand_pairs` uses the sorted, board-filtered `sorted_hands`, but `build_strategy_sum` still builds from the unsorted, unfiltered `Combos` iterators, so it makes entries for hands that conflict with the board. No result differs today; a future sum across the map would bring back run-to-run drift. Suggested: build from `Solver::sorted_hands(range, board_cards)`. Confidence 55% (below the bar; fragile pattern). (`src/analysis/gto/solver.rs:1555-1556`)
 
 
 ### 🤖 2026-11-15 pass — re-verification and new findings

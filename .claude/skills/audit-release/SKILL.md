@@ -1,6 +1,6 @@
 ---
 name: audit-release
-description: Audit downstream repos that depend on pkcore's public contract after a release. Checks the working-tree consumers (pkmental, pksrv) and the published ones (pkdealer, pkarena0-web, pkgto-web, pkkuhn-web, pktui, pkcore.py, pkcore.js, pkkuhn-mental, bowery, bower) for breakage from renamed types, removed APIs, new error variants, and silent behavioural changes. Writes docs/RELEASE_AUDIT_<version>.md. Triggered by "audit release".
+description: Audit downstream repos that depend on pkcore's public contract after a release. Checks the working-tree consumers (pkmental, pksrv) and the published ones (pkdealer, pkarena0-web, pkgto-web, pkkuhn-web, pkleduc-web, pktui, pkcore.py, pkcore.js, pkkuhn-mental, bowery, bower) for breakage from renamed types, removed APIs, new error variants, and silent behavioural changes. Writes docs/RELEASE_AUDIT_<version>.md. Triggered by "audit release".
 user-invocable: true
 allowed-tools: Bash(cargo check *) Bash(cargo build *) Bash(cargo tree *) Bash(grep *) Bash(cp *) Bash(rm *) Bash(mkdir *) Bash(python3 *) Bash(git -C * status *) Bash(git -C * log *) Bash(git tag *) Bash(git diff *) Read Write Glob Grep
 ---
@@ -31,7 +31,8 @@ Audit these **first**. They do not wait for a publish.
 | `pkdealer` | Rust workspace, **7 crates** | `crates/pkdealer_{service,client,boss,costsim,agent_core,agent_rules,agent_boss}/Cargo.toml` |
 | `pkarena0-web` | Rust WASM crate | `Cargo.toml` — already `default-features = false` |
 | `pkgto-web` | Rust WASM crate | `Cargo.toml` — **uses default features; see the WASM rule below** |
-| `pkkuhn-web` | Rust WASM crate | `Cargo.toml` — **uses default features; see the WASM rule below** |
+| `pkkuhn-web` | Rust WASM crate | `Cargo.toml` — `default-features = false` |
+| `pkleduc-web` | Rust WASM crate | `Cargo.toml` — `default-features = false`, `tabular`. Uses `games::leduc`, `games::extensive` and `analysis::tabular` |
 | `pktui` | Rust binary | `Cargo.toml` |
 | `pkcore.py` | Rust crate (Python bindings, was `pkpy`) | `Cargo.toml` |
 | `pkcore.js` | Rust crate (Node bindings, napi-rs) | `Cargo.toml` |
@@ -64,8 +65,8 @@ failure appears at runtime in the browser rather than at compile time
 (0.11.0 / EPIC-88). Every WASM consumer must declare
 `default-features = false` and list what it needs.
 
-`pkarena0-web` and `bowery` already do (paused `pkwasm` does too). **`pkgto-web` and `pkkuhn-web` do not** —
-flag them in every audit until they are fixed. Confirm with:
+`pkarena0-web`, `pkkuhn-web`, `pkleduc-web` and `bowery` already do (paused `pkwasm` does too). **`pkgto-web` does not** —
+flag it in every audit until it is fixed. Confirm with:
 
 ```
 cargo tree -e normal | grep -c rayon    # must be 0 for a WASM consumer
@@ -104,7 +105,7 @@ method, or variant. This is the grep target for downstream repos.
 ### 3. Per-repo audit
 
 For each Rust repo in Tier 1 then Tier 2 (`pkmental`, `pksrv`, then
-`pkdealer`, `pkarena0-web`, `pkgto-web`, `pkkuhn-web`, `pktui`,
+`pkdealer`, `pkarena0-web`, `pkgto-web`, `pkkuhn-web`, `pkleduc-web`, `pktui`,
 `pkcore.py`, `pkcore.js`, `pkkuhn-mental`, `bowery`, `bower`):
 
 #### 3a. Check pinned version
@@ -224,6 +225,7 @@ Write to `$BASE/pkcore/docs/RELEASE_AUDIT_<version>.md` using the template below
 | 2 | pkarena0-web | ... | N | PASS/FAIL @ `<version>`, rayon=0 | ... |
 | 2 | pkgto-web | ... | N | PASS/FAIL @ `<version>`, rayon=? | ... |
 | 2 | pkkuhn-web | ... | N | PASS/FAIL @ `<version>`, rayon=? | ... |
+| 2 | pkleduc-web | ... | N | PASS/FAIL @ `<version>`, rayon=? | ... |
 | 2 | pktui | ... | N | PASS/FAIL @ `<version>` | ... |
 | 2 | pkcore.py | ... | N | PASS/FAIL @ `<version>` | ... |
 | 2 | pkcore.js | ... | N | PASS/FAIL @ `<version>` | ... |

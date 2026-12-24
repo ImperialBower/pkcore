@@ -23,9 +23,9 @@
   that pkcore trains in a Web Worker.
 - **Proves it:** a Playwright suite plays hands to every kind of ending, and a
   check that the page's scores equal the numbers pkcore pins in its own tests.
-- **Status:** Planned. Nothing built. Phases 0 to 2 can start on pkcore
-  `0.26.0`. EPIC-128 Phases 0 to 2 are built, also in `0.26.0`, so Phases 3
-  and 4 are no longer blocked.
+- **Status:** Phases 0 to 5 are built (2026-12-24, on pkcore `0.26.0`). Phases
+  0 and 1 are live as `v0.1.0`. Phases 2 to 5 wait for a push to `main`, which
+  deploys `v0.2.0`.
 
 ---
 
@@ -94,15 +94,15 @@ the real numbers.
 
 | Component | Status |
 |---|---|
-| `pkleduc-web` repo, build and CI | Planned |
-| Shim: deal, act, legal actions, payoff | Planned |
-| The table: play a full two-round hand, either seat | Planned |
-| Opponents that need no solver: random, and best reply to random | Planned |
-| Strategy grid: 18 cells at a time | Planned |
-| Training in a Web Worker | Planned |
-| Trained opponent, hints and strength slider | Planned |
-| Live on GitHub Pages | Planned |
-| pkcore records: release audit, OKF, ROADMAP | Planned |
+| `pkleduc-web` repo, build and CI | Built 2026-12-24; CI green |
+| Shim: deal, act, legal actions, payoff | Built 2026-12-24 |
+| The table: play a full two-round hand, either seat | Built 2026-12-24 |
+| Opponents that need no solver: random, and best reply to random | Built 2026-12-24 |
+| Strategy grid: 18 cells at a time | Built 2026-12-24 |
+| Training in a Web Worker | Built 2026-12-24 |
+| Trained opponent, hints and strength control | Built 2026-12-24 |
+| Live on GitHub Pages | `v0.1.0` live; `v0.2.0` waits for a push |
+| pkcore records: release audit, OKF, ROADMAP | Built 2026-12-24 |
 
 ---
 
@@ -181,10 +181,10 @@ for each of 3 public ranks × 5 ways through round one. So the page shows one
 | What a player knows | `LeducInfoSet` (`src/games/leduc.rs:329`) | ✅ done |
 | A strategy | `TabularProfile` (`src/games/extensive.rs:251`) | ✅ done |
 | Distance from perfect play | `NashGap` (`src/games/extensive.rs:447`) | ✅ done |
-| A solver that learns Leduc | EPIC-128 `Cfr` | ❌ absent |
-| A hand in progress, as text | `HandText` in the shim | ❌ absent |
-| An opponent you can play | `LeducOpponent` in the shim | ❌ absent |
-| A training run you can watch | `LeducTrainer` in the shim | ❌ absent |
+| A solver that learns Leduc | EPIC-128 `Cfr` | ✅ done |
+| A hand in progress, as text | `HandText` in the shim | ✅ done |
+| An opponent you can play | `LeducOpponent` in the shim | ✅ done |
+| A training run you can watch | `LeducTrainer` in the shim | ✅ done |
 
 ---
 
@@ -334,82 +334,108 @@ impl LeducTrainer {
 
 ### Phase 0 — The repo
 
-- [ ] **0a.** Owner: create the `pkleduc-web` repo beside `pkkuhn-web`, and
-  choose the licence. `pkkuhn-web` is GPL-3.0-or-later. pkcore is MIT or
-  Apache-2.0. Default: the same as `pkkuhn-web`.
-- [ ] **0b.** Owner: publish pkcore `0.26.0`. Until then use a `path`
+- [x] **0a.** Owner: create the `pkleduc-web` repo beside `pkkuhn-web`, and
+  choose the licence. pkcore and `pkkuhn-web` (since `0.3.0`) are MIT or
+  Apache-2.0, and the files use the same.
+- [x] **0b.** Owner: publish pkcore `0.26.0`. Until then use a `path`
   dependency on a branch only.
-- [ ] **0c.** `Cargo.toml`, `rust-toolchain.toml`, `Makefile` (`build`,
+- [x] **0c.** `Cargo.toml`, `rust-toolchain.toml`, `Makefile` (`build`,
   `serve`, `lint`, `test`, with a `help` target), `.gitignore`. Copy the
   shape from `kw:Makefile`.
-- [ ] **0d.** CI: `kw:.github/workflows/playwright.yml` and `deploy.yml` as the
+- [x] **0d.** CI: `kw:.github/workflows/playwright.yml` and `deploy.yml` as the
   start. Pin each action to a commit SHA, as pkcore does. CI also runs
   `cargo fmt --check`, `clippy` and `cargo test`, which `pkkuhn-web` does not.
-- [ ] **0e.** `cargo tree -e normal --target wasm32-unknown-unknown` shows no
+- [x] **0e.** `cargo tree -e normal --target wasm32-unknown-unknown` shows no
   `rayon`. Make it a CI step. `getrandom` 0.4 does show, through `cardpack`.
   The lean pkcore build passes `cargo check` for this target with it
   (2026-12-24). Confirm that a real `wasm-pack` build also loads in a browser.
 
 ### Phase 1 — Play a hand
 
-- [ ] **1a.** `HandText`. Native Rust tests: `every_state_survives_a_round_trip`
+- [x] **1a.** `HandText`. Native Rust tests: `every_state_survives_a_round_trip`
   walks all 9,451 states and turns each into text and back;
   `three_of_a_rank_is_an_error`; `an_illegal_history_is_an_error`.
-- [ ] **1b.** `LeducTable::deal`, `reveal`, `apply`. Tests: 30 even steps of
+- [x] **1b.** `LeducTable::deal`, `reveal`, `apply`. Tests: 30 even steps of
   `rand` give 30 deals; 4 even steps give 4 public cards; `rand = 1.0` does
   not go out of range.
-- [ ] **1c.** `LeducOpponent::random`, `beats_random`, `act`,
+- [x] **1c.** `LeducOpponent::random`, `beats_random`, `act`,
   `probabilities`. Test `opponent_covers_every_info_set`: 288 rows.
-- [ ] **1d.** The table on the page: two private cards, one public card, round
+- [x] **1d.** The table on the page: two private cards, one public card, round
   marker, chips, pot, history for each round, actions, score with splits.
-- [ ] **1e.** Both seats. Playwright, for each seat: a fold in round one, a fold
+- [x] **1e.** Both seats. Playwright, for each seat: a fold in round one, a fold
   in round two, a win with a pair, a win with a high card, a split.
-- [ ] **1f.** A short rules panel, open on the first visit.
+- [x] **1f.** A short rules panel, open on the first visit.
 
 ### Phase 2 — The strategy grid
 
-- [ ] **2a.** `LeducOpponent::grid` and `nash_gap`. Rust test
+- [x] **2a.** `LeducOpponent::grid` and `nash_gap`. Rust test
   `random_opponent_matches_pkcore`: `nash_conv` is 4.747222, the number pkcore
   pins in `src/games/leduc.rs`
   (`leduc_uniform_nash_conv_matches_two_other_programs`).
-- [ ] **2b.** The grid panel with its two pickers. During a hand it moves to the
+- [x] **2b.** The grid panel with its two pickers. During a hand it moves to the
   block that hand is in, and marks the live cell.
-- [ ] **2c.** Playwright: each of the 16 blocks shows 18 cells, and each cell's
+- [x] **2c.** Playwright: each of the 16 blocks shows 18 cells, and each cell's
   probabilities add up to 100%.
-- [ ] **2d.** The page works at phone width. Copy the approach of
+- [x] **2d.** The page works at phone width. Copy the approach of
   `kw:tests/mobile.spec.ts`.
 
 ### Phase 3 — Training (waits on EPIC-128 Phases 0 to 2)
 
-- [ ] **3a.** Measure 10, 100 and 400 iterations in Chrome. Write the times and
+- [x] **3a.** Measure 10, 100 and 400 iterations in Chrome. Write the times and
   the exploitability here. Then choose: train live, or ship a file.
-- [ ] **3b.** `LeducTrainer` and `www/worker.js`. Test
+  **Measured 2026-12-24** (Chromium, release build, main thread):
+
+  | Iterations | Time from the start | Exploitability, chips a hand |
+  |---|---|---|
+  | 10 | 8 ms | 0.610439 |
+  | 100 | 31 ms | 0.013416 |
+  | 400 | 101 ms | 0.001222 |
+
+  **Choice: train live.** It is so fast that the worker waits 40 ms between
+  steps, so that a person can watch the line fall. A full run takes about 4 s.
+- [x] **3b.** Turn on pkcore's `tabular` feature. `LeducTrainer` and `www/worker.js`. Test
   `trained_opponent_survives_json`: a snapshot loaded by `from_json` has the
   same `nash_gap`, bit for bit.
-- [ ] **3c.** The training panel: run, pause, reset, a line of exploitability
+- [x] **3c.** The training panel: run, pause, reset, a line of exploitability
   against iterations, and the value range.
-- [ ] **3d.** Playwright: exploitability after 100 iterations is below 0.1 and
+- [x] **3d.** Playwright: exploitability after 100 iterations is below 0.1 and
   below the value at 10. A click on a button works while training runs.
-- [ ] **3e.** Rust test `value_range_holds_the_published_value`: −0.085606 is
+- [x] **3e.** Rust test `value_range_holds_the_published_value`: −0.085606 is
   inside the range after 100 iterations.
 
 ### Phase 4 — The trained opponent
 
-- [ ] **4a.** The strength control, with one setting for each saved point.
-- [ ] **4b.** The hint panel after each of your actions, with the
+- [x] **4a.** The strength control, with one setting for each saved point.
+- [x] **4b.** The hint panel after each of your actions, with the
   exploitability of the strategy it comes from.
-- [ ] **4c.** Playwright: a setting that is not trained yet is disabled and says
+- [x] **4c.** Playwright: a setting that is not trained yet is disabled and says
   why. A change of strength starts at the next hand, not in the middle.
 
 ### Phase 5 — Publish and record
 
 - [ ] **5a.** Owner: turn on GitHub Pages. Check the live page plays a hand.
-- [ ] **5b.** README: what it is, how to run it, links to Leduc sources, and a
+  Pages is on and `v0.1.0` is live. Check again after `v0.2.0` is pushed.
+- [x] **5b.** README: what it is, how to run it, links to Leduc sources, and a
   link to and from `pkkuhn-web`.
-- [ ] **5c.** pkcore: add `pkleduc-web` to
+- [x] **5c.** pkcore: add `pkleduc-web` to
   `.claude/skills/audit-release/SKILL.md` and
   `.okf/ecosystem/downstream-repos.md`. Run `/okf:validate .okf --strict`.
-- [ ] **5d.** Update this Status table, `ROADMAP.md` and `docs/BACKLOG.md`.
+- [x] **5d.** Update this Status table, `ROADMAP.md` and `docs/BACKLOG.md`.
+
+---
+
+### As built
+
+- `serde_json` needs its `float_roundtrip` feature. Without it a strategy can
+  change in its last digit on the way from the worker, and "bit for bit" fails.
+- `LeducTable::round_one_lines` gives the page the five ways through round one,
+  so the page holds no list of its own.
+- The grid marks a cell only when it is your turn. A mark during the
+  opponent's turn would show its card.
+- `LeducOpponent::from_json` accepts only the 288 rows Leduc has, each with the
+  right length.
+- The `strength` and `seat` tests are in `training.spec.ts` and
+  `controls.spec.ts`; phone width is tested in both.
 
 ---
 
