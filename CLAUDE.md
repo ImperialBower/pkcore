@@ -11,6 +11,11 @@ left out — read the repo for that.
 
 The long-term vision for this library — including the poker table service, web spectator app, AI agents, OTel/Langfuse observability, and all architectural decisions — is documented in [`ROADMAP.md`](./ROADMAP.md). Read it at the start of any session involving that work.
 
+## Goal
+
+The project goal and its deliverables are in @docs/epics/GOALS.md. Name the
+deliverable (`D-n`) a task serves before you start it.
+
 ## Testing Requirements
 
 Stricter than Rust norms — both kinds of test are required, not just one:
