@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 [EPIC-127](docs/epics/EPIC-127_Leduc_and_the_Game_Trait.md): Leduc poker and
 one trait for toy games. [EPIC-128](docs/epics/EPIC-128_The_Algorithm_Bench.md),
-first part: the textbook CFR family over that trait. No existing behaviour
+textbook solvers over that trait. No existing behaviour
 changes.
 
 ### Added
@@ -31,13 +31,17 @@ changes.
   on `KuhnAction`, `KuhnHistory` and `KuhnInfoSet`.
 - `examples/leduc_tree.rs`: the rules, the size of the game, and how far random
   play is from equilibrium.
-- **`analysis::tabular`, behind the new opt-in `tabular` feature: textbook CFR
-  for any toy game.** `Cfr` runs vanilla CFR, CFR+, Linear CFR and DCFR, with
+- **`analysis::tabular`, behind the new opt-in `tabular` feature: textbook
+  solvers for any toy game.** `Cfr` runs vanilla CFR, CFR+, Linear CFR and DCFR, with
   simultaneous or alternating updates. All states of an information set see the
   same strategy in one walk, which the hold'em `Solver` and `KuhnCfr` do not
   do. `Convergence::table` measures a solver at fixed points, and
   `Convergence::until` stops at a target. `tabular` is in `full`, not in
   `default`.
+- **`ExternalSampling` and `FictitiousPlay`, in the same module.** The first is
+  Monte Carlo CFR with a seed, so a run can be repeated. The second is
+  Fictitious Play with a reach-weighted average, in plain, linear and optimistic
+  forms.
 - `CfrVariant::linear()`: Linear CFR as DCFR with every exponent at 1.
 - `examples/toy_bench.rs`: a convergence table for Kuhn and Leduc. `--oracle`
   adds the numbers of `noambrown/poker_solver`. Both CFR+ rows equal them to

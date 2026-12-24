@@ -27,6 +27,8 @@ use crate::games::extensive::{ExtensiveGame, TabularProfile};
 
 pub mod cfr;
 pub mod convergence;
+pub mod external_sampling;
+pub mod fictitious_play;
 pub mod info_table;
 mod tree;
 

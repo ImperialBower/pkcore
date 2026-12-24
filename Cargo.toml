@@ -143,8 +143,9 @@ hup-charts = []
 
 ## Enables the HuggingFace `pokerbench` module. In `full` since 0.16.0.
 pokerbench = ["csv", "json"]
-## Tabular equilibrium solvers for toy games (EPIC-128): CFR, CFR+, Linear CFR
-## and DCFR over `games::extensive::ExtensiveGame`. Pure compute. Opt-in.
+## Tabular equilibrium solvers for toy games (EPIC-128): CFR, CFR+, Linear CFR,
+## DCFR, external-sampling MCCFR and Fictitious Play over
+## `games::extensive::ExtensiveGame`. Pure compute. Opt-in.
 tabular = []
 ## Enables historical offline generator inputs (e.g. `UNIQUE_HANDS`, the distinct
 ## 5-card hand enumeration read from a self-generated file).

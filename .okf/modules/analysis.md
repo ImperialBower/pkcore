@@ -55,8 +55,8 @@ See `docs/defects/DEFECT_043_dead_cards_reach_only_the_turn.md`.
   explosion and combo-weighted equity breakdowns; `range_equity`
   computes equities over ranges. See `examples/gto.rs` and
   [GTO combos](/gto-combos.md).
-* `analysis::tabular` — textbook CFR, CFR+, Linear CFR and DCFR for the toy
-  games in the [games module](/modules/games.md). Opt-in, feature `tabular`.
+* `analysis::tabular` — textbook CFR, CFR+, Linear CFR, DCFR, Monte Carlo
+  CFR and Fictitious Play for the toy games in the [games module](/modules/games.md). Opt-in, feature `tabular`.
   It is the correct-and-slow reference, not a hold'em solver. See
   `examples/toy_bench.rs` and EPIC-128.
 

@@ -18,6 +18,8 @@ use pkcore::analysis::gto::solver_config::CfrVariant;
 use pkcore::analysis::tabular::TabularSolver;
 use pkcore::analysis::tabular::cfr::{Cfr, CfrConfig, UpdateOrder};
 use pkcore::analysis::tabular::convergence::Convergence;
+use pkcore::analysis::tabular::external_sampling::ExternalSampling;
+use pkcore::analysis::tabular::fictitious_play::{FictitiousPlay, FpConfig};
 use pkcore::games::extensive::ExtensiveGame;
 use pkcore::games::kuhn::KuhnGame;
 use pkcore::games::leduc::{LeducGame, LeducRules};
@@ -41,16 +43,52 @@ enum Algo {
     CfrPlus,
     Linear,
     Dcfr,
+    /// Monte Carlo CFR. One iteration is one sampled deal per player, so its
+    /// columns do not compare with the others.
+    Mccfr,
+    /// Fictitious Play, in every form.
+    Fp,
+}
+
+/// One row of the table.
+#[derive(Clone, Debug)]
+enum Entry {
+    Cfr(CfrConfig),
+    Mccfr { linear: bool },
+    Fp(FpConfig),
 }
 
 impl Algo {
-    fn variant(self) -> CfrVariant {
-        match self {
+    fn entries(self, orders: &[UpdateOrder]) -> Vec<Entry> {
+        let variant = match self {
             Algo::Cfr => CfrVariant::Vanilla,
             Algo::CfrPlus => CfrVariant::CfrPlus,
             Algo::Linear => CfrVariant::linear(),
             Algo::Dcfr => CfrVariant::default(),
-        }
+            Algo::Mccfr => return [false, true].map(|linear| Entry::Mccfr { linear }).to_vec(),
+            Algo::Fp => {
+                let mut entries = vec![];
+                for (linear, optimistic) in [(false, false), (true, false), (false, true), (true, true)] {
+                    entries.extend(orders.iter().map(|order| {
+                        Entry::Fp(FpConfig {
+                            linear,
+                            optimistic,
+                            order: *order,
+                        })
+                    }));
+                }
+                return entries;
+            }
+        };
+        orders
+            .iter()
+            .map(|order| {
+                Entry::Cfr(CfrConfig {
+                    variant: variant.clone(),
+                    order: *order,
+                })
+            })
+            .collect()
     }
 }
 
@@ -64,16 +102,20 @@ struct Args {
     /// The algorithm to run. Without it: all of them, in both update orders.
     #[arg(long, value_enum)]
     algo: Option<Algo>,
-    /// Update one player at a time.
+    /// Update one player at a time. MCCFR always does.
     #[arg(long)]
     alternating: bool,
+    /// Where the random numbers of MCCFR start.
+    #[arg(long, default_value_t = 7)]
+    seed: u64,
     /// Print the reference solver's row under each row.
     #[arg(long)]
     oracle: bool,
 }
 
 struct Bench {
-    configs: Vec<CfrConfig>,
+    entries: Vec<Entry>,
+    seed: u64,
     oracle: Option<Value>,
 }
 
@@ -87,21 +129,17 @@ impl Bench {
             (false, Some(_)) => vec![UpdateOrder::Simultaneous],
             (false, None) => vec![UpdateOrder::Simultaneous, UpdateOrder::Alternating],
         };
-        let mut configs = vec![];
-        for algo in algos {
-            for order in &orders {
-                configs.push(CfrConfig {
-                    variant: algo.variant(),
-                    order: *order,
-                });
-            }
-        }
+        let entries = algos.into_iter().flat_map(|algo| algo.entries(&orders)).collect();
         let oracle = if args.oracle {
             Some(serde_json::from_str(ORACLE)?)
         } else {
             None
         };
-        Ok(Bench { configs, oracle })
+        Ok(Bench {
+            entries,
+            seed: args.seed,
+            oracle,
+        })
     }
 
     /// `key` is the game's name in the fixture.
@@ -111,11 +149,14 @@ impl Bench {
         let header: Vec<String> = Convergence::CHECKPOINTS.iter().map(ToString::to_string).collect();
         println!("| Algorithm | {} |", header.join(" | "));
         println!("|---|{}", "---|".repeat(header.len()));
-        for config in &self.configs {
-            let mut solver = Cfr::new(game.clone(), config.clone())?;
-            let points = Convergence::table(&mut solver, &Convergence::CHECKPOINTS)?;
-            let label = solver.label();
-            Self::row(&label, points.iter().map(|point| point.gap.exploitability));
+        for entry in &self.entries {
+            let game = game.clone();
+            let (label, cells) = match entry {
+                Entry::Cfr(config) => Self::measure(Cfr::new(game, config.clone())?)?,
+                Entry::Mccfr { linear } => Self::measure(ExternalSampling::new(game, self.seed, *linear)?)?,
+                Entry::Fp(config) => Self::measure(FictitiousPlay::new(game, *config)?)?,
+            };
+            Self::row(&label, cells.into_iter());
             if let (Some(oracle), Some(key)) = (&self.oracle, key)
                 && let Some(cells) = oracle["games"][key]["rows"][&label].as_array()
             {
@@ -124,6 +165,12 @@ impl Bench {
         }
         println!();
         Ok(())
+    }
+
+    fn measure<G: ExtensiveGame, S: TabularSolver<G>>(mut solver: S) -> Result<(String, Vec<f64>), PKError> {
+        let points = Convergence::table(&mut solver, &Convergence::CHECKPOINTS)?;
+        let cells = points.iter().map(|point| point.gap.exploitability).collect();
+        Ok((solver.label(), cells))
     }
 
     fn row(label: &str, cells: impl Iterator<Item = f64>) {

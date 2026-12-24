@@ -7,6 +7,7 @@ use pkcore::analysis::gto::solver_config::CfrVariant;
 use pkcore::analysis::tabular::TabularSolver;
 use pkcore::analysis::tabular::cfr::{Cfr, CfrConfig, UpdateOrder};
 use pkcore::analysis::tabular::convergence::Convergence;
+use pkcore::analysis::tabular::fictitious_play::{FictitiousPlay, FpConfig};
 use pkcore::games::extensive::{ExtensiveGame, NashGap};
 use pkcore::games::kuhn::KuhnGame;
 use pkcore::games::leduc::{LeducGame, LeducRules};
@@ -38,6 +39,23 @@ impl Oracle {
         fixture["games"][game]["rows"][label][6].as_f64().unwrap()
     }
 
+    /// Linear, alternating Fictitious Play is the one form the fixture has.
+    fn check_fictitious_play<G: ExtensiveGame>(name: &str, game: G) {
+        let config = FpConfig {
+            linear: true,
+            optimistic: false,
+            order: UpdateOrder::Alternating,
+        };
+        let mut solver = FictitiousPlay::new(game, config).unwrap();
+        let gap = Convergence::table(&mut solver, &[1_600]).unwrap()[0].gap;
+        let bound = 2.0 * Self::at_1600(name, &solver.label());
+        assert!(
+            gap.exploitability <= bound,
+            "{name}, {}: {gap}, bound {bound:.6}",
+            solver.label()
+        );
+    }
+
     fn solve<G: ExtensiveGame>(game: G, variant: CfrVariant, order: UpdateOrder) -> (String, NashGap) {
         let mut solver = Cfr::new(game, CfrConfig { variant, order }).unwrap();
         let points = Convergence::table(&mut solver, &[1_600]).unwrap();
@@ -63,6 +81,16 @@ fn kuhn_is_within_twice_the_oracle() {
 #[test]
 fn leduc_is_within_twice_the_oracle() {
     Oracle::check("leduc", &LeducGame::new(LeducRules::half_bet()).unwrap(), 2.0, &OTHERS);
+}
+
+#[test]
+fn fictitious_play_is_within_twice_the_oracle_on_kuhn() {
+    Oracle::check_fictitious_play("kuhn", KuhnGame);
+}
+
+#[test]
+fn fictitious_play_is_within_twice_the_oracle_on_leduc() {
+    Oracle::check_fictitious_play("leduc", LeducGame::new(LeducRules::half_bet()).unwrap());
 }
 
 /// Known miss: 2.31 times the reference, over the planned limit of 2.
