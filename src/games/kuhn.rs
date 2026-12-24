@@ -805,7 +805,7 @@ const DEALS: [(KuhnCard, KuhnCard); 6] = [
 ///
 /// `KuhnCfr` implements counterfactual regret minimization over the full Kuhn
 /// game tree. Because the tree has only 12 terminal nodes, each iteration
-/// traverses all 6 possible deals exactly — no Monte Carlo sampling needed.
+/// traverses all 6 possible deals exactly — no Monte Carlo sampling needed. `analysis::tabular` solves any toy game.
 ///
 /// After enough iterations, [`KuhnCfr::average_strategy`] converges to the
 /// analytical Nash equilibrium and [`KuhnCfr::exploitability`] approaches zero.

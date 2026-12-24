@@ -311,7 +311,7 @@ test-serial:
 # test-kernel).
 check-features:
 	@cargo check --no-default-features --lib || exit 1; \
-	for f in hand-histories bot-profiles player-stats player-stats-persistence equity json csv persistence hup-charts terminal entropy; do \
+	for f in hand-histories bot-profiles player-stats player-stats-persistence equity json csv persistence hup-charts terminal tabular entropy; do \
 		echo "--- cargo check --no-default-features --features $$f --lib"; \
 		cargo check --no-default-features --features $$f --lib || exit 1; \
 		echo "--- cargo check --no-default-features --features $$f,entropy --lib --tests"; \

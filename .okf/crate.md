@@ -50,6 +50,7 @@ thread pool. `full` turns on the 0.14.0 default set — use it for
 | `player-stats` / `player-stats-persistence` | Per-player aggregator (default) and its optional YAML persistence. |
 | `json` | `SolverResult` JSON helpers (`serde_json`). |
 | `csv` | CSV file helpers (`SortedHeadsUp`, `IndexCardMap`, `util::csv`). |
+| `tabular` | Textbook CFR solvers for the toy games (`analysis::tabular`, EPIC-128). In `full`. |
 | `debug-json` | Human-readable JSON for `SolverResult::save`/`load`. |
 
 # Lint posture

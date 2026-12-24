@@ -47,6 +47,10 @@ ref = "analysis::gto"
 why = "heads-up GTO solver; a sibling engine that reads hands and never changes a table"
 
 [[not-this-kernel]]
+ref = "analysis::tabular"
+why = "textbook equilibrium solvers for the toy games; behind the opt-in `tabular` feature"
+
+[[not-this-kernel]]
 ref = "analysis::nubibus"
 why = "Pluribus log parser; a translator for one external format"
 

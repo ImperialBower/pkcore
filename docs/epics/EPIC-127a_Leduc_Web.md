@@ -24,7 +24,8 @@
 - **Proves it:** a Playwright suite plays hands to every kind of ending, and a
   check that the page's scores equal the numbers pkcore pins in its own tests.
 - **Status:** Planned. Nothing built. Phases 0 to 2 can start on pkcore
-  `0.26.0`. Phases 3 and 4 wait on EPIC-128, Phases 0 to 2.
+  `0.26.0`. EPIC-128 Phases 0 to 2 are built, also in `0.26.0`, so Phases 3
+  and 4 are no longer blocked.
 
 ---
 
@@ -98,8 +99,8 @@ the real numbers.
 | The table: play a full two-round hand, either seat | Planned |
 | Opponents that need no solver: random, and best reply to random | Planned |
 | Strategy grid: 18 cells at a time | Planned |
-| Training in a Web Worker | 🔒 Gated on EPIC-128 Phases 0 to 2 |
-| Trained opponent, hints and strength slider | 🔒 Gated on EPIC-128 Phases 0 to 2 |
+| Training in a Web Worker | Planned |
+| Trained opponent, hints and strength slider | Planned |
 | Live on GitHub Pages | Planned |
 | pkcore records: release audit, OKF, ROADMAP | Planned |
 

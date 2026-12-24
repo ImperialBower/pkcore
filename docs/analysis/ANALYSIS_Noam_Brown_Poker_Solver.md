@@ -329,6 +329,75 @@ What the tables say.
 
 ---
 
+## pkcore beside the reference
+
+Measured on 2026-12-24 with pkcore `0.26.0` (EPIC-128, Phases 0 to 2 and 5).
+Rows without "oracle" are pkcore. A release build does both tables in under 3
+seconds.
+
+```sh
+cargo run --features full --example toy_bench -- --oracle
+```
+
+**Kuhn**
+
+| Algorithm | 25 | 50 | 100 | 200 | 400 | 800 | 1600 |
+|---|---|---|---|---|---|---|---|
+| cfr | 0.056587 | 0.036218 | 0.025675 | 0.017306 | 0.012631 | 0.008280 | 0.005867 |
+| cfr, oracle | 0.048120 | 0.027034 | 0.023301 | 0.011947 | 0.011118 | 0.008039 | 0.005387 |
+| cfr (alt) | 0.029478 | 0.015177 | 0.008226 | 0.003330 | 0.001927 | 0.000882 | 0.000717 |
+| cfr (alt), oracle | 0.039037 | 0.027325 | 0.023364 | 0.014968 | 0.010478 | 0.007180 | 0.005127 |
+| cfr+ | 0.048002 | 0.024623 | 0.015742 | 0.009930 | 0.005547 | 0.003572 | 0.002532 |
+| cfr+, oracle | 0.048002 | 0.024623 | 0.015742 | 0.009930 | 0.005547 | 0.003572 | 0.002532 |
+| cfr+ (alt) | 0.003411 | 0.002797 | 0.001194 | 0.000295 | 0.000254 | 0.000141 | 0.000052 |
+| cfr+ (alt), oracle | 0.003411 | 0.002797 | 0.001194 | 0.000295 | 0.000254 | 0.000141 | 0.000052 |
+| linear cfr | 0.052043 | 0.035799 | 0.025946 | 0.018440 | 0.012743 | 0.008715 | 0.006551 |
+| linear cfr (alt) | 0.007079 | 0.002372 | 0.001089 | 0.000527 | 0.000287 | 0.000125 | 0.000057 |
+| dcfr | 0.071227 | 0.032127 | 0.017753 | 0.010043 | 0.009231 | 0.003996 | 0.003762 |
+| dcfr, oracle | 0.063903 | 0.024247 | 0.011490 | 0.011264 | 0.006842 | 0.003955 | 0.002237 |
+| dcfr (alt) | 0.008593 | 0.003198 | 0.001666 | 0.000909 | 0.000444 | 0.000190 | 0.000131 |
+
+**Leduc, half-bet rules**
+
+| Algorithm | 25 | 50 | 100 | 200 | 400 | 800 | 1600 |
+|---|---|---|---|---|---|---|---|
+| cfr | 0.301497 | 0.173789 | 0.101037 | 0.064379 | 0.038780 | 0.025351 | 0.018686 |
+| cfr, oracle | 0.108020 | 0.066034 | 0.038713 | 0.025884 | 0.017289 | 0.011028 | 0.008085 |
+| cfr (alt) | 0.198804 | 0.100154 | 0.055101 | 0.030333 | 0.015299 | 0.009216 | 0.004741 |
+| cfr (alt), oracle | 0.167902 | 0.089306 | 0.058172 | 0.034085 | 0.022712 | 0.016269 | 0.011078 |
+| cfr+ | 0.163586 | 0.069046 | 0.027290 | 0.016189 | 0.008172 | 0.005085 | 0.003355 |
+| cfr+, oracle | 0.163586 | 0.069046 | 0.027290 | 0.016189 | 0.008172 | 0.005084 | 0.003332 |
+| cfr+ (alt) | 0.082076 | 0.026805 | 0.011122 | 0.003243 | 0.000881 | 0.000229 | 0.000065 |
+| cfr+ (alt), oracle | 0.082076 | 0.026805 | 0.011122 | 0.003250 | 0.000898 | 0.000224 | 0.000066 |
+| linear cfr | 0.301731 | 0.193782 | 0.118188 | 0.076610 | 0.047417 | 0.026360 | 0.019805 |
+| linear cfr (alt) | 0.098153 | 0.047306 | 0.025161 | 0.011418 | 0.006974 | 0.004777 | 0.002772 |
+| dcfr | 0.246940 | 0.098611 | 0.042278 | 0.021355 | 0.010554 | 0.005731 | 0.003586 |
+| dcfr, oracle | 0.054939 | 0.036777 | 0.029152 | 0.023560 | 0.018403 | 0.013352 | 0.009717 |
+| dcfr (alt) | 0.052610 | 0.014813 | 0.004588 | 0.001329 | 0.000426 | 0.000178 | 0.000078 |
+
+What the tables say.
+
+- **CFR+ is the same algorithm in both programs.** Both CFR+ rows are equal to
+  six digits on Kuhn. On Leduc they are equal for the first 100 iterations, and
+  within 3% after that.
+- **Plain CFR is worse in pkcore, on both games.** On Leduc at 1,600 it is
+  `0.018686` against `0.008085`, which is 2.31 times. The cause is the freeze
+  rule: pkcore waits for the end of a walk before it changes a regret, and the
+  reference does not. This was tested, not assumed. A throwaway program with
+  in-place updates gave the reference's Kuhn row to six digits, and `0.108020
+  0.066034 0.038713 0.025884` for the first four Leduc cells.
+- **DCFR (simultaneous) is worse in pkcore on Kuhn in all cells but one, and at 25 to 100
+  iterations on Leduc.** It has the same difference in update rule. That cause
+  was not tested on its own. From 200 iterations on Leduc, pkcore is better.
+- **Plain CFR, alternating, is worse in pkcore on Leduc at 25 and 50
+  iterations** and better from 100 on. The likely cause is the same, also not
+  tested on its own.
+- **Alternating updates help every variant.** On Leduc, alternating DCFR ends
+  at `0.000078` and simultaneous DCFR at `0.003586`. The hold'em solver's
+  default is DCFR and is not alternating.
+
+---
+
 ## The new EPICs
 
 Three free numbers were left in pkcore's fourth block (`ROADMAP.md:422`).

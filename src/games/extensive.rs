@@ -401,12 +401,12 @@ impl<I: Ord + Clone> TabularProfile<I> {
 }
 
 /// The one test for "these numbers are probabilities that sum to 1".
-struct Distribution;
+pub(crate) struct Distribution;
 
 impl Distribution {
-    const TOLERANCE: f64 = 1e-9;
+    pub(crate) const TOLERANCE: f64 = 1e-9;
 
-    fn check(probs: impl Iterator<Item = f64>) -> Result<(), PKError> {
+    pub(crate) fn check(probs: impl Iterator<Item = f64>) -> Result<(), PKError> {
         let mut sum = 0.0;
         for prob in probs {
             if !prob.is_finite() || prob < 0.0 {

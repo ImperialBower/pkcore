@@ -25,6 +25,8 @@ pub mod player_wins;
 pub mod pot_odds;
 pub mod range_equity;
 pub mod store;
+#[cfg(feature = "tabular")]
+pub mod tabular;
 pub mod the_nuts;
 
 /// The start of an analysis plugin system.

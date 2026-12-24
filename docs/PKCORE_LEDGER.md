@@ -211,6 +211,7 @@ Arguments the shell must source with care:
 - `games::leduc` — Leduc hold'em, a separate toy game with its own rules
 - `games::extensive` — a trait and an exact best response for the toy games; no table rule
 - `analysis::gto` — heads-up GTO solver; a sibling engine that reads hands and never changes a table
+- `analysis::tabular` — textbook equilibrium solvers for the toy games; behind the opt-in `tabular` feature
 - `analysis::nubibus` — Pluribus log parser; a translator for one external format
 - `analysis::player_stats_store` — YAML persistence for player stats; behind the opt-in `player-stats-persistence` feature
 - `analysis::store::bcm` — binary card map storage; on-disk layer behind the opt-in `store` feature

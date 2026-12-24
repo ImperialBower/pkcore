@@ -77,6 +77,29 @@ pub enum CfrVariant {
     },
 }
 
+impl CfrVariant {
+    /// Linear CFR: iteration `t` counts `t` times, for regret and for the
+    /// average strategy (Brown & Sandholm 2019). It is DCFR with every
+    /// exponent at 1.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::gto::solver_config::CfrVariant;
+    ///
+    /// let linear = CfrVariant::Discounted { alpha: 1.0, beta: 1.0, gamma: 1.0 };
+    /// assert_eq!(CfrVariant::linear(), linear);
+    /// ```
+    #[must_use]
+    pub const fn linear() -> Self {
+        Self::Discounted {
+            alpha: 1.0,
+            beta: 1.0,
+            gamma: 1.0,
+        }
+    }
+}
+
 impl Default for CfrVariant {
     /// Returns `Discounted { alpha: 1.5, beta: 0.0, gamma: 2.0 }` — the
     /// recommended DCFR parameters (Brown & Sandholm 2019).

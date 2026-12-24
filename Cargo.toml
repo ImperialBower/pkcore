@@ -71,6 +71,7 @@ full = [
     "pokerbench",
     "bot-training",
     "store",
+    "tabular",
 ]
 ## OS nondeterminism — randomness and the wall clock (0.15.0,
 ## docs/audits/KERNEL_PURITY_AUDIT.md fix 8). On by default. It backs the
@@ -142,6 +143,9 @@ hup-charts = []
 
 ## Enables the HuggingFace `pokerbench` module. In `full` since 0.16.0.
 pokerbench = ["csv", "json"]
+## Tabular equilibrium solvers for toy games (EPIC-128): CFR, CFR+, Linear CFR
+## and DCFR over `games::extensive::ExtensiveGame`. Pure compute. Opt-in.
+tabular = []
 ## Enables historical offline generator inputs (e.g. `UNIQUE_HANDS`, the distinct
 ## 5-card hand enumeration read from a self-generated file).
 generators = []
@@ -189,6 +193,11 @@ uuid = { version = "1.22", features = ["serde", "v5", "js"] }
 [[example]]
 name = "calc"
 required-features = ["equity"]
+
+# Convergence tables for the toy games. `json` reads the reference numbers.
+[[example]]
+name = "toy_bench"
+required-features = ["tabular", "json"]
 
 # Reads Pluribus logs from disk (`Pluribus::read_in_log`).
 [[example]]
@@ -335,6 +344,10 @@ required-features = ["bot-training"]
 [[test]]
 name = "heavy_tests"
 required-features = ["persistence", "hup-charts"]
+
+[[test]]
+name = "toy_convergence"
+required-features = ["tabular", "json"]
 
 [[test]]
 name = "replay_consistency"
