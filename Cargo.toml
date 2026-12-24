@@ -200,6 +200,11 @@ required-features = ["equity"]
 name = "toy_bench"
 required-features = ["tabular", "json"]
 
+# The live check against another river solver. Run it with `make oracle-river`.
+[[example]]
+name = "oracle_river"
+required-features = ["json"]
+
 # Reads Pluribus logs from disk (`Pluribus::read_in_log`).
 [[example]]
 name = "pluribus"

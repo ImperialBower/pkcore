@@ -59,6 +59,9 @@ changes what a default solve returns.
   that pkcore did not make. `tests/oracle_river.rs` scores five strategies of
   `noambrown/poker_solver` and gets that program's own numbers
   ([results](docs/EPIC-129_RESULTS.md)).
+- `make oracle-river` runs that check live, against a local checkout of the other
+  solver (`ORACLE_SRC`). `make oracle-record` writes new recordings. No other
+  target needs the checkout.
 - **`WeightedHands` and `Solver::new_weighted`: exact hands with weights.** It
   returns an error for an empty range, where `Solver::new` does not.
 - `BetSizings::all_in` and `with_all_in`: also offer the whole stack.

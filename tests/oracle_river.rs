@@ -33,6 +33,7 @@ impl Spot {
             .unwrap()
             .to_solver_config()
             .unwrap();
+        #[allow(clippy::cast_precision_loss)] // small pots
         let pot = config.pot as f64;
         let half_percent = pot * 0.005;
         let config = config.with_target_exploitability(half_percent);

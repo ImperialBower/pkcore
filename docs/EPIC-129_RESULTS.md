@@ -7,6 +7,8 @@ pkcore's river solver against `noambrown/poker_solver`. The plan is
 
 Measured 2026-12-24. Commit `6a10442`, Apple clang 21.0.0, cmake 4.5.2.
 
+`make oracle-build` does this:
+
 ```sh
 cmake -S ../../noambrown/poker_solver/cpp -B target/oracle -DCFR_USE_DOUBLE=ON -DCMAKE_BUILD_TYPE=Release
 cmake --build target/oracle
@@ -26,7 +28,8 @@ What its files mean, checked by running it:
 ## The five spots
 
 pkcore stops at 0.5% of the pot, the oracle at 0.1%. All numbers are chips a
-hand. Run: `cargo test --features full --test oracle_river -- --nocapture`.
+hand. Run `make oracle-river` for a live table, or
+`cargo test --features full --test oracle_river` for the recorded check.
 
 | Spot | Pot | Oracle's strategy, scored by the oracle | The same, scored by pkcore | pkcore's own strategy | Value, oracle | Value, pkcore |
 |---|---|---|---|---|---|---|

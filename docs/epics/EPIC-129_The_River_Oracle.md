@@ -30,8 +30,8 @@
 - **Proves it:** on fixed river spots, pkcore's best response scores the
   oracle's strategy at the same exploitability the oracle reports, and the
   two solvers agree on the value of the game.
-- **Status:** Built in `0.26.0`, except the Make targets and the example that
-  runs the live check (items 0d, 4b, 4c). [As built](#as-built) lists where the
+- **Status:** Built in `0.26.0`. Open: the downstream audit (item 5c), which
+  waits for the release. [As built](#as-built) lists where the
   code differs from the sketches. [Results](../EPIC-129_RESULTS.md).
 
 ---
@@ -119,7 +119,7 @@ percent of pot (`ps:cpp/src/main.cpp:451-455`). It solves the river only.
 | `target_exploitability` wired, with a check interval | **Complete** (`0.26.0`) |
 | `SolverResult::exploitability_fraction` (percent of pot) | **Complete** (`0.26.0`) |
 | Explicit all-in size in the river tree | **Complete** (`0.26.0`) |
-| `make oracle-build`, `make oracle-river`, fixtures, results table | Fixtures and results done; the Make targets are planned |
+| `make oracle-build`, `make oracle-river`, fixtures, results table | **Complete** (`0.26.0`) |
 | EPIC-130 items 1b and 1d pointed at this oracle (river only) | **Complete** (document edit, 2026-12-24) |
 
 ---
@@ -237,7 +237,7 @@ whole remaining stack, unless a listed size already caps to it.
 | Score a foreign strategy | `Solver::score` | ✅ done |
 | Stop at a target | `Solver::solve` | ✅ done |
 | Exploitability in percent of pot | `SolverResult::exploitability_fraction` | ✅ done |
-| An independent oracle | `make oracle-river` | ❌ absent; planned without a name in EPIC-130 (`:133`, `:214`) |
+| An independent oracle | `make oracle-river` | ✅ done |
 
 ---
 
@@ -539,7 +539,7 @@ oracle-record:  ## Re-record tests/fixtures/oracle/*.dump.json from the oracle
   running, not by reading: a bet counts toward `max_raises`; `stack` is
   chips behind; the C++ binary ignores the six per-situation lists.
   Record each result. Stop and re-plan if one is false.
-- [ ] **0d.** Add `ORACLE_SRC`, `ORACLE_COMMIT` and `oracle-build` to the
+- [x] **0d.** Add `ORACLE_SRC`, `ORACLE_COMMIT` and `oracle-build` to the
   `Makefile`, with `##` help text. Add `target/oracle/` to nothing: it is
   already under `target/`.
 
@@ -613,9 +613,9 @@ oracle-record:  ## Re-record tests/fixtures/oracle/*.dump.json from the oracle
   `*.subgame.json` written here: (1) the 0b spot; (2) the polarised river
   as a file; (3) a wet board, 40 hands each, uniform; (4) the same with
   weights from 0.1 to 1.0; (5) the same with `include_all_in: true`.
-- [ ] **4b.** `examples/oracle_river.rs` and `make oracle-river`. It
+- [x] **4b.** `examples/oracle_river.rs` and `make oracle-river`. It
   prints the `Agreement` table.
-- [ ] **4c.** *(The recordings are committed; the Make target is not built.)* `make oracle-record` writes `*.dump.json` and
+- [x] **4c.** `make oracle-record` writes `*.dump.json` and
   `*.oracle.json` (the exploitability and value the oracle printed) beside
   each fixture. Commit them with the oracle commit and date in a
   `README.md` in that folder.
@@ -643,12 +643,12 @@ oracle-record:  ## Re-record tests/fixtures/oracle/*.dump.json from the oracle
 - [x] **5b.** Add the two modules to `.okf/modules/analysis.md`, and a
   pitfall entry for "equilibria are not unique: score, do not diff". Run
   `/okf:validate .okf --strict`.
-- [ ] **5c.** Bump the version. `BetSizings::all_in` is a new public field
+- [ ] **5c.** *(Version and `CHANGELOG.md` done. The audit waits for the release.)* Bump the version. `BetSizings::all_in` is a new public field
   on a struct with public fields: that is a breaking change, so this is a
   minor bump while pkcore is `0.x`, with a `Changed` entry in
   `CHANGELOG.md` that says so. Run `/audit-release` for the consumers that
   build `BetSizings` by name.
-- [ ] **5d.** Flip this document's Status rows and the ROADMAP row.
+- [x] **5d.** Flip this document's Status rows and the ROADMAP row.
 
 ---
 

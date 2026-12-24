@@ -17,6 +17,8 @@ river_solver_optimized --config <spot>.subgame.json --algo dcfr \
   --iters 20000 --target-exp <pot / 1000> --dump-strategy <spot>.dump.json
 ```
 
+`make oracle-record` runs this for all five and writes new recordings.
+
 The hands of spots 3 to 5 are a random sample (40 hands for each player, cards
 of rank five and higher). The weights of 4 and 5 are random, from 0.1 to 1.
 
