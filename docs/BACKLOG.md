@@ -11,7 +11,7 @@
 > - **`0.25.4`** — DEFECT_056 fixed: `Game` refuses a repeated card.
 > - **`0.26.0`** — EPIC-127, 128 and 129 built. No consumer breaks
 >   ([audit](releases/RELEASE_AUDIT_0.26.0.md)).
-> - EPIC-127a built: `pkleduc-web`, on pkcore `0.26.0`.
+> - EPIC-127a built and live: `pkleduc-web` `v0.2.0`, on pkcore `0.26.0`.
 > - `pkkuhn-web` moved from `0.11.0` to `0.26.0`, lean.
 > - EPIC-140 planned.
 > - Markers 58, `fn test_` 329, `#[deprecated]` 31 — unchanged. Issues
@@ -43,52 +43,49 @@ next one with `/goal`.
 
 Started work first, then bugs, then blockers, then planned EPICs.
 
-1. **Push `pkleduc-web` `v0.2.0`** ([EPIC-127a](epics/EPIC-127a_Leduc_Web.md)).
-   All phases are built. Left: item 5a, check the live page after the push.
-2. **Let `pkcore.py` set the solver target.** On `0.26.0`, `Solver::solve`
-   stops at 0.1 chips a hand and Python cannot change that. Its
-   exploitability doc (`src/lib.rs:3561`) also names the wrong unit. Do this
-   with the bump to `0.26.0`
-   ([audit, action 1](releases/RELEASE_AUDIT_0.26.0.md#recommended-actions)).
-3. **Fix the bugs that change results.** 🤖 found, re-read in source on
+1. **Release `pkcore.py` `0.26.0`.** Written and tested: `SolverConfig` takes
+   `target_exploitability` and `max_iterations`, and the three solver classes
+   are exported. Left: commit, push, then `make release`.
+2. **Fix the bugs that change results.** 🤖 found, re-read in source on
    2026-12-24, still live: `Table::act()` posts no blinds after hand one
    (`src/casino/table.rs:1934`); `EightOrBetter` knows 6 of 57 lows
    (`src/analysis/omaha.rs:110`); a chop counts as zero EV
    (`src/analysis/ev.rs:84`); turn odds ignore the turn card
    (`src/analysis/gto/vs.rs:55`). See **Tech debt** for the rest.
-4. **Bump the other consumer pins to `0.26.0`.** All pass `cargo check`.
+3. **Bump the other consumer pins to `0.26.0`.** All pass `cargo check`.
    `bowery` first (and publish it), then `bower`. Any order: `pkdealer`,
    `pktui`, `pkarena0-web`, `pkkuhn-mental`, `pkgto-web`, `pkcore.js`.
-5. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
+4. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
    criterion 3 (F1–F6 are not raised again).
-6. **Fourth-block EPICs** — all still Planned, asked for by bowery:
+5. **Fourth-block EPICs** — all still Planned, asked for by bowery:
    [EPIC-120](epics/EPIC-120_Suit_Specific_Ranges.md),
    [EPIC-121](epics/EPIC-121_Hand_Categories.md),
    [EPIC-122](epics/EPIC-122_Exact_Equity.md). EPIC-122 Phase 4 is the
    same issue as the 🤖 "sequential seat sampling is not uniform" finding.
-7. **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)** —
+6. **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)** —
    Planned. Builds on EPIC-127 and EPIC-128, which are done, so nothing
    blocks it.
-8. **pksolver block start: [EPIC-130 Reference Spot](epics/EPIC-130_Reference_Spot.md)** —
+7. **pksolver block start: [EPIC-130 Reference Spot](epics/EPIC-130_Reference_Spot.md)** —
    needs the `pksolver` repo (Work Item 0a). EPIC-129 now supplies its items
    1b and 1d. [EPIC-125](epics/EPIC-125_Dioxus_Spike.md) can run beside it.
-9. **[EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Phase 0 is a
+8. **[EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Phase 0 is a
    toolchain spike. Independent of the rest.
-10. **EPIC-79d — Adversarial Kuhn** — decide Decision 5 (timing / group,
+9. **EPIC-79d — Adversarial Kuhn** — decide Decision 5 (timing / group,
     with EPIC-79a) and Decision 10 (external review). Then Phase 1 in
     `pkkuhn-mental`. Work is outside pkcore, except one pkcore item:
     `KuhnState::new` (`src/games/kuhn.rs`) takes both cards up front, which
     no seat has before showdown (noted in EPIC-79).
-11. **EPIC-81 — ckc-rs** — 16 rows Planned; blocker row is stale.
-12. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
+10. **EPIC-81 — ckc-rs** — 16 rows Planned; blocker row is stale.
+11. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
     `src/` (25 from `0.16.0`, the rest older). Breaking; pair it with the
     next breaking release.
-13. **Kernel-purity fixes** #5, #6, #7, #13, and batch #9–#12
+12. **Kernel-purity fixes** #5, #6, #7, #13, and batch #9–#12
     ([`audits/KERNEL_PURITY_AUDIT.md`](audits/KERNEL_PURITY_AUDIT.md#ranked-fixes)).
-14. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
+13. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
     Phase 0, EPIC-86.
 
-Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~DEFECT_056~~
+Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
+(`pkleduc-web` `v0.2.0`, live); ~~DEFECT_056~~
 (`0.25.4`); ~~`pkkuhn-web` pin and lean features~~.
 
 ---
@@ -129,7 +126,7 @@ Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~DEFECT_056~~
 
 Read each EPIC before trusting it as a plan.
 
-- **EPIC-120 / 121 / 122** — fourth block, see **Do next** #6.
+- **EPIC-120 / 121 / 122** — fourth block, see **Do next** #5.
 - **EPIC-126 — Lean Proofs** — Planned, nothing built. A Lean 4
   model of one hand's betting in `proofs/lean/`, outside the cargo build.
   Proves INV-1–4 and INV-50–52. Phase 7 (Aeneas) is gated on Phase 6.
@@ -162,11 +159,9 @@ Read each EPIC before trusting it as a plan.
 
 ## In progress / spikes, nothing shipped
 
-- **EPIC-127a — Leduc in the Browser** — built; `v0.2.0` waits for a push.
-  See **Do next** #1.
 - **EPIC-79 — Mental Poker** — spike; work lands in `pkmental`.
 - **EPIC-79d — Adversarial Play-Money Kuhn** — design only (2026-12-13);
-  Decisions 2 and 9 made, 5 and 10 pending (see **Do next** #10). Work lands in `pkkuhn-mental`
+  Decisions 2 and 9 made, 5 and 10 pending (see **Do next** #9). Work lands in `pkkuhn-mental`
   (Phase 1), `pkmental` (Phase 2) and a new `pkkuhn` crate. **EPIC-79d-A**
   (real money) is parked, reference only.
 - **EPIC-82 — The Betting Kernel** — drafted on `origin/EPIC-79b`, never
@@ -175,7 +170,7 @@ Read each EPIC before trusting it as a plan.
 ## Shipped, not `-CLOSED`-suffixed
 
 EPIC-18, 29, 32, 36, 39, 83, 85, 87, 88, 93 (`0.17.0`), 123 (`0.20.0`),
-124 (`0.25.0`), 124a (`0.25.1`), 127, 128 and 129 (`0.26.0`). The ontology CI gate is deferred by
+124 (`0.25.0`), 124a (`0.25.1`), 127, 128 and 129 (`0.26.0`), 127a. The ontology CI gate is deferred by
 decision.
 Cosmetic.
 

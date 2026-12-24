@@ -23,9 +23,8 @@
   that pkcore trains in a Web Worker.
 - **Proves it:** a Playwright suite plays hands to every kind of ending, and a
   check that the page's scores equal the numbers pkcore pins in its own tests.
-- **Status:** Phases 0 to 5 are built (2026-12-24, on pkcore `0.26.0`). Phases
-  0 and 1 are live as `v0.1.0`. Phases 2 to 5 wait for a push to `main`, which
-  deploys `v0.2.0`.
+- **Status:** Complete (2026-12-24, on pkcore `0.26.0`). Live as `v0.2.0` at
+  <https://imperialbower.github.io/pkleduc-web/>.
 
 ---
 
@@ -101,7 +100,7 @@ the real numbers.
 | Strategy grid: 18 cells at a time | Built 2026-12-24 |
 | Training in a Web Worker | Built 2026-12-24 |
 | Trained opponent, hints and strength control | Built 2026-12-24 |
-| Live on GitHub Pages | `v0.1.0` live; `v0.2.0` waits for a push |
+| Live on GitHub Pages | Live 2026-12-24, `v0.2.0` |
 | pkcore records: release audit, OKF, ROADMAP | Built 2026-12-24 |
 
 ---
@@ -413,8 +412,9 @@ impl LeducTrainer {
 
 ### Phase 5 — Publish and record
 
-- [ ] **5a.** Owner: turn on GitHub Pages. Check the live page plays a hand.
-  Pages is on and `v0.1.0` is live. Check again after `v0.2.0` is pushed.
+- [x] **5a.** Owner: turn on GitHub Pages. Check the live page plays a hand.
+  Checked 2026-12-24 on `v0.2.0`: training ran to 400 iterations, and a full
+  hand against the trained opponent ended with a result.
 - [x] **5b.** README: what it is, how to run it, links to Leduc sources, and a
   link to and from `pkkuhn-web`.
 - [x] **5c.** pkcore: add `pkleduc-web` to
