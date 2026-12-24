@@ -30,8 +30,8 @@
 - **Proves it:** on fixed river spots, pkcore's best response scores the
   oracle's strategy at the same exploitability the oracle reports, and the
   two solvers agree on the value of the game.
-- **Status:** Built in `0.26.0`. Open: the downstream audit (item 5c), which
-  waits for the release. [As built](#as-built) lists where the
+- **Status:** Built and released in `0.26.0`. The
+  [downstream audit](../releases/RELEASE_AUDIT_0.26.0.md) found no break. [As built](#as-built) lists where the
   code differs from the sketches. [Results](../EPIC-129_RESULTS.md).
 
 ---
@@ -643,7 +643,7 @@ oracle-record:  ## Re-record tests/fixtures/oracle/*.dump.json from the oracle
 - [x] **5b.** Add the two modules to `.okf/modules/analysis.md`, and a
   pitfall entry for "equilibria are not unique: score, do not diff". Run
   `/okf:validate .okf --strict`.
-- [ ] **5c.** *(Version and `CHANGELOG.md` done. The audit waits for the release.)* Bump the version. `BetSizings::all_in` is a new public field
+- [x] **5c.** Bump the version. `BetSizings::all_in` is a new public field
   on a struct with public fields: that is a breaking change, so this is a
   minor bump while pkcore is `0.x`, with a `Changed` entry in
   `CHANGELOG.md` that says so. Run `/audit-release` for the consumers that
