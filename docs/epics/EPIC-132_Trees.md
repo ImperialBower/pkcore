@@ -5,6 +5,13 @@
 > decisions, status and dependencies live in
 > [EPIC-130 § The pksolver block](EPIC-130_Reference_Spot.md#the-pksolver-block).
 
+> **Amended 2026-12-24** (pkcore `main` @ `db7748c4`, `0.25.4`). From the
+> gap analysis against `noambrown/poker_solver`
+> ([`ANALYSIS_Noam_Brown_Poker_Solver.md`](../analysis/ANALYSIS_Noam_Brown_Poker_Solver.md)).
+> Two open questions are now written down, in Scope 1 and Scope 6, each
+> with a Work Item (1a, 1b). Reuse and Dependencies point at pkcore
+> EPIC-129. No Status changed. Nothing has landed.
+
 ## Summary
 
 - **Builds:** `TreeConfig` and an editable `ActionTree`: per-street,
@@ -64,6 +71,12 @@ EPIC is where the tree grows past them.
    raises, `"+50"` additive; `e` is the geometric size to the all-in over
    the streets remaining; `a` is all-in. Parsing lives in `pksolver-core`
    and returns `BetSize`-shaped values in chips for the node's pot.
+   *Amended 2026-12-24, open question:* is there one raise list per
+   player and street, or two? `noambrown/poker_solver` splits raises into
+   a **first raise** list and a **later raises** list, per player
+   (`ps:python/src/games/river_holdem.py:134-139` in that repo). pkcore
+   EPIC-129's `SubgameSizes` holds all six of its lists. A grammar with
+   one raise list cannot load such a file without loss. Item 1a decides.
 2. **Thresholds are rules, not sizes.** Add all-in when the largest size
    ≤ `add_allin_threshold × pot`; force all-in when the SPR after a call
    ≤ `force_allin_threshold`; drop a size whose chip amount is within
@@ -77,6 +90,15 @@ EPIC is where the tree grows past them.
    a removed line that does not exist, a flop config with a dealt river.
 6. **Chips are integers.** Fractions round half-up to a chip; the test for
    rule 1 pins the rounding.
+   *Amended 2026-12-24, open question:* three rounding rules now meet.
+   This EPIC rounds half-up. pkcore's `BetSize::chips` rounds **down**
+   (`src/analysis/gto/solver_config.rs:267-272`). The river oracle rounds
+   to the nearest chip. Two thirds of a 100 pot is 66 in pkcore and 67
+   here. Reuse below says the river and turn output "must still agree"
+   with pkcore's builders at bet / fold / call; with different rounding
+   it will not, on any spot where a size does not divide exactly. Item 1b
+   decides. Until then the agreement tests use spots that divide exactly,
+   as pkcore EPIC-129's fixtures do.
 
 ---
 
@@ -85,6 +107,14 @@ EPIC is where the tree grows past them.
 ### Phase 1 — Config and grammar
 
 - [ ] **1.** `TreeConfig`, size grammar parser, chip resolution per node.
+- [ ] **1a.** *(added 2026-12-24)* Decide the raise lists: one per player
+  and street, or a first-raise list and a later-raises list. Read pkcore
+  EPIC-129's `SubgameSizes` first. Write the decision in Scope 1. If the
+  answer is one list, write how a six-list `Subgame` is refused.
+- [ ] **1b.** *(added 2026-12-24)* Decide the rounding rule: half-up as
+  Scope 6 says, or down as pkcore does. Write the decision in Scope 6. If
+  it stays half-up, the test that compares with pkcore's builders states
+  that it covers exact divisions only.
 
 ### Phase 2 — Builders
 
@@ -113,11 +143,20 @@ EPIC is where the tree grows past them.
   resolve to.
 - `src/analysis/gto/game_tree.rs:684`, `:795` — the reference builders the
   river and turn output must still agree with at bet/fold/call.
+- *Added 2026-12-24:* pkcore EPIC-129's `Subgame` and `SubgameSizes`: a
+  river tree config as a JSON file that an independent solver also reads.
+  `TreeConfig` should convert from it, so a raise tree built here can be
+  checked against that solver. The grammar's `a` token is that file's
+  `include_all_in`; its raise cap is that file's `max_raises`, where a
+  bet counts as one.
 
 ## Dependencies
 
 - **Blocks:** EPIC-133, EPIC-134.
 - **Built on:** EPIC-131.
+- **Related** *(added 2026-12-24)*: pkcore EPIC-129 (the `Subgame` file
+  and the river oracle; pkcore's own tree gains an all-in switch there
+  and still has no raises).
 
 ## Verification
 

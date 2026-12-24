@@ -175,32 +175,32 @@ and does not try to.
 
 | # | Capability | `poker_solver` | pkcore today | Covered by |
 |---|---|---|---|---|
-| 1 | Leduc poker | yes (`ps:python/src/games/leduc.py`) | none; a search for `leduc` in `src/` finds nothing | **EPIC-127 (new)**. EPIC-131 only assumes one exists (`docs/epics/EPIC-131_Vectorised_Engine.md:160-161`) |
+| 1 | Leduc poker | yes (`ps:python/src/games/leduc.py`) | none; a search for `leduc` in `src/` finds nothing | **EPIC-127 (new)**. EPIC-131 only assumes one exists (`docs/epics/EPIC-131_Vectorised_Engine.md:176-177`) |
 | 2 | One game interface for all toy games | yes, informal | none; no `trait` in `src/games/` | **EPIC-127 (new)** |
 | 3 | Best response for any game | yes (`ps:python/src/algorithms/evaluation.py:36`) | Kuhn only, 64-policy list (`src/games/kuhn.rs:1073`) | **EPIC-127 (new)** |
 | 4 | One meaning of "exploitability" | yes, half the sum | two: sum in Kuhn (`src/games/kuhn.rs:963-966`), half the gap in hold'em (`src/analysis/gto/solver.rs:1086-1089`) | **EPIC-127 (new)**, `NashGap` |
 | 5 | Textbook CFR update order | partly, see [Findings](#findings-in-poker_solver) | no; in place, pair by pair (`docs/TECHNICAL_DEBT.md:460`) | **EPIC-128 (new)** for toy games; EPIC-131 for hold'em |
-| 6 | Alternating updates | yes | no; out of scope in EPIC-16 (`docs/epics/EPIC-16_DCFR.md:282-290`) | **EPIC-128 (new)**; EPIC-131 (`:95-99`) |
+| 6 | Alternating updates | yes | no; out of scope in EPIC-16 (`docs/epics/EPIC-16_DCFR.md:282-290`) | **EPIC-128 (new)**; EPIC-131 (`:104-108`) |
 | 7 | Linear CFR by name | yes (`ps:cpp/src/trainer.h:12`) | no | **EPIC-128 (new)**, `CfrVariant::linear()` |
 | 8 | External-sampling MCCFR | yes | no; out of scope in EPIC-15 and EPIC-16 | **EPIC-128 (new)**, toy games only |
 | 9 | Fictitious Play | yes | no | **EPIC-128 (new)** |
 | 10 | Convergence table across algorithms | yes (`ps:python/src/cli/run_exploitability.py:19`) | no; two "faster than vanilla" tests use an all-tie board (`docs/TECHNICAL_DEBT.md:459`) | **EPIC-128 (new)** |
-| 11 | A spot as a file | yes (`ps:README.md:34-55`) | no; `SolverConfig` has no serde (`src/analysis/gto/solver_config.rs:408`) | **EPIC-129 (new)**. EPIC-130 plans a TOML file for pksolver only (`:116`) |
+| 11 | A spot as a file | yes (`ps:README.md:34-55`) | no; `SolverConfig` has no serde (`src/analysis/gto/solver_config.rs:408`) | **EPIC-129 (new)**. EPIC-130 plans a TOML file for pksolver only (`:132`) |
 | 12 | A strategy as a readable file | yes, keyed by history with labels | node ids and indexes, no labels (`src/analysis/gto/solver.rs:207-221`) | **EPIC-129 (new)** |
-| 13 | A check against another solver | no | no; planned without a named oracle (`docs/epics/EPIC-130_Reference_Spot.md:117`, `:198`) | **EPIC-129 (new)** names one, river only |
-| 14 | Per-hand weights into the solver | yes | no (`src/analysis/gto/solver.rs:844-850`) | **EPIC-129 (new)** for the reference solver; EPIC-131 item 3 (`:100`) for the engine |
+| 13 | A check against another solver | no | no; planned, and with no named oracle until 2026-12-24 (`docs/epics/EPIC-130_Reference_Spot.md:133`, `:214`) | **EPIC-129 (new)** names one, river only |
+| 14 | Per-hand weights into the solver | yes | no (`src/analysis/gto/solver.rs:844-850`) | **EPIC-129 (new)** for the reference solver; EPIC-131 item 3 (`:109`) for the engine |
 | 15 | Stop at a target | yes (`ps:cpp/src/main.cpp:51`) | field exists, never read (`docs/TECHNICAL_DEBT.md:462`) | **EPIC-129 (new)** |
 | 16 | Exploitability in percent of pot | yes (`ps:cpp/src/main.cpp:455`) | chips only | **EPIC-129 (new)**; EPIC-134 for the engine |
 | 17 | All-in as a switch | yes | no; oversize bets cap (`src/analysis/gto/game_tree.rs:969-986`) | **EPIC-129 (new)**; EPIC-132 for the engine |
-| 18 | Raises and a raise cap | yes | no (`src/analysis/gto/game_tree.rs:808-812`) | Planned: EPIC-132 (`docs/epics/EPIC-132_Trees.md:10-15`) |
+| 18 | Raises and a raise cap | yes | no (`src/analysis/gto/game_tree.rs:808-812`) | Planned: EPIC-132 (`docs/epics/EPIC-132_Trees.md:17-22`) |
 | 19 | Per-player size lists | yes, in Python | no | Planned: EPIC-132 |
-| 20 | Separate "first raise" and "later raise" lists | yes, in Python | no | **Not planned.** EPIC-132 does not split them. See [Changes to planned EPICs](#changes-to-planned-epics) |
-| 21 | Range-at-once traversal | yes | no | Planned: EPIC-131 (`:10-17`) |
-| 22 | Linear-time showdown with blockers | yes | no | Planned: EPIC-131 (`:50-55` in that document) |
+| 20 | Separate "first raise" and "later raise" lists | yes, in Python | no | Was not planned. Now an open question in EPIC-132, item 1a. See [Changes to planned EPICs](#changes-to-planned-epics) |
+| 21 | Range-at-once traversal | yes | no | Planned: EPIC-131 (`:19-26`) |
+| 22 | Linear-time showdown with blockers | yes | no | Planned: EPIC-131 (`:59-64` in that document) |
 | 23 | Flat arrays for regrets | yes | nested `HashMap`s (`src/analysis/gto/regret.rs:97`) | Planned: EPIC-131 |
 | 24 | `float` or `double` switch | yes | `f64` only | Not needed. EPIC-131 fixes `f32` storage; EPIC-133 adds `i16` |
 | 25 | A range editor and a solution viewer | yes, Tk | none in pkcore | Planned: EPIC-137, in pkgto-web |
-| 26 | Reach probabilities in the viewer | yes | — | **Not named** in EPIC-137. See [Changes to planned EPICs](#changes-to-planned-epics) |
+| 26 | Reach probabilities in the viewer | yes | — | Was not named. Now in EPIC-137, Work Item 4 and exit criterion 4. See [Changes to planned EPICs](#changes-to-planned-epics) |
 
 **Where pkcore is ahead.** These are not gaps to close; they are reasons the
 comparison is not one-sided.
@@ -346,43 +346,68 @@ EPIC-130 the oracle it needs for the river. EPIC-127 then EPIC-128 can run
 beside it.
 
 **Why they are in pkcore.** EPIC-130 block decision 1 keeps the fast engine
-in `pksolver` (`docs/epics/EPIC-130_Reference_Spot.md:185-192`). None of
+in `pksolver` (`docs/epics/EPIC-130_Reference_Spot.md:201-208`). None of
 these three is that engine. EPIC-127 and EPIC-128 are toy games and plain
 reference code, next to Kuhn. EPIC-129 is a file format and three small
 changes to the reference solver that block decision 2 says is kept
-(`docs/epics/EPIC-130_Reference_Spot.md:193-197`). `pksolver` depends on
+(`docs/epics/EPIC-130_Reference_Spot.md:209-213`). `pksolver` depends on
 pkcore, so it can use all three.
 
 ---
 
 ## Changes to planned EPICs
 
-These are suggestions. No planned EPIC was edited.
+**Applied 2026-12-24.** Each changed document has an "Amended 2026-12-24"
+note under its Provenance, and each changed line is marked. No Status row
+was changed: nothing has landed. The first five were this analysis's
+suggestions. The last two were found while applying them.
 
-1. **EPIC-130, items 1b and 1d** (`:117`, `:119`). Name
-   `noambrown/poker_solver` as the oracle for the river sub-spot, through
-   EPIC-129. It cannot do the turn sub-spot. Item 1d asks for the largest
-   strategy difference; equilibria are not unique, so that number can be
-   large when both solvers are right. EPIC-129 scores the other solver's
-   strategy with pkcore's best response instead, and reports the
-   difference for information only.
-2. **EPIC-131, test plan** (`:160-161`). "Kuhn and Leduc via a tiny
-   adapter" can use EPIC-127's `ExtensiveGame`, and EPIC-128's tabular
-   solvers as the reference, in place of new adapter code. Say which Leduc
-   rules: the published value belongs to bets of 2 and 4.
-3. **EPIC-132, size grammar** (`:10-15`). Decide whether a raise list needs
-   a "first raise" and a "later raises" form. `poker_solver` has both
-   (`ps:python/src/games/river_holdem.py:136-139`). Reading
-   `SubgameSizes` in EPIC-129 before fixing the grammar avoids a second
-   file format.
-4. **EPIC-137, result browser.** Add reach probabilities per hand at the
-   chosen node to the list. EPIC-134 already has the data
-   (`normalized_weights`). `poker_solver`'s second commit is a fix to
-   exactly this view, which says it is easy to get wrong.
-5. **`docs/TECHNICAL_DEBT.md:462`.** EPIC-129 closes both open parts: the
-   unread `target_exploitability` and the swapped range comments. The
-   default target is `0.1` (`src/analysis/gto/solver_config.rs:464`), so
-   wiring it changes what a default `solve()` returns.
+1. **EPIC-130** (`docs/epics/EPIC-130_Reference_Spot.md`): Scope 2, Work
+   Items 1b and 1d, Block Decision 3, Block dependencies, Compatibility.
+   `noambrown/poker_solver` is now the named oracle for the river
+   sub-spot, through EPIC-129.
+   - It covers the **bet / fold / call** form only. That is the form
+     pkcore's solver builds. It cannot express the spot's `2.5×` raise: it
+     sizes a raise as a fraction of the pot after the call
+     (`ps:cpp/src/river_game.cpp:80-85`).
+   - The flop spot and the turn sub-spot still have no named oracle.
+   - Item 1d keeps the strategy difference for information. The check is
+     now the oracle's strategy scored by pkcore's best response.
+     Equilibria are not unique, so two correct solvers can differ.
+   - Block Decision 3 records that this analysis read the oracle's code.
+2. **EPIC-131** (`docs/epics/EPIC-131_Vectorised_Engine.md`): Scope 3,
+   Test Plan, Reuse, Dependencies. The Kuhn and Leduc adapter targets
+   EPIC-127's `ExtensiveGame`, with EPIC-128's solvers as the reference
+   and `LeducRules::southey()` as the Leduc. Weighted ranges also accept
+   EPIC-129's per-hand `WeightedHands`.
+3. **EPIC-132** (`docs/epics/EPIC-132_Trees.md`): Scope 1, new Work Item
+   1a, Reuse, Dependencies. Open question: one raise list, or a first-raise
+   list and a later-raises list as `poker_solver` has
+   (`ps:python/src/games/river_holdem.py:134-139`).
+4. **EPIC-137** (`docs/epics/EPIC-137_The_App.md`): Summary, Work Item 4,
+   Dependencies, new exit criterion 4. The result browser shows reach per
+   hand from EPIC-134's `normalized_weights`. `poker_solver`'s second
+   commit is a fix to this same view, which says it is easy to get wrong.
+5. **`docs/TECHNICAL_DEBT.md:462`**: a dated note. Both open parts are now
+   EPIC-129 Work Items (3c and 1e). The default target is `0.1`
+   (`src/analysis/gto/solver_config.rs:464`), so wiring it changes what a
+   default `solve()` returns.
+6. **EPIC-131, a test that cannot pass as written** (found while applying
+   2). The plan asks for strategy agreement with pkcore's solver within
+   `1e-4` "at equal iterations". EPIC-131 uses alternating updates.
+   pkcore's solver updates both players in one walk, in place, pair by
+   pair (`src/analysis/gto/solver.rs:831-856`,
+   `docs/TECHNICAL_DEBT.md:460`). Different update orders give different
+   strategies at the same iteration count. The amended plan compares at
+   convergence: game value, and each strategy scored by the other solver's
+   best response. This is from reading the two designs, not from a run.
+7. **EPIC-132, three rounding rules** (found while applying 3). EPIC-132
+   rounds a chip half-up. pkcore rounds down
+   (`src/analysis/gto/solver_config.rs:267-272`). The oracle rounds to
+   nearest. EPIC-132 also says its river and turn trees must agree with
+   pkcore's builders. They will not, where a size does not divide exactly:
+   two thirds of a 100 pot is 66 in pkcore and 67 in EPIC-132. New Work
+   Item 1b asks for the decision. It is the owner's to make.
 
 ---
 
@@ -390,7 +415,7 @@ These are suggestions. No planned EPIC was edited.
 
 EPIC-130 block decision 3 says a third-party solver is run for numbers and
 "its code is never read for implementation and never copied"
-(`docs/epics/EPIC-130_Reference_Spot.md:198-204`).
+(`docs/epics/EPIC-130_Reference_Spot.md:214-220`).
 
 This analysis read `poker_solver`'s code. That was the task. To keep the
 rule's intent:

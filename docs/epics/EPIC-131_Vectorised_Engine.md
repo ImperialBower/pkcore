@@ -5,6 +5,15 @@
 > decisions, status and dependencies live in
 > [EPIC-130 § The pksolver block](EPIC-130_Reference_Spot.md#the-pksolver-block).
 
+> **Amended 2026-12-24** (pkcore `main` @ `db7748c4`, `0.25.4`). From the
+> gap analysis against `noambrown/poker_solver`
+> ([`ANALYSIS_Noam_Brown_Poker_Solver.md`](../analysis/ANALYSIS_Noam_Brown_Poker_Solver.md)).
+> Scope 3, the Test Plan, Reuse and Dependencies changed. They now point
+> at pkcore EPIC-127 (Leduc and the game trait), EPIC-128 (textbook
+> tabular solvers) and EPIC-129 (the river oracle and weighted ranges).
+> One test in the plan cannot pass as written; see the Test Plan. No
+> Status changed. Nothing has landed.
+
 ## Summary
 
 - **Builds:** the CFR engine that visits each node once per iteration
@@ -98,6 +107,11 @@ specified by the private `Discounts::for_iteration`
    DCFR's γ and the cumulative-strategy reset at power-of-4 iterations as
    config.
 3. **Weighted ranges.** Reach starts from `WeightedCombos` weights, not 1.0.
+   *Amended 2026-12-24:* `WeightedCombos` holds a whole percent per hand
+   class (`src/analysis/gto/weighted_combos.rs:59`). pkcore EPIC-129 adds
+   `WeightedHands`, one `f64` per exact hand, and feeds it to the
+   reference solver. The engine should accept both, so a weighted spot
+   has a reference to be checked against.
 4. **The error enum is exhaustive at build time**: empty range after
    blockers, hand overlapping the board, pot or stack zero, sizes that
    produce no legal action, a node with zero hands for its player.
@@ -161,8 +175,24 @@ specified by the private `Discounts::for_iteration`
 
 - Kuhn poker (3 cards) and Leduc (6 cards, two rounds) via a tiny
   adapter: equilibrium EV within `1e-3` of the known values.
+  *Amended 2026-12-24:* the adapter targets pkcore EPIC-127's
+  `ExtensiveGame` (`KuhnGame`, `LeducGame`); no second Kuhn or Leduc is
+  written here. The reference numbers come from EPIC-128's tabular
+  solvers on the same games. Leduc means `LeducRules::southey()`, bets of
+  2 and 4: the published value belongs to that game, not to the half-bet
+  game `noambrown/poker_solver` solves. If EPIC-127 and EPIC-128 have not
+  landed, the tiny adapter stands as first written.
 - River sub-spot: strategy vs pkcore solver, `max |Δ| < 1e-4` at equal
   iterations with `Vanilla`; same for `CfrPlus` and `Discounted`.
+  *Amended 2026-12-24:* **this cannot pass as written.** Scope 2 here is
+  alternating updates. pkcore's solver updates both players in one walk,
+  in place, hand pair by hand pair (`src/analysis/gto/solver.rs:831-856`,
+  `docs/TECHNICAL_DEBT.md:460`). Two different update orders give
+  different strategies at the same iteration count. Compare where both
+  have converged instead: game value within `0.5%` of pot, and each
+  solver's strategy scored by the other's best response (pkcore EPIC-129
+  `Solver::score`). A spot can have many equilibria, so a strategy
+  difference alone proves nothing.
 - Oracle fixtures from EPIC-130 within `0.5%` of pot on EV and `1%` on
   root action frequencies.
 - Property: every strategy row sums to 1 ± `1e-6`; exploitability is
@@ -188,12 +218,20 @@ specified by the private `Discounts::for_iteration`
   `ckc_rs` rank.
 - `Discounts::for_iteration` (`src/analysis/gto/solver.rs:568`) as the
   specification of the discount schedule.
+- *Added 2026-12-24:* pkcore EPIC-129's `Subgame` (a river spot as JSON)
+  and its recorded oracle fixtures under `tests/fixtures/oracle/`. Load
+  them; do not invent a second river fixture format.
+- *Added 2026-12-24:* pkcore EPIC-127's `ExtensiveGame`, `KuhnGame`,
+  `LeducGame`, and EPIC-128's `Cfr` as the toy-game reference.
 
 ## Dependencies
 
 - **Blocks:** EPIC-132, EPIC-133, EPIC-134.
 - **Built on:** EPIC-130.
 - **Related:** EPIC-120 (`HandRange`), EPIC-15/16 (the reference solver).
+  *Added 2026-12-24:* pkcore EPIC-127 and EPIC-128 (toy games and their
+  reference solvers), EPIC-129 (the river oracle, `Subgame`,
+  `WeightedHands`, `Solver::score`). None of them blocks this EPIC.
 
 ## Verification
 

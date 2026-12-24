@@ -19,7 +19,7 @@
   pot.
 - **Why:** pkcore's solver has never been checked against another solver.
   EPIC-130 plans that check and names no oracle
-  (`docs/epics/EPIC-130_Reference_Spot.md:117`, `:198`). A spot cannot be
+  (`docs/epics/EPIC-130_Reference_Spot.md:133`, `:214`). A spot cannot be
   loaded from a file at all: `SolverConfig` has no serde
   (`src/analysis/gto/solver_config.rs:408`).
 - **Shape:** a `Subgame` type that holds everything the file holds, even
@@ -70,14 +70,14 @@ and sizes that cap to the same amount merge
 (`src/analysis/gto/game_tree.rs:808-812`). `Action::Raise` is defined
 (`src/analysis/gto/game_tree.rs:204`) and no builder emits it. EPIC-132
 plans raises for the new engine in `pksolver`
-(`docs/epics/EPIC-132_Trees.md:10-15`).
+(`docs/epics/EPIC-132_Trees.md:17-22`).
 
 **The planned cross-check has no oracle.** EPIC-130 item 1b is "Oracle run;
 root strategy / EV / equity / exploitability pinned", and item 1d is
 "River sub-spot: pkcore solver vs oracle"
-(`docs/epics/EPIC-130_Reference_Spot.md:117`, `:119`). Block decision 3
+(`docs/epics/EPIC-130_Reference_Spot.md:133`, `:135`). Block decision 3
 says only "an independent third-party solver"
-(`docs/epics/EPIC-130_Reference_Spot.md:198`).
+(`docs/epics/EPIC-130_Reference_Spot.md:214`).
 
 **A candidate oracle is on disk.** `noambrown/poker_solver` is an MIT
 river solver with a documented JSON input (`ps:README.md:34-55`),
@@ -94,11 +94,11 @@ percent of pot (`ps:cpp/src/main.cpp:451-455`). It solves the river only.
 - It does **not** make pkcore's solver fast. Pair-by-pair traversal stays.
   That is EPIC-131.
 - It does **not** vendor, fork, submodule or copy the oracle. Block
-  decision 3 stands (`docs/epics/EPIC-130_Reference_Spot.md:198-204`).
+  decision 3 stands (`docs/epics/EPIC-130_Reference_Spot.md:214-220`).
 - It does **not** cover the turn or the flop. This oracle is river only.
   EPIC-130's turn sub-spot still needs another oracle.
 - It does **not** replace `spot-130.toml`
-  (`docs/epics/EPIC-130_Reference_Spot.md:116`). That file is pksolver's.
+  (`docs/epics/EPIC-130_Reference_Spot.md:132`). That file is pksolver's.
   This one is the oracle's format.
 - It does **not** run the oracle in CI. CI uses recorded fixtures.
 
@@ -118,7 +118,7 @@ percent of pot (`ps:cpp/src/main.cpp:451-455`). It solves the river only.
 | `SolverResult::exploitability_fraction` (percent of pot) | Planned |
 | Explicit all-in size in the river tree | Planned |
 | `make oracle-build`, `make oracle-river`, fixtures, results table | Planned |
-| EPIC-130 items 1b and 1d pointed at this oracle (river only) | Planned |
+| EPIC-130 items 1b and 1d pointed at this oracle (river only) | **Complete** (document edit, 2026-12-24) |
 
 ---
 
@@ -235,7 +235,7 @@ whole remaining stack, unless a listed size already caps to it.
 | Score a foreign strategy | `Solver::score` | 🟡 best response exists, private (`src/analysis/gto/solver.rs:1388`) |
 | Stop at a target | `Solver::solve` | 🟡 field exists, never read (`docs/TECHNICAL_DEBT.md:462`) |
 | Exploitability in percent of pot | `SolverResult::exploitability_fraction` | ❌ absent |
-| An independent oracle | `make oracle-river` | ❌ absent; planned without a name in EPIC-130 (`:117`, `:198`) |
+| An independent oracle | `make oracle-river` | ❌ absent; planned without a name in EPIC-130 (`:133`, `:214`) |
 
 ---
 
@@ -312,11 +312,11 @@ impl Subgame {
   parses, round-trips and can be handed to the oracle; pkcore's solver
   refuses it by name. When EPIC-132 lands, `pksolver` can take the same
   `Subgame` and refuse less. `pksolver` depends on pkcore
-  (`docs/epics/EPIC-130_Reference_Spot.md:189-192`), so the type is in the
+  (`docs/epics/EPIC-130_Reference_Spot.md:205-208`), so the type is in the
   right crate.
 - **`f64` sizes in the file, `BetSize` in the solver.** The file format
   uses pot fractions as decimals. pkcore counts chips with rationals
-  (`docs/epics/EPIC-130_Reference_Spot.md:209-212`, block decision 5). The
+  (`docs/epics/EPIC-130_Reference_Spot.md:231-234`, block decision 5). The
   conversion finds the smallest fraction that equals the decimal and
   refuses if there is none. No `f64` reaches a chip count.
 - **`Unsupported` is an enum, not a string.** A caller can match on it. A
@@ -483,7 +483,7 @@ impl Solver {
   best response and the oracle's best response, on the same strategy,
   must return the same number. `max_strategy_difference` is reported and
   never asserted. EPIC-130 item 1d asks for it
-  (`docs/epics/EPIC-130_Reference_Spot.md:119`); this EPIC supplies it with
+  (`docs/epics/EPIC-130_Reference_Spot.md:135`); this EPIC supplies it with
   that warning attached.
 - **History keys, not node ids.** A key like `c/b500` means the same thing
   in both solvers. A `NodeId` means something only inside one tree
@@ -626,9 +626,12 @@ oracle-record:  ## Re-record tests/fixtures/oracle/*.dump.json from the oracle
 
 ### Phase 5 — Records and EPIC-130
 
-- [ ] **5a.** Add a note to EPIC-130: items 1b and 1d may use this oracle
+- [x] **5a.** Add a note to EPIC-130: items 1b and 1d may use this oracle
   for the river sub-spot; the turn sub-spot still needs another. Do not
-  edit EPIC-130's Status rows.
+  edit EPIC-130's Status rows. *Done 2026-12-24, as a document edit:*
+  EPIC-130 Scope 2, items 1b and 1d, Block Decision 3 and Block
+  dependencies now name this oracle, for the bet / fold / call form of
+  the river sub-spot. EPIC-131, EPIC-132 and EPIC-137 point here too.
 - [ ] **5b.** Add the two modules to `.okf/modules/analysis.md`, and a
   pitfall entry for "equilibria are not unique: score, do not diff". Run
   `/okf:validate .okf --strict`.
@@ -728,7 +731,7 @@ Every public function also gets a doc test, as `CLAUDE.md` requires.
 - **Built on:** EPIC-15 (the solver), EPIC-15a (the cache), EPIC-16 (the
   variants).
 - **Related:** EPIC-130 (block decisions 2, 3 and 5), EPIC-131 (weighted
-  reach is its item 3, `docs/epics/EPIC-131_Vectorised_Engine.md:100`),
+  reach is its item 3, `docs/epics/EPIC-131_Vectorised_Engine.md:109`),
   EPIC-132 (raises and per-player sizes; it should read `SubgameSizes`
   before it fixes its own grammar, because the oracle splits raise sizes
   into "first raise" and "later raises" and EPIC-132 does not),

@@ -74,11 +74,11 @@ show it today.
 
 **Why this is in pkcore and not in `pksolver`.** EPIC-130 block decision 1
 keeps the fast hold'em engine out of pkcore
-(`docs/epics/EPIC-130_Reference_Spot.md:185-192`). This EPIC is not that
+(`docs/epics/EPIC-130_Reference_Spot.md:201-208`). This EPIC is not that
 engine. It is a few hundred lines of plain tabular code for toy games,
 behind an opt-in feature, where Kuhn already lives. Its job is to be
 correct and easy to read. EPIC-131 can then test its fast engine against
-it on Kuhn and Leduc (`docs/epics/EPIC-131_Vectorised_Engine.md:160-161`).
+it on Kuhn and Leduc (`docs/epics/EPIC-131_Vectorised_Engine.md:176-177`).
 
 ### What this EPIC explicitly does NOT do
 
@@ -324,7 +324,7 @@ impl CfrVariant {
 ```
 
 - **Reuse `CfrVariant`.** EPIC-131 also plans to reuse it
-  (`docs/epics/EPIC-131_Vectorised_Engine.md:19-21`). One enum for three
+  (`docs/epics/EPIC-131_Vectorised_Engine.md:28-30`). One enum for three
   solvers means one place to document the formulas.
 - **No new `Linear` case.** A fourth enum case would be a breaking change
   for every `match` on `CfrVariant`, and Linear CFR is already expressible.
@@ -599,7 +599,7 @@ Every public function also gets a doc test, as `CLAUDE.md` requires.
   `CfrVariant` enum and its DCFR formulas), EPIC-17 (Kuhn).
 - **Related:** EPIC-131 (the fast engine; it re-implements the same
   variants with alternating updates,
-  `docs/epics/EPIC-131_Vectorised_Engine.md:95-99`), EPIC-130 (block
+  `docs/epics/EPIC-131_Vectorised_Engine.md:104-108`), EPIC-130 (block
   decision 3, "oracle, never source"), EPIC-129 (the same oracle idea for
   the river).
 

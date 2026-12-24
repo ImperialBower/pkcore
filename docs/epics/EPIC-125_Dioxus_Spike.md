@@ -16,7 +16,7 @@
 - **Why:** every pkcore UI today pairs Rust with a JavaScript layer
   (`wasm-bindgen` + vanilla JS or a JS framework), and EPIC-137 has an open
   question whether a Rust UI could serve instead
-  (`docs/epics/EPIC-137_The_App.md:68`). No one has measured it.
+  (`docs/epics/EPIC-137_The_App.md:75`). No one has measured it.
 - **Shape:** each app is a thin view over one pkcore read model
   (`SessionView`, `EquityReport`, `Eval`, `Combos`, `KuhnCfr`). The app
   never computes poker; pkcore does. The spike sits outside the pkcore
@@ -64,7 +64,7 @@ an 8x larger download with it (`Cargo.toml:132-141`).
 |---|---|---|
 | pkarena0-web | `#[wasm_bindgen]` + HTML/JS table | `docs/epics/EPIC-34_Variant_Web_Selection.md:10-11` |
 | pkwasm | `wasm-pack --target web`, plain static HTML examples, no UI shipped | `docs/epics/EPIC-86_Browser_Bindings.md:109-111` |
-| pkgto-web | 627-line vanilla `www/index.html`; planned: TypeScript + Svelte 5 | `docs/epics/EPIC-137_The_App.md:34`, `:66-70` |
+| pkgto-web | 627-line vanilla `www/index.html`; planned: TypeScript + Svelte 5 | `docs/epics/EPIC-137_The_App.md:41`, `:73-77` |
 | pksolver-wasm | `wasm-bindgen` `.d.ts` + Web Worker + TS client | `docs/epics/EPIC-135_Browser_Facade.md:10-23` |
 | pktui | ratatui | `docs/epics/EPIC-60_Showcase.md:41` |
 | Spectator | Axum + SSE; frontend not chosen | `docs/epics/EPIC-21_Spectator.md:9-13` |

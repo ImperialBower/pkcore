@@ -9,6 +9,14 @@
 > in Work Item 0a. This EPIC also carries the block-level summary, decisions,
 > status and dependencies — see [The pksolver block](#the-pksolver-block).
 
+> **Amended 2026-12-24** (pkcore `main` @ `db7748c4`, `0.25.4`). The gap
+> analysis against `noambrown/poker_solver`
+> ([`ANALYSIS_Noam_Brown_Poker_Solver.md`](../analysis/ANALYSIS_Noam_Brown_Poker_Solver.md))
+> gives this EPIC a named oracle for the **river** sub-spot, through
+> pkcore [EPIC-129](EPIC-129_The_River_Oracle.md). Scope 2, Work Items 1b
+> and 1d, Block Decision 3, Block dependencies and Compatibility changed.
+> No Status row changed. Nothing has landed.
+
 ## Summary
 
 - **Builds:** one fixed benchmark spot, pinned fixtures for its correct
@@ -94,6 +102,14 @@ to pkcore `0.11.0`.
    per hand, OOP EV and equity at the root, exploitability after N
    iterations, from an independent solver run locally (Block Decision 3)
    and, for the river sub-spot, from `pkcore::analysis::gto::Solver`.
+   *Amended 2026-12-24:* for the river sub-spot the independent solver is
+   `noambrown/poker_solver` @ `6a10442`, run through EPIC-129. It covers
+   the **bet / fold / call** form of the sub-spot only: 60% pot is 120
+   chips into 200, and the geometric size on the last street is the
+   all-in. That is the form pkcore's solver builds. It cannot express the
+   `2.5×` raise: it sizes a raise as a fraction of the pot after the call
+   (`ps:cpp/src/river_game.cpp:80-85` in that repo). It is river only.
+   The flop spot and the turn sub-spot still need an oracle with a name.
 3. **The measurement is of the function a product would call**
    (`Solver::solve` to a target, not `iterate` alone) — EPIC-122 lesson 6,
    "Measure the function the engine actually calls"
@@ -114,9 +130,9 @@ to pkcore `0.11.0`.
 | 0a | `pksolver` repo scaffold: workspace with empty `pksolver-core`, `pksolver-testkit`, `pksolver-wasm`; `MIT OR Apache-2.0`; `rust-version = "1.99.0"` (matching `Cargo.toml:5`); `make check-purity` copied from pkcore; this block's EPIC docs moved to `pksolver/docs/epics/` with a pointer left here | `cargo build` green |
 | 0b | `pkgto-web` relicense (`GPL-3` → `MIT OR Apache-2.0`, its first commit in the block) + pkcore bump; two measured wasm sizes in `docs/SIZES.md` | sizes recorded |
 | 1a | Fixture: the spot as `spot-130.toml` (ranges, board, pot, stack, sizes) | file |
-| 1b | Oracle run; root strategy / EV / equity / exploitability pinned as `spot-130-oracle.json` | fixture |
+| 1b | Oracle run; root strategy / EV / equity / exploitability pinned as `spot-130-oracle.json`. *Amended 2026-12-24:* the river sub-spot, bet / fold / call form, uses `noambrown/poker_solver` through EPIC-129: the sub-spot written as a `Subgame` JSON, solved with `make oracle-river`, its dump recorded beside the fixture. Flop and turn: oracle not yet named | fixture |
 | 1c | `pkcore::analysis::gto::Solver` on the river sub-spot: iterations to 0.5%, seconds, RSS; on the turn sub-spot: seconds per iteration (it will not reach target) | table in `docs/EPIC-130_RESULTS.md` |
-| 1d | River sub-spot: pkcore solver vs oracle, max abs strategy difference, EV difference | numbers in the same table |
+| 1d | River sub-spot: pkcore solver vs oracle, max abs strategy difference, EV difference. *Amended 2026-12-24:* also the oracle's strategy scored by pkcore's best response (EPIC-129 `Solver::score`) against the oracle's own exploitability. That number is the check. The strategy difference is information only: a spot can have many equilibria, so two correct solvers can differ | numbers in the same table |
 | 2 | Block Decision 1 written: ratio, placement confirmed or revised, EPIC-131 opened | this doc's Status rows flipped |
 
 ## Key Files
@@ -202,6 +218,13 @@ Exit criteria:
    from the literature and from pkcore's own equity work — isomorphic
    exact preflop is designed in EPIC-122 Design § 4
    (`docs/epics/EPIC-122_Exact_Equity.md:481`), Planned as its Phase 3.
+   *Amended 2026-12-24:* the river oracle is `noambrown/poker_solver`
+   (MIT), pinned at `6a10442`, found through a Make variable and never
+   vendored (EPIC-129). One exception to "never read" is on record: the
+   gap analysis read that repo's code to describe what it does
+   ([`ANALYSIS_Noam_Brown_Poker_Solver.md`](../analysis/ANALYSIS_Noam_Brown_Poker_Solver.md),
+   section "Oracle, never source"). It quotes no code. Whoever builds
+   EPIC-131 works from that EPIC and the papers.
 4. **One license.** `pksolver`, `pksolver-wasm` and `pkgto-web` are
    `MIT OR Apache-2.0`. Anything in the pkcore ecosystem — pkdealer bots,
    the arena, pkmine — may embed solver output without a license seam.
@@ -235,6 +258,8 @@ Exit criteria:
 |---|---|
 | pkcore `0.20.2` | ranges, boards, `BetSize`, `CfrVariant`, `WeightedCombos`, the reference solver, `HandHistory::cursor` (`src/hand_history/replay.rs:275`) |
 | pkcore EPIC-120 (Planned) | `HandRange`: suit-specific ranges in the range editor and the isomorphism rules |
+| pkcore EPIC-129 (Planned, added 2026-12-24) | the river oracle for items 1b and 1d; the `Subgame` JSON file; weighted ranges, all-in and a working early stop in the reference solver, so it can be a reference on those spots |
+| pkcore EPIC-127, EPIC-128 (Planned, added 2026-12-24) | Leduc, the `ExtensiveGame` trait and textbook tabular solvers: the toy-game reference for EPIC-131's test plan |
 | pkcore EPIC-86 | the typed-class browser-bindings shape; `pksolver-wasm` is its first full instance |
 | pkcore EPIC-93 | faithful replay for EPIC-138 |
 | pkmine Phase 5 | the corpus for EPIC-139 |
@@ -245,6 +270,10 @@ Exit criteria:
 - pkcore's public API does not change. If EPIC-130 or EPIC-131 finds a
   defect (a `Combos` parse, a `BetSize` rounding), it is filed as a pkcore
   defect with a hand file, as DEFECT_040 was.
+  *Amended 2026-12-24:* "does not change" means this block changes
+  nothing in pkcore. pkcore's own EPIC-127, EPIC-128 and EPIC-129 do add
+  public API there (and EPIC-129 adds one field to `BetSizings`). They are
+  pkcore EPICs, outside this block, and the block may build on them.
 - `pkgto-web`'s `analyze_gto` keeps working until EPIC-137 Phase 1 moves
   the preflop page; the URL-parameter format is preserved.
 

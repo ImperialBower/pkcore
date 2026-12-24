@@ -17,7 +17,7 @@
   can only solve Kuhn (`src/games/kuhn.rs:827`). Its best response lists all
   64 pure policies (`src/games/kuhn.rs:1075`), which does not scale past
   Kuhn. Leduc is the next game every CFR paper uses, and EPIC-131 already
-  needs it for its tests (`docs/epics/EPIC-131_Vectorised_Engine.md:160-161`).
+  needs it for its tests (`docs/epics/EPIC-131_Vectorised_Engine.md:176-177`).
 - **Shape:** the trait describes a game as states, chance outcomes, actions,
   information sets and payoffs. Nothing in it knows about cards. Kuhn gets a
   thin adapter. Leduc is new code. Best response is written once, against
@@ -57,7 +57,7 @@ The numbers differ by a factor of two for the same quality of strategy.
 **No Leduc.** A search for `leduc` in `src/`, `tests/` and `examples/` finds
 nothing. The only mentions are in EPIC-131, which plans to test the new
 engine on "Kuhn poker (3 cards) and Leduc (6 cards, two rounds) via a tiny
-adapter" (`docs/epics/EPIC-131_Vectorised_Engine.md:160-161`). That adapter
+adapter" (`docs/epics/EPIC-131_Vectorised_Engine.md:176-177`). That adapter
 needs a Leduc to adapt.
 
 **The compared repo has both.** `noambrown/poker_solver` defines Kuhn and
@@ -508,11 +508,11 @@ Every public function also gets a doc test, as `CLAUDE.md` requires.
 
 - **Blocks:** EPIC-128 (the algorithms run on this trait). It also supplies
   the Leduc that EPIC-131's test plan needs
-  (`docs/epics/EPIC-131_Vectorised_Engine.md:160-161`).
+  (`docs/epics/EPIC-131_Vectorised_Engine.md:176-177`).
 - **Built on:** EPIC-17 (Kuhn).
 - **Related:** EPIC-79d (adversarial Kuhn in the mental-poker work uses the
   Kuhn types; they do not change), EPIC-130 (block decision 3, "oracle,
-  never source", `docs/epics/EPIC-130_Reference_Spot.md:198-204`: this EPIC
+  never source", `docs/epics/EPIC-130_Reference_Spot.md:214-220`: this EPIC
   takes Leduc's rules from the paper, not from the compared repo's code).
 
 ## Verification
