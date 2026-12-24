@@ -20,7 +20,8 @@
 >   unchanged (#49, #51). No open PRs.
 >
 > - **Second pass, same day, at `220e437d`:** pkcore code unchanged; CI green.
->   `bowery` moved to pkcore `0.25.1` on an open PR (see **Do next** #1).
+>   `bowery` `0.4.0` is on crates.io with pkcore `0.25.1`, so `bower` is
+>   unblocked (see **Do next** #1).
 >
 > Older pass notes are in git history.
 
@@ -30,13 +31,10 @@
 
 Ranked by risk first, then by how cheap the fix is.
 
-1. **Finish `bowery`, then `bower`.** The pkcore `0.25.1` bump and the
-   `move_button` fix are on
-   [bowery PR #7](https://github.com/ImperialBower/bowery/pull/7), not merged.
-   One CI job fails, "Browser proof": Playwright `1.59.1` does not support
-   Chromium on `ubuntu26.04-x64`. The `bowery` working tree has an
-   uncommitted bump to `1.66.1` in `tests/e2e/`. It is not proven in CI yet.
-   Then merge, publish `bowery`, and bump `bower` (still pkcore `0.20`). Steps:
+1. **Bump `bower`.** `bowery` `0.4.0` is published, so nothing blocks it.
+   Move together: `bowery` `0.3` → `0.4`, `pkcore` `0.20` → `0.25.1`,
+   `rust-version` and `rust-toolchain.toml` `1.99.0` → `1.100.1`. The `bower`
+   tree has uncommitted section-media work (2026-12-23); land that first. Steps:
    [`RELEASE_AUDIT_0.25.1`](releases/RELEASE_AUDIT_0.25.1.md#recommended-actions).
 2. **Bump the easy consumer pins.** `pkgto-web`, `pkkuhn-web`, `pkcore.js`
    (`0.11.0`) and `pkkuhn-mental` (`0.23`) all pass `cargo check` on
@@ -67,7 +65,8 @@ Ranked by risk first, then by how cheap the fix is.
 11. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
     Phase 0, EPIC-86.
 
-Done since last pass: ~~EPIC-124a Phase 4~~ (`0.25.1`); ~~downstream fixes
+Done since last pass: ~~`bowery` on pkcore `0.25.1`, with the `move_button`
+fix~~ (`0.4.0`, PR #7); ~~EPIC-124a Phase 4~~ (`0.25.1`); ~~downstream fixes
 for `pkcore.py`, `pkdealer`, `pktui`, `pkarena0-web`~~; ~~Aikido `1329285080`~~
 (not in the open feed on 2026-12-20).
 
@@ -86,8 +85,7 @@ for `pkcore.py`, `pkdealer`, `pktui`, `pkarena0-web`~~; ~~Aikido `1329285080`~~
   that use `store` must move to `rusqlite` 0.43 when they bump.
 - **Missing tags:** `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`.
 - **Consumer pins** (read 2026-12-23): pkcore.py, pkdealer, pktui,
-  pkarena0-web `0.25.1`; bowery `0.25.1` on PR #7 (published `0.3.0` is
-  still on `0.20`); pkkuhn-mental `0.23`; bower `0.20`;
+  pkarena0-web `0.25.1`; bowery (`0.4.0`) `0.25.1`; pkkuhn-mental `0.23`; bower `0.20`;
   pkgto-web, pkkuhn-web, pkcore.js `0.11.0`. pkmental and pksrv follow the
   source. Paused: pkwasm, pkodds, pkrange.
 - **`0.21.0` changes results, not builds:** `act_*` now returns
