@@ -182,8 +182,9 @@ The ones that read as more than cleanup:
 - **`examples/preflop.rs:210`** — `TODO TD DEFECT: Still doing double inserts.`
   🤖 Likely cause: `store` looks up each shift `s` but inserts `hup`
   (`:217`), not `s`. Read only, not run.
-- **🤖 `Game` accepts the same card in a hand and on the board** — new. See
-  the debt doc.
+- ~~**🤖 `Game` accepts the same card in a hand and on the board**~~ — fixed
+  in `0.25.4`
+  ([DEFECT_056](defects/DEFECT_056_repeated_card_in_a_game.md)).
 - **🤖 2026-10-17 review, still open** — about 60 findings. The ones that
   change results: `Table::act()` posts no blinds after hand one; busted
   seats stay in the hand; `EightOrBetter` sees 6 of 57 lows; chop counted as

@@ -366,7 +366,7 @@ rest._
 
 ### 🤖 2026-12-23 — found during the plasticity audit
 
-- [ ] 🤖 **`Game` does not check for a card that is in a hand and on the board** — `Game::new` accepts it, and `check_dead` compares only `dead` with the known cards, so the odds are for an impossible deal. The README `calc` example did this until `0.25.2` (5♦ twice; [`PLASTIC_AUDIT`](PLASTIC_AUDIT.md) P-17). Only the example was fixed. Suggested: also compare the hands and the board, and return `PKError::DuplicateCard` from the fallible analysis calls. Read only, not run. (`src/play/game.rs:286-341`)
+- [x] ~~🤖 **`Game` does not check for a card that is in a hand and on the board**~~ — **FIXED** in `0.25.4` ([`DEFECT_056`](defects/DEFECT_056_repeated_card_in_a_game.md)). Original: `Game::new` accepts it, and `check_dead` compares only `dead` with the known cards, so the odds are for an impossible deal. The README `calc` example did this until `0.25.2` (5♦ twice; [`PLASTIC_AUDIT`](PLASTIC_AUDIT.md) P-17). Only the example was fixed. Suggested: also compare the hands and the board, and return `PKError::DuplicateCard` from the fallible analysis calls. Read only, not run. (`src/play/game.rs:286-341`)
 
 ### 🤖 2026-12-19 pass — re-verification and new findings
 

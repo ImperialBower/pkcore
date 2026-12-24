@@ -99,7 +99,8 @@ impl TryFrom<Game> for RiverEval {
     /// # Errors
     ///
     /// Returns [`PKError::NotDealt`] if the river card or any required board card is not yet dealt,
-    /// or if no hands are present.
+    /// or if no hands are present, and [`PKError::DuplicateCard`] if
+    /// [`Game::check_dead`] finds a repeated card.
     fn try_from(game: Game) -> Result<Self, Self::Error> {
         if !game.board.flop.is_dealt() || !game.board.turn.is_dealt() || !game.board.river.is_dealt() {
             return Err(PKError::NotDealt);
@@ -107,6 +108,8 @@ impl TryFrom<Game> for RiverEval {
         if game.hands.is_empty() {
             return Err(PKError::NotDealt);
         }
+
+        game.check_dead()?;
 
         let case_eval = game.hands.river_case_eval(&game.board);
         let case_evals = CaseEvals::from(vec![case_eval.clone()]);
