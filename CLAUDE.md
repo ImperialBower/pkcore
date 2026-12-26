@@ -129,3 +129,7 @@ root.
 - System documentation, architecture maps, and schemas live in the `.okf/` directory.
 - Rules & Extension: For specific automated upkeep patterns and verification constraints, Claude must read and conform to `.okf/index.md` before executing project-wide refactors.
 - Validation Gate: Always execute `/okf:validate .okf --strict` to verify link mapping integrity before declaring a documentation task complete.
+
+## Cross-repository documents
+
+Plans that span repositories are in [`pkdocs`](https://github.com/ImperialBower/pkdocs) (`../pkdocs` when checked out beside this one), not in this repository's own docs.
