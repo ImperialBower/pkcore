@@ -6,7 +6,7 @@ apps — with a single secrecy rule for where those tokens (and pkcore's
 session snapshots) are allowed to live.
 
 > **The implementation of this EPIC lives in the sibling repo
-> [`pkgate`](https://github.com/ImperialBower/pkgate) (to be created), in
+> `pkgate` (to be created), in
 > the `pkgate_client` crate, plus the future UniFFI mobile-binding repo
 > that EPIC-37 designates.** pkcore contributes nothing new here — it
 > consumes `Principal` (EPIC-50) and is otherwise a passenger. Design of

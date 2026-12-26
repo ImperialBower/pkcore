@@ -6,7 +6,7 @@ and mobile — plus the single pure seam pkcore contributes so the gateway
 can distinguish players without the kernel ever learning what a token is.
 
 > **The implementation of this EPIC lives in a new sibling repo,
-> [`pkgate`](https://github.com/ImperialBower/pkgate) (to be created).**
+> `pkgate` (to be created).**
 > This document is the **pkcore-side contract**: the `Principal` identity
 > seam and per-viewer redaction that pkgate consumes, plus the transport
 > decisions the whole EPIC-50–53 suite is built on. It is the first EPIC

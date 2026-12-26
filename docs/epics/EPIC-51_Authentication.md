@@ -6,7 +6,7 @@ CLIs — so a single verifier turns any credential into the `Principal`
 pkcore already understands (EPIC-50).
 
 > **The implementation of this EPIC lives in the sibling repo
-> [`pkgate`](https://github.com/ImperialBower/pkgate) (to be created), in
+> `pkgate` (to be created), in
 > the `pkgate_tokens` crate.** This document is the **contract**: the
 > `TokenVerifier` trait, its two shipping implementations, the
 > `sub → Principal` mapping, the OAuth2 flow matrix per client type, and

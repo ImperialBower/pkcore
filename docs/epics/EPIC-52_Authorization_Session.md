@@ -7,7 +7,7 @@ the edge and the fine "which card, whose turn?" decided in the pure
 kernel.
 
 > **The edge enforcement of this EPIC lives in the sibling repo
-> [`pkgate`](https://github.com/ImperialBower/pkgate) (to be created), in
+> `pkgate` (to be created), in
 > `pkgate_tower`.** The **fine-grained enforcement is pkcore's**, delivered
 > as EPIC-50's `SessionView::for_principal` redaction and seat ownership.
 > This document is the contract binding the two tiers. Design of record:
