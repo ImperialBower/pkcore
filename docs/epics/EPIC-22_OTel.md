@@ -2,7 +2,7 @@
 
 > **This EPIC lives in [pkdealer](https://github.com/ImperialBower/pkdealer).**
 > Full design and implementation details:
-> [`EPIC-22_OTel.md`](https://EPIC-22_OTel.md)
+> [`pkdealer/docs/EPIC-22_OTel-CLOSED.md`](https://github.com/ImperialBower/pkdealer/blob/main/docs/EPIC-22_OTel-CLOSED.md)
 
 ## Summary
 
@@ -12,6 +12,6 @@ and `pkdealer.action_duration_ms` metrics. Trace context is propagated through
 gRPC metadata so agent decision spans nest under service action spans. A
 `docker-compose.yml` ships Jaeger, Prometheus, and Grafana.
 
-**Status:** Planned  
+**Status:** Complete (shipped in pkdealer)  
 **Repo:** [ImperialBower/pkdealer](https://github.com/ImperialBower/pkdealer)  
 **Depends on:** EPIC-20 (Autonomous Game Loop)

@@ -134,7 +134,9 @@ Read each EPIC before trusting it as a plan.
 - **EPIC-126 — Lean Proofs** — Planned, nothing built. A Lean 4
   model of one hand's betting in `proofs/lean/`, outside the cargo build.
   Proves INV-1–4 and INV-50–52. Phase 7 (Aeneas) is gated on Phase 6.
-- The fourth block is full. Next free pkcore number: `EPIC-141`.
+- The fourth block is full. The next free
+  number is in pkdocs
+  [`epic-numbering.md`](https://github.com/ImperialBower/pkdocs/blob/main/reference/epic-numbering.md).
 - **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)** —
   Planned, nothing built. A game with dials
   and a harness that compares small poker variants: size, cost to solve,

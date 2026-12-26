@@ -2,7 +2,7 @@
 
 > **This EPIC lives in [pkdealer](https://github.com/ImperialBower/pkdealer).**
 > Full design and implementation details:
-> [`EPIC-20_Autonomous_Game_Loop.md`](https://EPIC-20_Autonomous_Game_Loop.md)
+> [`pkdealer/docs/EPIC-20_Autonomous_Game_Loop-CLOSED.md`](https://github.com/ImperialBower/pkdealer/blob/main/docs/EPIC-20_Autonomous_Game_Loop-CLOSED.md)
 
 ## Summary
 
@@ -12,6 +12,6 @@ advancement — the service auto-advances streets and ends hands after all
 players have acted, without requiring explicit `AdvanceStreet` / `EndHand`
 RPC calls from clients.
 
-**Status:** Planned  
+**Status:** Complete (shipped in pkdealer)  
 **Repo:** [ImperialBower/pkdealer](https://github.com/ImperialBower/pkdealer)  
 **pkcore dependency:** `PokerSession` (`src/casino/session.rs`), `PlayerAction` (`src/bot/player_action.rs`)

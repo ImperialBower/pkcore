@@ -2,7 +2,7 @@
 
 > **This EPIC lives in [pkdealer](https://github.com/ImperialBower/pkdealer).**
 > Full design and implementation details:
-> [`pkdealer/docs/EPIC-24_Demo.md`](https://github.com/ImperialBower/pkdealer/blob/main/docs/EPIC-24_Demo.md)
+> [`pkdealer/docs/EPIC-24_Demo-CLOSED.md`](https://github.com/ImperialBower/pkdealer/blob/main/docs/EPIC-24_Demo-CLOSED.md)
 
 ## Summary
 
