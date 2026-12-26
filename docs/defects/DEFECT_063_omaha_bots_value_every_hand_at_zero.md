@@ -31,6 +31,10 @@ used an Omaha table.
 Both now look at every pair in the hole cards. The best pair sets the
 frequency. A hold'em hand has one pair, so its answer is the same.
 
+One hold'em case changes. When two entries cover a hand (`AA:0.3, QQ+`), the
+highest frequency now wins. Before, the answer was random, because
+`WeightedCombos` is a `HashMap`.
+
 This is the documented stopgap, not Omaha strategy. Six chances per hand make
 these bots open too many hands. After the flop they still have no correct Omaha
 hand value: see [`TECHNICAL_DEBT.md`](../TECHNICAL_DEBT.md).
@@ -44,7 +48,7 @@ hand value: see [`TECHNICAL_DEBT.md`](../TECHNICAL_DEBT.md).
 | `four_hole_cards_play_as_their_best_two` | the best pair wins, in any order; junk is still 0 |
 | `a_plo_bot_values_aces_before_the_flop` | a `for_plo` bot on an Omaha table |
 | `fewer_than_two_hole_cards_never_open` | no cards, no open |
-| `the_first_entry_for_a_hand_sets_its_frequency` | the hold'em rule for a repeated hand is kept |
+| `the_highest_frequency_wins_when_two_entries_cover_a_hand` | the same answer every time, in either order |
 
 ---
 

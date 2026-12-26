@@ -289,13 +289,13 @@ impl RangeStrategy {
         };
         // weighted_twos() expands plus-notation combos (e.g. QQ+) to specific
         // hands before comparing, matching the same expansion used by
-        // open_raise_contains via Twos::from(combos). The first entry for a
-        // hand wins.
-        let range = wc.weighted_twos();
-        Self::pairs_of(hole_cards)
-            .iter()
-            .filter_map(|pair| range.iter().find(|(two, _)| two == pair))
-            .map(|(_, frequency)| *frequency)
+        // open_raise_contains via Twos::from(combos). The order is random, so
+        // when two entries cover a hand the highest frequency wins.
+        let pairs = Self::pairs_of(hole_cards);
+        wc.weighted_twos()
+            .into_iter()
+            .filter(|(two, _)| pairs.contains(two))
+            .map(|(_, frequency)| frequency)
             .fold(0.0, f64::max)
     }
 }
@@ -538,8 +538,13 @@ mod bot__range_strategy_tests {
     }
 
     #[test]
-    fn the_first_entry_for_a_hand_sets_its_frequency() {
-        let strategy = RangeStrategy::new("AA:0.3, QQ+", "", "", 0);
-        assert_eq!(0.3, strategy.open_raise_frequency(&Cards::from_str("A♠ A♥").unwrap()));
+    fn the_highest_frequency_wins_when_two_entries_cover_a_hand() {
+        let aces = Cards::from_str("A♠ A♥").unwrap();
+        // The range is a map with a random order: once is not proof.
+        for _ in 0..50 {
+            for range in ["AA:0.3, QQ+", "QQ+, AA:0.3"] {
+                assert_eq!(1.0, RangeStrategy::new(range, "", "", 0).open_raise_frequency(&aces));
+            }
+        }
     }
 }

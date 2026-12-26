@@ -21,8 +21,9 @@ Three fixes to hands and bots. No public API changed, but play does.
   `TableSnapshot::position` was `None` for every seat
   ([DEFECT_062](docs/defects/DEFECT_062_dead_button_hides_every_position.md)).
 - **Omaha bots value their starting hands.** `RangeStrategy` now uses the best
-  two of the four cards. Before, every hand had frequency 0. Hold'em is
-  unchanged
+  two of the four cards. Before, every hand had frequency 0. In hold'em, a
+  hand that two range entries cover (`AA:0.3, QQ+`) now always gets the highest
+  frequency; before, it got one of them at random
   ([DEFECT_063](docs/defects/DEFECT_063_omaha_bots_value_every_hand_at_zero.md)).
 
 ## [0.26.1] - 2026-12-24
