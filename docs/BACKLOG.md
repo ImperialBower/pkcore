@@ -83,8 +83,8 @@ Started work first, then bugs, then blockers, then planned EPICs.
     Phase 0, EPIC-86.
 
 Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
-(`pkleduc-web` `v0.2.0`, live); ~~DEFECT_056~~
-(`0.25.4`); ~~`pkkuhn-web` pin and lean features~~;
+(`pktoy-leduc` `v0.2.0`, live); ~~DEFECT_056~~
+(`0.25.4`); ~~`pktoy-kuhn` pin and lean features~~;
 ~~DEFECT_057, 058, 059, 060~~ (`0.26.1`); ~~DEFECT_061, 062, 063~~ (`0.26.2`).
 
 ---
@@ -106,7 +106,7 @@ Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
   `HUPResult`, `Connect`, `Sqlable`) and needs Rust 1.100.1. Consumers
   that use `store` must move to `rusqlite` 0.43 when they bump.
 - **Missing tags:** `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`.
-- **Consumer pins** (read 2026-12-24): pkkuhn-web, pkleduc-web,
+- **Consumer pins** (read 2026-12-24): pktoy-kuhn, pktoy-leduc,
   pkcore.py `0.26.0`; pkdealer, pktui, pkarena0-web, bowery (`0.4.0`), bower
   `0.25.1`; pkkuhn-mental `0.23`; pkgto-web, pkcore.js `0.11.0`. pkmental
   and pksrv follow the source. Paused: pkwasm, pkodds, pkrange.

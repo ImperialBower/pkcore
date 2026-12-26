@@ -1,5 +1,8 @@
 # EPIC-127a: Leduc in the Browser (LEDUC-WEB)
 
+> **Renamed 2026-12-26.** `pkleduc-web` is now `pktoy-leduc`, and `pkkuhn-web`
+> is now `pktoy-kuhn`. The text below keeps the old names.
+
 > **Provenance.** Drafted 2026-12-24 against pkcore branch `EPIC-127` @
 > `baeccdf2` (`0.26.0`) and `pkkuhn-web` @ `c853b72`. `kw:` marks a path
 > inside the sibling repo `pkkuhn-web`. The code goes in a new sibling repo,
@@ -24,7 +27,7 @@
 - **Proves it:** a Playwright suite plays hands to every kind of ending, and a
   check that the page's scores equal the numbers pkcore pins in its own tests.
 - **Status:** Complete (2026-12-24, on pkcore `0.26.0`). Live as `v0.2.0` at
-  <https://imperialbower.github.io/pkleduc-web/>.
+  <https://imperialbower.github.io/pktoy-leduc/>.
 
 ---
 

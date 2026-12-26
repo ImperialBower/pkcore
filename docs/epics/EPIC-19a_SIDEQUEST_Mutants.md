@@ -32,7 +32,7 @@ poker solvers, [GTO tools](https://github.com/ImperialBower/pkgto-web), networke
 detection. It should be able to run on servers, web pages, 
 on mobile devices etc. I want to use it to be able to play poker with my friends using nothing more than text messages. 
 I want to see an entire simulated casino running based on it so I can demonstrate ideas like Observability and testing as
-well as a playground for learning about the [game theory](https://github.com/ImperialBower/pkkuhn-web) and ML.
+well as a playground for learning about the [game theory](https://github.com/ImperialBower/pktoy-kuhn) and ML.
 I want something that I can play with, knowing that I can break things at will because the core is solid AF. It's a
 test of an architectural idea that I've believed in my entire career: domains should have a battle tested, rock solid
 kernel definition of truth. The problem is, it's rare when you have a blank canvas to paint on. For me, it was 

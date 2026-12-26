@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-26
+* **Update**: Renamed `pkkuhn-web` to `pktoy-kuhn` and `pkleduc-web` to `pktoy-leduc` in [downstream repos](/ecosystem/downstream-repos.md).
+
 ## 2026-12-24
 * **Update**: Added the toy games to the [games](/modules/games.md) concept — Kuhn and Leduc behind the `ExtensiveGame` trait, and the two meanings of "exploitability" (EPIC-127).
 * **Update**: Added `analysis::tabular` to the [analysis](/modules/analysis.md) concept and the `tabular` feature to [pkcore crate](/crate.md) (EPIC-128).

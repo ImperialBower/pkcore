@@ -222,7 +222,7 @@ jobs:
           targets: wasm32-unknown-unknown
           components: rust-src
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      # Production WASM apps (pkgto-web, pkkuhn-web, pkarena0-web, and bowery)
+      # Production WASM apps (pkgto-web, pktoy-kuhn, pkarena0-web, and bowery)
       # depend on pkcore building for wasm32; nothing else in CI checked it
       # (audit VI.4). The store/terminal deps are target-gated off on wasm.
       # `make check-wasm` checks the library in three configurations: the

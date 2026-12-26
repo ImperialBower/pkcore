@@ -3,7 +3,7 @@ type: Reference
 title: Downstream repos
 description: Sibling repositories that consume pkcore's public API and are checked by the release audit.
 tags: [downstream, ecosystem, consumers]
-timestamp: '2026-12-24T00:00:00Z'
+timestamp: '2026-12-26T00:00:00Z'
 ---
 
 # Consumers of pkcore
@@ -17,8 +17,8 @@ the audit targets of the [release audit](/processes/release-audit.md):
 | `pkpy` | Python bindings/consumers of pkcore. |
 | `pknotebook` | Notebook-based analysis built on pkcore. |
 | `pkgto-web` | GTO analysis web app. |
-| `pkkuhn-web` | Kuhn poker web app (EPIC-17 lineage). |
-| `pkleduc-web` | Leduc hold'em web app: play, train a strategy, read it (EPIC-127a). |
+| `pktoy-kuhn` | Kuhn poker web app (EPIC-17 lineage). Was `pkkuhn-web`. |
+| `pktoy-leduc` | Leduc hold'em web app: play, train a strategy, read it (EPIC-127a). Was `pkleduc-web`. |
 | `pkarena0-web` | Arena web app. |
 
 # Related sibling efforts
