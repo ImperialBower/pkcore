@@ -212,8 +212,9 @@ impl RangeStrategy {
     ///
     /// An empty `open_raise` string is treated as "any hand opens" and always
     /// returns `true`. A parse failure on the range string also returns `true`
-    /// (fail-open). Returns `false` when `hole_cards` cannot be converted to a
-    /// two-card hand (e.g. if cards have not been dealt yet).
+    /// (fail-open). Returns `false` for fewer than two hole cards (e.g. if cards
+    /// have not been dealt yet). With more than two, as in Omaha, any two of
+    /// them may be in the range.
     ///
     /// # Examples
     ///
@@ -237,10 +238,16 @@ impl RangeStrategy {
         let Ok(combos) = self.open_raise.parse::<Combos>() else {
             return true;
         };
-        let Ok(two) = Two::try_from(hole_cards.clone()) else {
-            return false;
-        };
-        Twos::from(combos).contains(&two)
+        let range = Twos::from(combos);
+        Self::pairs_of(hole_cards).iter().any(|two| range.contains(two))
+    }
+
+    /// Every two-card hand in `hole_cards`: one in hold'em, six in Omaha.
+    fn pairs_of(hole_cards: &Cards) -> Vec<Two> {
+        hole_cards
+            .combinations(2)
+            .filter_map(|pair| Two::try_from(pair.as_slice()).ok())
+            .collect()
     }
 
     /// Returns the play-frequency `[0.0, 1.0]` for `hole_cards` in the open-raise range.
@@ -250,8 +257,8 @@ impl RangeStrategy {
     /// `1.0`. Hands absent from the range return `0.0`.
     ///
     /// An empty `open_raise` string returns `1.0` (any hand opens). A parse
-    /// failure also returns `1.0` (fail-open). Returns `0.0` when
-    /// `hole_cards` cannot be converted to a two-card hand.
+    /// failure also returns `1.0` (fail-open). Returns `0.0` for fewer than two
+    /// hole cards. With more than two, as in Omaha, the best two count.
     ///
     /// # Examples
     ///
@@ -268,6 +275,9 @@ impl RangeStrategy {
     /// assert_eq!(s.open_raise_frequency(&qq), 1.0);
     /// assert_eq!(s.open_raise_frequency(&jj), 0.7);
     /// assert_eq!(s.open_raise_frequency(&junk), 0.0);
+    ///
+    /// let omaha = Cards::from_str("J♠ 7♦ J♥ 2♣").unwrap();
+    /// assert_eq!(s.open_raise_frequency(&omaha), 0.7);
     /// ```
     #[must_use]
     pub fn open_raise_frequency(&self, hole_cards: &Cards) -> f64 {
@@ -277,16 +287,16 @@ impl RangeStrategy {
         let Ok(wc) = self.open_raise.parse::<WeightedCombos>() else {
             return 1.0;
         };
-        let Ok(two) = Two::try_from(hole_cards.clone()) else {
-            return 0.0;
-        };
         // weighted_twos() expands plus-notation combos (e.g. QQ+) to specific
         // hands before comparing, matching the same expansion used by
-        // open_raise_contains via Twos::from(combos).
+        // open_raise_contains via Twos::from(combos). The order is random, so
+        // when two entries cover a hand the highest frequency wins.
+        let pairs = Self::pairs_of(hole_cards);
         wc.weighted_twos()
             .into_iter()
-            .find(|(t, _)| t == &two)
-            .map_or(0.0, |(_, f)| f)
+            .filter(|(two, _)| pairs.contains(two))
+            .map(|(_, frequency)| frequency)
+            .fold(0.0, f64::max)
     }
 }
 
@@ -296,6 +306,7 @@ impl RangeStrategy {
 #[allow(non_snake_case)]
 mod bot__range_strategy_tests {
     use super::*;
+    use std::str::FromStr;
 
     #[test]
     fn range_strategy_new_fields() {
@@ -498,5 +509,42 @@ mod bot__range_strategy_tests {
         let s = RangeStrategy::new("QQ+, JJ:0.0", "AA", "KK", 50);
         let jj = Cards::from_str("J♠ J♥").unwrap();
         assert_eq!(s.open_raise_frequency(&jj), 0.0);
+    }
+
+    /// `DEFECT_063`: four cards were "not a two-card hand", so frequency 0.
+    #[test]
+    fn four_hole_cards_play_as_their_best_two() {
+        let strategy = RangeStrategy::new("QQ+, JJ:0.7, AKs:0.5", "", "", 0);
+        for (cards, frequency) in [
+            ("7♠ Q♠ 2♦ Q♥", 1.0),
+            ("J♠ 7♦ J♥ 2♣", 0.7),
+            ("J♠ A♦ J♥ K♦", 0.7),
+            ("K♦ 9♠ 4♥ A♦", 0.5),
+            ("9♠ 7♦ 4♥ 2♣", 0.0),
+        ] {
+            let hole_cards = Cards::from_str(cards).unwrap();
+            assert_eq!(frequency, strategy.open_raise_frequency(&hole_cards), "{cards}");
+            assert_eq!(frequency > 0.0, strategy.open_raise_contains(&hole_cards), "{cards}");
+        }
+    }
+
+    #[test]
+    fn fewer_than_two_hole_cards_never_open() {
+        let strategy = RangeStrategy::new("QQ+", "", "", 0);
+        for hole_cards in [Cards::default(), Cards::from_str("A♠").unwrap()] {
+            assert_eq!(0.0, strategy.open_raise_frequency(&hole_cards));
+            assert!(!strategy.open_raise_contains(&hole_cards));
+        }
+    }
+
+    #[test]
+    fn the_highest_frequency_wins_when_two_entries_cover_a_hand() {
+        let aces = Cards::from_str("A♠ A♥").unwrap();
+        // The range is a map with a random order: once is not proof.
+        for _ in 0..50 {
+            for range in ["AA:0.3, QQ+", "QQ+, AA:0.3"] {
+                assert_eq!(1.0, RangeStrategy::new(range, "", "", 0).open_raise_frequency(&aces));
+            }
+        }
     }
 }

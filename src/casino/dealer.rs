@@ -299,6 +299,10 @@ impl Dealer {
 
     /// Starts a new hand: shuffle, move button, post blinds, deal hole cards.
     ///
+    /// Players with no chips lose their seat first, as in
+    /// [`Table::eliminate_busted`]. If the blinds or the deal fail, every chip
+    /// goes back and the button returns to its old chair (`DEFECT_061`).
+    ///
     /// # Errors
     ///
     /// - [`DealerError::NotEnoughPlayers`] — fewer than 2 occupied seats.
@@ -332,6 +336,8 @@ impl Dealer {
             return Err(DealerError::NotEnoughPlayers);
         }
 
+        self.table.eliminate_busted();
+        let button = self.table.button;
         self.table.act_shuffle_deck();
         self.table.act_new_hand();
 
@@ -339,8 +345,15 @@ impl Dealer {
         // an empty chair (TDA 2024 Rule 32).
         self.table.button_up();
 
-        self.table.act_forced_bets().map_err(DealerError::from)?;
-        self.table.deal_cards_to_seats().map_err(DealerError::from)?;
+        let started = self
+            .table
+            .act_forced_bets()
+            .and_then(|()| self.table.deal_cards_to_seats());
+        if let Err(error) = started {
+            self.table.abort_hand().map_err(DealerError::from)?;
+            self.table.button = button;
+            return Err(DealerError::from(error));
+        }
 
         self.hand_in_progress = true;
         log::info!("Hand started at table {}", self.table.id);
@@ -1220,5 +1233,90 @@ mod casino__dealer_tests {
 
         let err = dealer.set_funded_players_to_yet_to_act().unwrap_err();
         assert_eq!(DealerError::HandInProgress, err);
+    }
+
+    /// `DEFECT_061`: a player with no chips got cards and could owe a blind.
+    /// Bob is broke in every chair in turn, so he is once on each blind.
+    #[test]
+    fn start_hand_leaves_out_a_player_with_no_chips() {
+        for broke in 0..4 {
+            let mut dealer = Dealer::new(ForcedBets::new(50, 100), 4);
+            for seat in 0..4 {
+                let chips = if seat == broke { 0 } else { 10_000 };
+                dealer
+                    .seat_player_at(Player::new_with_chips(format!("P{seat}"), chips), seat)
+                    .unwrap();
+            }
+
+            dealer.start_hand().unwrap();
+
+            let table = &dealer.table;
+            assert_eq!(150, dealer.table.effective_pot(), "seat {broke} broke");
+            assert!(table.seats.get_seat(broke).unwrap().is_empty());
+            for seat in 0..4 {
+                let dealt = table.seats.get_seat(seat).unwrap().cards.is_dealt();
+                assert_eq!(seat != broke, dealt, "seat {seat}, seat {broke} broke");
+            }
+        }
+    }
+
+    /// `DEFECT_061`: the player who loses the last chips is out next hand.
+    #[test]
+    fn a_player_who_busts_is_left_out_of_the_next_hand() {
+        let mut dealer = Dealer::new(ForcedBets::new(50, 100), 3);
+        for name in ["Alice", "Bob", "Carol"] {
+            dealer
+                .seat_player(Player::new_with_chips(name.to_string(), 10_000))
+                .unwrap();
+        }
+        dealer.start_hand().unwrap();
+        while !dealer.table.is_game_over() {
+            let seat = dealer.table.next_to_act();
+            dealer.table.act_fold(seat).unwrap();
+        }
+        dealer.end_hand().unwrap();
+        dealer.table.seats.get_seat_mut(1).unwrap().player.chips = 0;
+
+        for _ in 0..4 {
+            dealer.start_hand().unwrap();
+            assert!(!dealer.table.seats.get_seat(1).unwrap().is_in_hand());
+            while !dealer.table.is_game_over() {
+                let seat = dealer.table.next_to_act();
+                assert_ne!(1, seat);
+                dealer.table.act_fold(seat).unwrap();
+            }
+            dealer.end_hand().unwrap();
+        }
+    }
+
+    /// A refused start changes no chair.
+    #[test]
+    fn start_hand_without_enough_players_keeps_the_broke_player_seated() {
+        let mut dealer = Dealer::new(ForcedBets::new(50, 100), 2);
+        dealer
+            .seat_player(Player::new_with_chips("Alice".to_string(), 10_000))
+            .unwrap();
+        dealer
+            .seat_player(Player::new_with_chips("Bob".to_string(), 0))
+            .unwrap();
+
+        assert_eq!(DealerError::NotEnoughPlayers, dealer.start_hand().unwrap_err());
+        assert_eq!("Bob", dealer.table.seats.get_seat(1).unwrap().player.handle);
+    }
+
+    /// `DEFECT_061`: a deal that fails gives the blinds back.
+    #[test]
+    fn a_failed_start_hand_returns_the_chips_and_the_button() {
+        let mut dealer = two_player_dealer();
+        let button = dealer.table.button;
+        dealer.table.deck = crate::cards::Cards::default();
+
+        assert!(dealer.start_hand().is_err());
+
+        assert_eq!(0, dealer.table.effective_pot());
+        assert_eq!(Some(10_000), dealer.chips_at(0));
+        assert_eq!(Some(10_000), dealer.chips_at(1));
+        assert_eq!(button, dealer.table.button);
+        assert!(!dealer.is_hand_in_progress());
     }
 }

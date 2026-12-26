@@ -583,7 +583,7 @@ impl BotProfile {
     /// structure from the table snapshot — `pot_limit` profiles
     /// authored against NLHE 2-card ranges will play valid PLO with
     /// mediocre hand selection because the decider's range lookup uses
-    /// the top-2-of-4 hole cards. GTO PLO ranges are v1.1 polish.
+    /// the best two of the four hole cards. GTO PLO ranges are v1.1 polish.
     ///
     /// # Examples
     ///
