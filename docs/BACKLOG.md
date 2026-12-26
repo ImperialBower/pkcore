@@ -1,20 +1,17 @@
 # Backlog
 
-> Refreshed by the `/backlog` skill on **2026-12-24** against `main` @
-> `c15d8a74`, pkcore **`0.26.0`** (tagged, on crates.io, CI green). Working
-> tree clean. `CHANGELOG.md` has no `[Unreleased]` section (house rule).
+> Refreshed by the `/backlog` skill on **2026-12-24** (second pass) against
+> `main` @ `3cec8416`, pkcore **`0.26.1`** (tagged, on crates.io, CI green).
+> Working tree clean. `CHANGELOG.md` has no `[Unreleased]` section (house rule).
 > Items tagged 🤖 are machine-proposed — review before adopting. Tech-debt
 > detail lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 >
-> **What changed since the 2026-12-23 pass (`7492043e`):**
+> **What changed since the first pass of the day (`c15d8a74`):**
 >
-> - **`0.25.4`** — DEFECT_056 fixed: `Game` refuses a repeated card.
-> - **`0.26.0`** — EPIC-127, 128 and 129 built. No consumer breaks
->   ([audit](releases/RELEASE_AUDIT_0.26.0.md)).
-> - EPIC-127a built and live: `pkleduc-web` `v0.2.0`, on pkcore `0.26.0`.
-> - `pkkuhn-web` moved from `0.11.0` to `0.26.0`, lean.
-> - EPIC-140 planned.
-> - Markers 58, `fn test_` 329, `#[deprecated]` 31 — unchanged. Issues
+> - **`0.26.1` released** — four wrong answers fixed (DEFECT_057 to
+>   DEFECT_060). PR #191.
+> - `pkcore.py` `0.26.0` is on PyPI.
+> - `fn test_` 328 (was 329). No new markers, `#[deprecated]` 31, issues
 >   unchanged (#49, #51). No open PRs.
 >
 > Older pass notes are in git history.
@@ -43,14 +40,17 @@ next one with `/goal`.
 
 Started work first, then bugs, then blockers, then planned EPICs.
 
-1. **Release `pkcore.py` `0.26.0`.** Written and tested: `SolverConfig` takes
-   `target_exploitability` and `max_iterations`, and the three solver classes
-   are exported. Left: commit, push, then `make release`.
+1. **Let Python users reach `Ev`.** `pkcore.py` `0.26.0` is on PyPI, and it
+   was built with pkcore `0.26.1`, so it has the four fixes. 🤖 Left: `Ev`,
+   `PotOdds`, `RangeEquity`, `BetSizings` and six more classes are missing
+   from `python/pkcore/__init__.py`; `WinLoseDraw` has no constructor, so the
+   `Ev` example in the docs fails; the `Ev.numerator` help text has the old
+   formula. Pin pkcore `0.26.1` at the same time.
 2. **Fix the rest of the bugs that change results.** 🤖 found, not proved
    yet: busted seats stay in the hand; PLO bots get 0.0 preflop equity; a dead
-   button turns off every bot's position. See **Tech debt**. The first four
-   are fixed in `0.26.1`, which is not released yet.
-3. **Bump the other consumer pins to `0.26.0`.** All pass `cargo check`.
+   button turns off every bot's position. See **Tech debt**.
+3. **Bump the other consumer pins to `0.26.1`.** All passed `cargo check` on
+   `0.26.0`; `0.26.1` changes no API.
    `bowery` first (and publish it), then `bower`. Any order: `pkdealer`,
    `pktui`, `pkarena0-web`, `pkkuhn-mental`, `pkgto-web`, `pkcore.js`.
 4. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
@@ -91,9 +91,9 @@ Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
 
 ## Release follow-through
 
-- **The repo is at `0.26.0`, tagged and on crates.io.** `0.25.4` has no tag.
+- **The repo is at `0.26.1`, tagged and on crates.io.** `0.25.4` has no tag.
 - **`0.26.1` changes results, not builds:** `Ev` with draws, turn odds,
-  `EightOrBetter::from`. Written, not released.
+  `EightOrBetter::from`. A `0.26.0` pin takes it with `cargo update`.
 - **`0.26.0` changes results, not builds:** `Solver::solve` can stop early,
   and `SolverCache` entries miss once.
 - **`0.25.0` breaks `TableAction` users** (18 cases removed, postcard
@@ -104,8 +104,8 @@ Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
   `HUPResult`, `Connect`, `Sqlable`) and needs Rust 1.100.1. Consumers
   that use `store` must move to `rusqlite` 0.43 when they bump.
 - **Missing tags:** `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`.
-- **Consumer pins** (read 2026-12-24): pkkuhn-web, pkleduc-web `0.26.0`;
-  pkcore.py, pkdealer, pktui, pkarena0-web, bowery (`0.4.0`), bower
+- **Consumer pins** (read 2026-12-24): pkkuhn-web, pkleduc-web,
+  pkcore.py `0.26.0`; pkdealer, pktui, pkarena0-web, bowery (`0.4.0`), bower
   `0.25.1`; pkkuhn-mental `0.23`; pkgto-web, pkcore.js `0.11.0`. pkmental
   and pksrv follow the source. Paused: pkwasm, pkodds, pkrange.
 - **`0.21.0` changes results, not builds:** `act_*` now returns
@@ -186,7 +186,7 @@ documentation. **EPIC-19a** is an exploratory note.
 
 Full detail in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md). ~~Remove the `RUSTSEC-2026-0543` (`chrono`) ignore in
 `deny.toml` by dropping the `clap-repl` dev-dependency~~ — done in `0.20.11`. No new
-markers this pass (2026-12-24). **🤖 Review last re-run
+markers in either pass (2026-12-24). **🤖 Review last re-run
 2026-12-19:** of 73 open findings, 0 fixed, several partly fixed (rescoped
 in place); 6 new. The two confirmed by hand are fixed in `0.25.1`:
 ~~`PokerSession::begin_hand` is not atomic~~
@@ -216,7 +216,7 @@ The ones that read as more than cleanup:
   change results: busted seats stay in the hand; PLO bots get 0.0 preflop
   equity; dead button turns off every bot's position. Fixed in `0.26.1`:
   blinds in `Table::act()`, `EightOrBetter` lows, chop EV, turn odds. (The `HashSet` order issue is fixed in `0.20.9`.)
-- **329 `fn test_` names** in `src/` against the no-prefix house rule.
+- **328 `fn test_` names** in `src/` against the no-prefix house rule.
 - **New: free functions in `src/hand_history/check.rs`** (about 15, all
   private). Named by `DEFECT_051`. Not breaking to move.
 
@@ -239,6 +239,8 @@ close them.
 
 Not authored by the user. Keep, edit, or delete.
 
+- 🤖 **Make three old `/deconstruct` vector files again** (Razz order, ladder,
+  seeded sample). See [`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 - ~~🤖 **Make `solve()` deterministic**~~ — done in `0.20.9`.
 - ~~🤖 **Finish the `SolverCache` finding**~~ — done in `0.20.10`.
 - ~~🤖 **Write one `RELEASE_AUDIT` with a real `cargo check`.**~~ — done:

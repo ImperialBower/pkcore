@@ -7,7 +7,13 @@
 > Standards source: `CLAUDE.md` (no `unwrap()`/`expect()`/`panic!()` in library
 > code; every public fn needs a doc test + unit test).
 >
-> **Last refreshed 2026-12-24** against `main` @ `c15d8a74`, pkcore `0.26.0`.
+> **Last refreshed 2026-12-24** (second pass) against `main` @ `3cec8416`,
+> pkcore `0.26.1`. DEFECT_057 to DEFECT_060 fixed. `fn test_` 328, no new
+> markers, 31 `#[deprecated]`. Two new 🤖 items: `Versus` street odds hide
+> errors, and three `/deconstruct` vector files are out of date. Review not
+> re-run (last: 2026-12-19).
+>
+> **Refreshed 2026-12-24** against `main` @ `c15d8a74`, pkcore `0.26.0`.
 > Since `7492043e`: `0.25.4` fixed DEFECT_056; `0.26.0` added EPIC-127, 128
 > and 129. Markers 58, `fn test_` 329, 31 `#[deprecated]` — unchanged. No new
 > tracked items: the new files have no markers and no free functions. Four 🤖
