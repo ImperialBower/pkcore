@@ -7,7 +7,13 @@
 > Standards source: `CLAUDE.md` (no `unwrap()`/`expect()`/`panic!()` in library
 > code; every public fn needs a doc test + unit test).
 >
-> **Last refreshed 2026-12-24** (second pass) against `main` @ `3cec8416`,
+> **Last refreshed 2026-12-26** against `main` @ `3a9f26b6`, pkcore `0.26.2`.
+> DEFECT_061 to DEFECT_063 fixed. `fn test_` 328, no new markers, 31
+> `#[deprecated]`. Two 🤖 items stay open from that work: Omaha bot hand value
+> after the flop, and the dead small blind position shift. Review not re-run
+> (last: 2026-12-19).
+>
+> **Refreshed 2026-12-24** (second pass) against `main` @ `3cec8416`,
 > pkcore `0.26.1`. DEFECT_057 to DEFECT_060 fixed. `fn test_` 328, no new
 > markers, 31 `#[deprecated]`. Two new 🤖 items: `Versus` street odds hide
 > errors, and three `/deconstruct` vector files are out of date. Review not
@@ -273,7 +279,7 @@ of the `CLAUDE.md` rule that every public fn carries a unit test._
 
 - [x] ~~**`analysis/store/heads_up.rs`** — `TODO: Write tests!!!`~~ — **DONE 2026-09-13** in `0.14.0`. Eight tests now colocated in the module; the TODO comment is gone. (`src/analysis/store/heads_up.rs:150`)
 - [x] ~~**`play/game.rs`** — `TODO: Write some fucking tests.`~~ — **DONE 2026-09-13** in `0.14.0`. (`src/play/game.rs:345`)
-- [ ] **`play/game.rs` negative boundaries** — `TODO: Add more coverage for negative boundary conditions.` Still open; the `0.14.0` test pass covered its two siblings but not this one. (`src/play/game.rs:1138`; was `:920` on 2026-10-16 — the dead-cards work in `0.19.0`/`0.20.0` grew the file but did not touch this)
+- [ ] **`play/game.rs` negative boundaries** — `TODO: Add more coverage for negative boundary conditions.` Still open; the `0.14.0` test pass covered its two siblings but not this one. (`src/play/game.rs:1240`; was `:920` on 2026-10-16 — the dead-cards work in `0.19.0`/`0.20.0` grew the file but did not touch this)
 - [ ] **`lib.rs` combinatorial constants unverified** — `UNIQUE_PER_SUIT_2_CARD_HANDS = 585` is annotated `Need to validate`, and the surrounding block asks for on-demand `#[ignore]` tests to check the numbers against the code. Still open. (`src/lib.rs:557`; line moved from `:467` by 2026-09-12)
 
 ### Missing `# Errors` documentation

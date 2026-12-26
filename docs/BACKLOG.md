@@ -1,18 +1,18 @@
 # Backlog
 
-> Refreshed by the `/backlog` skill on **2026-12-24** (second pass) against
-> `main` @ `3cec8416`, pkcore **`0.26.1`** (tagged, on crates.io, CI green).
+> Refreshed by the `/backlog` skill on **2026-12-26** against `main` @
+> `3a9f26b6`, pkcore **`0.26.2`** (CI green, **not tagged, not on crates.io**).
 > Working tree clean. `CHANGELOG.md` has no `[Unreleased]` section (house rule).
 > Items tagged 🤖 are machine-proposed — review before adopting. Tech-debt
 > detail lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 >
-> **What changed since the first pass of the day (`c15d8a74`):**
+> **What changed since the last pass (`3cec8416`, 2026-12-24):**
 >
-> - **`0.26.1` released** — four wrong answers fixed (DEFECT_057 to
->   DEFECT_060). PR #191.
-> - `pkcore.py` `0.26.0` is on PyPI.
-> - `fn test_` 328 (was 329). No new markers, `#[deprecated]` 31, issues
->   unchanged (#49, #51). No open PRs.
+> - **`0.26.2` merged** — three play bugs fixed (DEFECT_061 to DEFECT_063).
+>   PR #192.
+> - The EPIC numbering policy moved to `pkdocs`.
+> - `fn test_` 328, `#[deprecated]` 31, no new markers, issues unchanged
+>   (#49, #51). No open PRs.
 >
 > Older pass notes are in git history.
 
@@ -40,17 +40,15 @@ next one with `/goal`.
 
 Started work first, then bugs, then blockers, then planned EPICs.
 
-1. **Let Python users reach `Ev`.** `pkcore.py` `0.26.0` is on PyPI, and it
-   was built with pkcore `0.26.1`, so it has the four fixes. 🤖 Left: `Ev`,
-   `PotOdds`, `RangeEquity`, `BetSizings` and six more classes are missing
-   from `python/pkcore/__init__.py`; `WinLoseDraw` has no constructor, so the
-   `Ev` example in the docs fails; the `Ev.numerator` help text has the old
-   formula. Pin pkcore `0.26.1` at the same time.
-2. **Release `0.26.2`** — three bugs fixed (DEFECT_061 to DEFECT_063). 🤖 Two
-   smaller ones came up: Omaha bots have no correct hand value after the
-   flop; a dead small blind shifts every position by one. See **Tech debt**.
-3. **Bump the other consumer pins to `0.26.2`.** All passed `cargo check` on
-   `0.26.0`; `0.26.1` and `0.26.2` change no API.
+1. **Release `0.26.2`.** The code is on `main` and CI is green. Left: tag it
+   and publish it. It fixes DEFECT_061 to DEFECT_063.
+2. **Let Python users reach `Ev`.** `pkcore.py` `0.26.0` is on PyPI. 🤖 Left:
+   `Ev`, `PotOdds`, `RangeEquity`, `BetSizings` and six more classes are
+   missing from `python/pkcore/__init__.py`; `WinLoseDraw` has no
+   constructor, so the `Ev` example in the docs fails; the `Ev.numerator`
+   help text has the old formula. Pin pkcore `0.26.2` at the same time.
+3. **Bump the other consumer pins to `0.26.2`** (after #1). All passed
+   `cargo check` on `0.26.0`; `0.26.1` and `0.26.2` change no API.
    `bowery` first (and publish it), then `bower`. Any order: `pkdealer`,
    `pktui`, `pkarena0-web`, `pkkuhn-mental`, `pkgto-web`, `pkcore.js`.
 4. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
@@ -92,7 +90,7 @@ Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
 ## Release follow-through
 
 - **The repo is at `0.26.2`, not yet tagged or published.** `0.26.1` is the
-  latest on crates.io. `0.25.4` has no tag.
+  latest on crates.io.
 - **`0.26.2` changes play, not builds:** `Dealer` drops broke players; bot
   positions with a dead button; Omaha bots before the flop.
 - **`0.26.1` changes results, not builds:** `Ev` with draws, turn odds,
@@ -106,8 +104,8 @@ Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
 - **`0.23.0` breaks `store`-feature callers** (`rusqlite` 0.43 types in
   `HUPResult`, `Connect`, `Sqlable`) and needs Rust 1.100.1. Consumers
   that use `store` must move to `rusqlite` 0.43 when they bump.
-- **Missing tags:** `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`.
-- **Consumer pins** (read 2026-12-24): pktoy-kuhn, pktoy-leduc,
+- **Missing tags:** `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`, `v0.25.4`.
+- **Consumer pins** (read 2026-12-26): pktoy-kuhn, pktoy-leduc,
   pkcore.py `0.26.0`; pkdealer, pktui, pkarena0-web, bowery (`0.4.0`), bower
   `0.25.1`; pkkuhn-mental `0.23`; pkgto-web, pkcore.js `0.11.0`. pkmental
   and pksrv follow the source. Paused: pkwasm, pkodds, pkrange.
@@ -191,7 +189,7 @@ documentation. **EPIC-19a** is an exploratory note.
 
 Full detail in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md). ~~Remove the `RUSTSEC-2026-0543` (`chrono`) ignore in
 `deny.toml` by dropping the `clap-repl` dev-dependency~~ — done in `0.20.11`. No new
-markers in either pass (2026-12-24). **🤖 Review last re-run
+markers (2026-12-26). **🤖 Review last re-run
 2026-12-19:** of 73 open findings, 0 fixed, several partly fixed (rescoped
 in place); 6 new. The two confirmed by hand are fixed in `0.25.1`:
 ~~`PokerSession::begin_hand` is not atomic~~
@@ -220,6 +218,8 @@ The ones that read as more than cleanup:
 - **🤖 2026-10-17 review, still open** — about 60 findings. The ones that
   change results are fixed in `0.26.1` and `0.26.2` (DEFECT_057 to
   DEFECT_063). (The `HashSet` order issue is fixed in `0.20.9`.)
+- **🤖 Two bot bugs left from `0.26.2`:** Omaha bots have no correct hand
+  value after the flop; a dead small blind shifts every position by one.
 - **328 `fn test_` names** in `src/` against the no-prefix house rule.
 - **New: free functions in `src/hand_history/check.rs`** (about 15, all
   private). Named by `DEFECT_051`. Not breaking to move.
@@ -265,9 +265,9 @@ Not authored by the user. Keep, edit, or delete.
   deep review (2026-12-19) did not see them.
 - 🤖 **Flip EPIC-81's blocker row**
   (`docs/epics/EPIC-81_Ckc_Rs_Dependency.md:15`). `ckc-rs` `0.2.0` has been
-  on crates.io since 2026-09-19. Sixth pass open.
-- 🤖 **Add the missing rows to `ROADMAP.md`'s pkcore Epics table** — 83, 84,
-  85, 88, 90, 91, 93, 94, 124, 124a, 125, and the 130–139 block.
+  on crates.io since 2026-09-19. Seventh pass open.
+- 🤖 **Add the missing rows to `ROADMAP.md`'s pkcore Epics table** — 81, 83,
+  84, 85, 88, 90, 91, 93, 94, 120–122, 124–129, and 130–140.
 - 🤖 **Fix EPIC-85's stale npm row.**
 - 🤖 **Mark `EPIC-79b_Sealed_Deck.md` as superseded.**
 - 🤖 **`docs/sidequests/SQ_graphify_comments.md` looks like stray tool
