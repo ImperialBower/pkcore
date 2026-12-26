@@ -5,6 +5,26 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.26.2] - 2026-12-26
+
+Three fixes to hands and bots. No public API changed, but play does.
+
+### Fixed
+
+- **`Dealer::start_hand` leaves out players with no chips.** They got cards and
+  could owe a blind. They now lose the seat when the next hand starts, as in
+  `SimTable`; seat them again to rebuy. A start that fails now gives the blinds
+  back and returns the button
+  ([DEFECT_061](docs/defects/DEFECT_061_dealer_deals_in_a_broke_player.md)).
+- **Bots know their position when the button is on an empty chair.** The player
+  before that chair now has the button position. Before,
+  `TableSnapshot::position` was `None` for every seat
+  ([DEFECT_062](docs/defects/DEFECT_062_dead_button_hides_every_position.md)).
+- **Omaha bots value their starting hands.** `RangeStrategy` now uses the best
+  two of the four cards. Before, every hand had frequency 0. Hold'em is
+  unchanged
+  ([DEFECT_063](docs/defects/DEFECT_063_omaha_bots_value_every_hand_at_zero.md)).
+
 ## [0.26.1] - 2026-12-24
 
 Four wrong answers fixed. No public API changed, but results do.

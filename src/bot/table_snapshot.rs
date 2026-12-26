@@ -179,7 +179,8 @@ pub struct TableSnapshot<'a> {
     pub checked_this_street: bool,
     /// Logical position of the dealer button within the sorted list of
     /// occupied seats (`0` = earliest occupied seat is the button).
-    /// `None` when the table has not started a hand yet.
+    /// When the button is on an empty chair, this is the player before it.
+    /// `None` when no seat is occupied.
     pub dealer_button: Option<u8>,
     /// Number of occupied (non-empty) seats at this table.
     pub seat_count: u8,
@@ -298,9 +299,12 @@ impl<'a> TableSnapshot<'a> {
             .filter_map(|(i, _)| u8::try_from(i).ok())
             .collect();
         let seat_count = u8::try_from(occupied.len()).unwrap_or(0);
+        // DEFECT_062: a dead button sits on an empty chair. The player before
+        // it acts last, so they hold the button position.
         let dealer_button = occupied
             .iter()
-            .position(|&s| s == table.button)
+            .rposition(|&s| s <= table.button)
+            .or(occupied.len().checked_sub(1))
             .and_then(|p| u8::try_from(p).ok());
         let logical_seat = occupied
             .iter()
@@ -974,6 +978,49 @@ mod bot__table_snapshot_tests {
         assert!(
             !snap_first.checked_this_street,
             "new street: checked_this_street should reset to false"
+        );
+    }
+
+    /// Six chairs, with players on `occupied` and the button on `button`.
+    struct Chairs;
+
+    impl Chairs {
+        fn positions(occupied: &[usize], button: u8) -> Vec<Option<Position>> {
+            let mut table = Table::nlh_from_seats(Seats::new(vec![Seat::default(); 6]), ForcedBets::new(50, 100));
+            for &index in occupied {
+                let player = Player::new_with_chips(format!("P{index}"), 5_000);
+                table.seats.assign(index, Seat::new(player)).unwrap();
+            }
+            table.button = button;
+            occupied
+                .iter()
+                .map(|&index| TableSnapshot::from_table(&table, u8::try_from(index).unwrap()).position())
+                .collect()
+        }
+    }
+
+    /// `DEFECT_062`: with the button on an empty chair no bot had a position.
+    /// The player before that chair acts last, so they play the button.
+    #[test]
+    fn a_dead_button_gives_the_button_position_to_the_player_before_it() {
+        use Position::{BB, BTN, SB, UTG};
+        assert_eq!(
+            vec![Some(BTN), Some(SB), Some(BB), Some(UTG)],
+            Chairs::positions(&[1, 3, 4, 5], 2)
+        );
+        // The chair before the button is past the end of the table.
+        assert_eq!(
+            vec![Some(SB), Some(BB), Some(UTG), Some(BTN)],
+            Chairs::positions(&[1, 2, 3, 5], 0)
+        );
+    }
+
+    #[test]
+    fn a_live_button_keeps_its_position() {
+        use Position::{BB, BTN, SB, UTG};
+        assert_eq!(
+            vec![Some(UTG), Some(BTN), Some(SB), Some(BB)],
+            Chairs::positions(&[1, 3, 4, 5], 3)
         );
     }
 }

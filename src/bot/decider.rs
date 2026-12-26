@@ -2064,4 +2064,27 @@ mod bot__decider_tests {
             "the default profile still gets the untouched proxy, got {equity:.4}"
         );
     }
+
+    /// `DEFECT_063`: an Omaha bot valued every starting hand at 0.
+    #[test]
+    fn a_plo_bot_values_aces_before_the_flop() {
+        use crate::cards::Cards;
+        use std::str::FromStr as _;
+
+        let seats = Seats::new(
+            ["A", "B"]
+                .iter()
+                .map(|name| Seat::new(Player::new_with_chips((*name).to_string(), 10_000)))
+                .collect(),
+        );
+        let table = Table::plo_from_seats(seats, (50, 100));
+        let profile = BotProfile::for_plo(&crate::bot::profile::PlayStyle::TightAggressive);
+        let mut rng = SmallRng::seed_from_u64(7);
+        let mut snap = TableSnapshot::from_table(&table, 0);
+
+        snap.hole_cards = Cards::from_str("A♠ A♥ 7♦ 2♣").unwrap();
+        assert_eq!(Some(1.0), RuleBasedDecider::hand_equity(&profile, &snap, &mut rng));
+        snap.hole_cards = Cards::from_str("9♠ 7♦ 4♥ 2♣").unwrap();
+        assert_eq!(Some(0.0), RuleBasedDecider::hand_equity(&profile, &snap, &mut rng));
+    }
 }
