@@ -26,6 +26,14 @@ Three fixes to hands and bots. No public API changed, but play does.
   frequency; before, it got one of them at random
   ([DEFECT_063](docs/defects/DEFECT_063_omaha_bots_value_every_hand_at_zero.md)).
 
+### Changed
+
+- **The EPIC numbering policy moved to pkdocs.** `ROADMAP.md` now links to
+  [`reference/epic-numbering.md`](https://github.com/ImperialBower/pkdocs/blob/main/reference/epic-numbering.md),
+  because the numbers are shared by several repositories. The roadmap also no
+  longer says that EPIC-20 to EPIC-24 are not started, and it lists the toy-game
+  repos, bowery, bower and pkdocs.
+
 ## [0.26.1] - 2026-12-24
 
 Four wrong answers fixed. No public API changed, but results do.

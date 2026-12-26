@@ -20,6 +20,8 @@ the audit targets of the [release audit](/processes/release-audit.md):
 | `pktoy-kuhn` | Kuhn poker web app (EPIC-17 lineage). Was `pkkuhn-web`. |
 | `pktoy-leduc` | Leduc hold'em web app: play, train a strategy, read it (EPIC-127a). Was `pkleduc-web`. |
 | `pkarena0-web` | Arena web app. |
+| `bowery` | `<bowery-table>`, a wasm poker table control for any web page. |
+| `bower` | Book-driven repository generation and publishing. Pins pkcore and `bowery`. |
 
 # Related sibling efforts
 
@@ -35,6 +37,8 @@ the audit targets of the [release audit](/processes/release-audit.md):
 * `pkkuhn` — planned (EPIC-79d), not created. Adversarial play-money Kuhn:
   two-machine protocol, abort rules, scorekeeper. Play money only,
   permanently.
+* `pkdocs` — not a consumer. The registry of documents that no single
+  repository owns, including the EPIC numbering policy.
 
 # Caveat
 

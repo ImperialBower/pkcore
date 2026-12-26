@@ -91,7 +91,8 @@ Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
 
 ## Release follow-through
 
-- **The repo is at `0.26.1`, tagged and on crates.io.** `0.25.4` has no tag.
+- **The repo is at `0.26.2`, not yet tagged or published.** `0.26.1` is the
+  latest on crates.io. `0.25.4` has no tag.
 - **`0.26.2` changes play, not builds:** `Dealer` drops broke players; bot
   positions with a dead button; Omaha bots before the flop.
 - **`0.26.1` changes results, not builds:** `Ev` with draws, turn odds,

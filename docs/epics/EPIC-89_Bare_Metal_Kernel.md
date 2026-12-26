@@ -537,6 +537,12 @@ board prints the correct `HandRankValue` for a dealt seven and a seeded
 equity that matches the host bit-for-bit; every estimate in this document
 has been replaced by a measurement.
 
+## See also
+
+- pkdocs [`pkcore-on-arduino.md`](https://github.com/ImperialBower/pkdocs/blob/main/reference/pkcore-on-arduino.md) —
+  the 2026-09-26 spike: `ckc-rs` links as `no_std` after three fixes, with
+  measured table sizes and a 16-bit `usize` bug on AVR.
+
 ## Open questions
 
 1. **Firmware repo name.** `pkmetal`? `pkiron`? Must follow the `pk*`

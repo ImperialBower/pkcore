@@ -3,7 +3,7 @@ type: Guide
 title: Getting started — pkcore Knowledge Bundle
 description: How to navigate this bundle and where each kind of pkcore knowledge lives.
 tags: [getting-started, navigation]
-timestamp: '2026-07-22T00:00:00Z'
+timestamp: '2026-12-26T00:00:00Z'
 ---
 
 # Overview
@@ -25,6 +25,7 @@ the code — start here, then follow links only into what you need.
 | Testing and lint conventions | [testing conventions](/processes/testing-conventions.md) |
 | CI security and the Scorecard badge | [supply-chain security](/processes/supply-chain-security.md) |
 | What depends on pkcore downstream | [downstream repos](/ecosystem/downstream-repos.md) |
+| Plans and notes that span repositories | [pkdocs](https://github.com/ImperialBower/pkdocs) (`../pkdocs`) |
 | The datasets in data/ and generated/ | [data index](/data/index.md) |
 | Invariants broken before (don't re-break) | [pitfalls index](/pitfalls/index.md) |
 
