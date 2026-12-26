@@ -1,7 +1,7 @@
 # Backlog
 
 > Refreshed by the `/backlog` skill on **2026-12-26** against `main` @
-> `3a9f26b6`, pkcore **`0.26.2`** (CI green, **not tagged, not on crates.io**).
+> `c35095ca` (second pass), pkcore **`0.26.2`** (CI green, **not tagged, not on crates.io**).
 > Working tree clean. `CHANGELOG.md` has no `[Unreleased]` section (house rule).
 > Items tagged 🤖 are machine-proposed — review before adopting. Tech-debt
 > detail lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
@@ -13,6 +13,9 @@
 > - The EPIC numbering policy moved to `pkdocs`.
 > - `fn test_` 328, `#[deprecated]` 31, no new markers, issues unchanged
 >   (#49, #51). No open PRs.
+>
+> - Second pass: every release, pin, tag and count above was checked again and
+>   is unchanged. Finished items were taken out of the lists below.
 >
 > Older pass notes are in git history.
 
@@ -199,11 +202,6 @@ in place); 6 new. The two confirmed by hand are fixed in `0.25.1`:
 
 The ones that read as more than cleanup:
 
-- ~~**🤖 `SolverCache` serves stale results**~~ — fixed in `0.20.9`
-  (format version in each entry).
-- ~~**🤖 `EquityEngine::compute` can panic**~~ — fixed in `0.20.9`
-  (returns `NotEnoughCards`).
-
 - **EPIC-93 follow-ups**, all open: two readings of a recorded `call`;
   `validate()` rough edges; no cursor for partial records; fixed-limit
   replay posts no ante; Omaha results not checked.
@@ -212,9 +210,6 @@ The ones that read as more than cleanup:
 - **`examples/preflop.rs:210`** — `TODO TD DEFECT: Still doing double inserts.`
   🤖 Likely cause: `store` looks up each shift `s` but inserts `hup`
   (`:217`), not `s`. Read only, not run.
-- ~~**🤖 `Game` accepts the same card in a hand and on the board**~~ — fixed
-  in `0.25.4`
-  ([DEFECT_056](defects/DEFECT_056_repeated_card_in_a_game.md)).
 - **🤖 2026-10-17 review, still open** — about 60 findings. The ones that
   change results are fixed in `0.26.1` and `0.26.2` (DEFECT_057 to
   DEFECT_063). (The `HashSet` order issue is fixed in `0.20.9`.)
@@ -245,15 +240,7 @@ Not authored by the user. Keep, edit, or delete.
 
 - 🤖 **Make three old `/deconstruct` vector files again** (Razz order, ladder,
   seeded sample). See [`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
-- ~~🤖 **Make `solve()` deterministic**~~ — done in `0.20.9`.
-- ~~🤖 **Finish the `SolverCache` finding**~~ — done in `0.20.10`.
-- ~~🤖 **Write one `RELEASE_AUDIT` with a real `cargo check`.**~~ — done:
-  [`RELEASE_AUDIT_0.22.0`](releases/RELEASE_AUDIT_0.22.0.md).
 - 🤖 **Tag `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`, `v0.25.4`.**
-- ~~🤖 **Write `RELEASE_AUDIT_0.23.0`**~~ — done as
-  [`RELEASE_AUDIT_0.23.1`](releases/RELEASE_AUDIT_0.23.1.md) (2026-12-18).
-- ~~🤖 **Add `bower` and `bowery` to the `/audit-release` skill's consumer
-  table**~~ — done 2026-12-22 (`f2156896`), with `pkkuhn-mental`.
 - 🤖 **Flip the stale "Downstream migrated — Planned" row in EPIC-124a**
   (`docs/epics/EPIC-124a_TableAction_Event_Log.md:109`). Phase 4 is done.
 - 🤖 **Remove the 5 pre-`0.16.0` deprecations** (`0.0.2`, `0.0.3`, `0.8.0`)

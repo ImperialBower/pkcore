@@ -7,7 +7,8 @@
 > Standards source: `CLAUDE.md` (no `unwrap()`/`expect()`/`panic!()` in library
 > code; every public fn needs a doc test + unit test).
 >
-> **Last refreshed 2026-12-26** against `main` @ `3a9f26b6`, pkcore `0.26.2`.
+> **Last refreshed 2026-12-26** (second pass, no change) against `main` @
+> `c35095ca`, pkcore `0.26.2`.
 > DEFECT_061 to DEFECT_063 fixed. `fn test_` 328, no new markers, 31
 > `#[deprecated]`. Two 🤖 items stay open from that work: Omaha bot hand value
 > after the flop, and the dead small blind position shift. Review not re-run
