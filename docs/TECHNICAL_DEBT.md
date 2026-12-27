@@ -7,7 +7,13 @@
 > Standards source: `CLAUDE.md` (no `unwrap()`/`expect()`/`panic!()` in library
 > code; every public fn needs a doc test + unit test).
 >
-> **Last refreshed 2026-12-27** against `main` @ `2e7c0ae0`, pkcore `0.27.0`.
+> **Last refreshed 2026-12-27** (second pass) against `main` @ `7140b631`,
+> pkcore `0.27.1` (tagged). The only code change since `2e7c0ae0` is the
+> DEFECT_066 fix. `fn test_` 328, no new markers, 31 `#[deprecated]`. No new
+> items. Review not re-run (last: 2026-12-19), so it has not seen the
+> `0.26.0`, `0.27.0` or `0.27.1` code.
+>
+> **Refreshed 2026-12-27** against `main` @ `2e7c0ae0`, pkcore `0.27.0`.
 > `fn test_` 328, no new markers, 31 `#[deprecated]`. No new items.
 > DEFECT_066 (positions in recorded hands) fixed in `0.27.1`. Review not re-run
 > (last: 2026-12-19), so it has not seen the `0.26.0` or `0.27.0` code.

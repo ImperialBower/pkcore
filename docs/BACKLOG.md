@@ -1,16 +1,17 @@
 # Backlog
 
-> Refreshed by the `/backlog` skill on **2026-12-27** against `main` @
-> `2e7c0ae0`, pkcore **`0.27.0`** (CI green, tagged, on crates.io).
+> Refreshed by the `/backlog` skill on **2026-12-27** (second pass) against
+> `main` @ `7140b631`, pkcore **`0.27.1`** (CI green, tagged, Release workflow
+> green; crates.io itself not read this pass).
 > Working tree clean. `CHANGELOG.md` has no `[Unreleased]` section (house rule).
 > Items tagged 🤖 are machine-proposed — review before adopting. Tech-debt
 > detail lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 >
-> **What changed since the last pass (`c35095ca`, 2026-12-26):**
+> **What changed since the last pass (`2e7c0ae0`, earlier 2026-12-27):**
 >
-> - **`0.26.2`, `0.26.3` and `0.27.0` are released.** `0.26.3` fixes
->   DEFECT_064 and DEFECT_065. `0.27.0` adds `ProfileValue` (PR #193).
-> - **`pktoy-kuhn` is on `0.27.0`** (`v0.3.1`).
+> - **`0.27.1` is released** (PR #194, DEFECT_066). The only code change.
+> - **`pktoy-leduc` has a math page in its working tree, not committed.**
+>   See **Do next** #1.
 > - `fn test_` 328, `#[deprecated]` 31, no new markers, issues unchanged
 >   (#49, #51). No open PRs.
 >
@@ -40,14 +41,18 @@ next one with `/goal`.
 
 Started work first, then bugs, then blockers, then planned EPICs.
 
-1. **Release `0.27.1`.** It fixes DEFECT_066, positions in recorded hands.
-   Left: commit, push, wait for CI, then tag.
+1. **Finish the `pktoy-leduc` math page.** 🤖 Seen in the working tree of
+   `../pktoy-leduc`, not committed: `src/math.rs` (1,087 lines, uses
+   `ProfileValue`), `www/math.html`, `www/math.css`, four changed source
+   files, and the pin moved from `0.26.0` to `0.27.0`. Left: finish, pin
+   `0.27.1`, commit, deploy. Not run or read in full this pass.
 2. **Let Python users reach `Ev`.** `pkcore.py` `0.26.0` is on PyPI. 🤖 Left:
    `Ev`, `PotOdds`, `RangeEquity`, `BetSizings` and six more classes are
-   missing from `python/pkcore/__init__.py`; `WinLoseDraw` has no
+   missing from `python/pkcore/__init__.py` (read again on GitHub this
+   pass); `WinLoseDraw` has no
    constructor, so the `Ev` example in the docs fails; the `Ev.numerator`
    help text has the old formula. Pin pkcore `0.27.1` at the same time.
-3. **Bump the other consumer pins to `0.27.1`** (after #1). All passed `cargo check` on
+3. **Bump the other consumer pins to `0.27.1`.** All passed `cargo check` on
    `0.26.0`; `0.26.1` to `0.26.3` change no API, `0.27.0` only
    adds to it, and `0.27.1` changes no API.
    `bowery` first (and publish it), then `bower`. Any order: `pkdealer`,
@@ -86,16 +91,21 @@ Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
 (`pktoy-leduc` `v0.2.0`, live); ~~DEFECT_056~~
 (`0.25.4`); ~~`pktoy-kuhn` pin and lean features~~;
 ~~DEFECT_057, 058, 059, 060~~ (`0.26.1`); ~~DEFECT_061, 062, 063~~ (`0.26.2`);
-~~DEFECT_064, 065~~ (`0.26.3`); ~~DEFECT_066~~ (`0.27.1`).
+~~DEFECT_064, 065~~ (`0.26.3`); ~~DEFECT_066~~ (`0.27.1`);
+~~release `0.27.1`~~ (tagged 2026-12-27).
 
 ---
 
 ## Release follow-through
 
-- **The repo is at `0.27.1`, not yet tagged or published.** It changes stats
-  by position, not builds.
-- **`0.27.0` is the latest release**, tagged and on crates.io. It adds an API and
-  changes no results.
+- **`0.27.1` is the latest release**, tagged; the Release workflow passed.
+  It changes stats by position, not builds.
+- **`v0.27.1` is not on `main`.** The tag is on `0e294b78`, the PR branch
+  commit. `main` has the squash commit `7140b631`. The two trees are the
+  same, so the release is right, but `git describe` on `main` says
+  `v0.27.0-2`. `v0.27.0` and `v0.26.3` are on `main`.
+- **`0.27.0`** is tagged and on crates.io. It adds an API and changes no
+  results.
 - **`0.26.3` changes play, not builds:** Omaha bots after the flop; bot
   positions with a dead small blind.
 - **`0.26.2` changes play, not builds:** `Dealer` drops broke players; bot
@@ -112,10 +122,12 @@ Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
   `HUPResult`, `Connect`, `Sqlable`) and needs Rust 1.100.1. Consumers
   that use `store` must move to `rusqlite` 0.43 when they bump.
 - **Missing tags:** `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`, `v0.25.4`.
-- **Consumer pins** (read 2026-12-27): pktoy-kuhn `0.27.0`; pktoy-leduc,
-  pkcore.py `0.26.0`; pkdealer, pktui, pkarena0-web, bowery (`0.4.0`), bower
+- **Consumer pins** (read 2026-12-27, second pass): pktoy-kuhn `0.27.0`;
+  pktoy-leduc `0.26.0` on GitHub (`0.27.0` in its working tree); pkcore.py
+  `0.26.0`; pkdealer, pktui, pkarena0-web, bowery (`0.4.0`), bower
   `0.25.1`; pkkuhn-mental `0.23`; pkgto-web, pkcore.js `0.11.0`. pkmental
-  and pksrv follow the source. Paused: pkwasm, pkodds, pkrange.
+  and pksrv follow the source. Paused: pkwasm, pkodds, pkrange. None is on
+  `0.27.1` yet.
 - **`0.21.0` changes results, not builds:** `act_*` now returns
   `NoActionPending` / `BettingNotReopened`; equal blinds start at UTG; a
   short all-in does not reopen; over-stack bets are refused.
@@ -176,7 +188,7 @@ Read each EPIC before trusting it as a plan.
   (Phase 1), `pkmental` (Phase 2) and a new `pkkuhn` crate. **EPIC-79d-A**
   (real money) is parked, reference only.
 - **EPIC-82 — The Betting Kernel** — drafted on `origin/EPIC-79b`, never
-  merged. `docs/epics/EPIC-82_spike-kernel` is still an empty directory.
+  merged. The empty `docs/epics/EPIC-82_spike-kernel` directory is gone.
 
 ## Shipped, not `-CLOSED`-suffixed
 
@@ -196,7 +208,7 @@ documentation. **EPIC-19a** is an exploratory note.
 
 Full detail in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md). ~~Remove the `RUSTSEC-2026-0543` (`chrono`) ignore in
 `deny.toml` by dropping the `clap-repl` dev-dependency~~ — done in `0.20.11`. No new
-markers (2026-12-27). **🤖 Review last re-run
+markers (2026-12-27, second pass). **🤖 Review last re-run
 2026-12-19:** of 73 open findings, 0 fixed, several partly fixed (rescoped
 in place); 6 new. The two confirmed by hand are fixed in `0.25.1`:
 ~~`PokerSession::begin_hand` is not atomic~~
@@ -249,12 +261,18 @@ Not authored by the user. Keep, edit, or delete.
   in the same breaking release as the 25.
 - 🤖 **Rename `EPIC-93`, `EPIC-123`, `EPIC-124a`, `EPIC-127`, `EPIC-128` and
   `EPIC-129` with `-CLOSED`.**
-- 🤖 **Review the `0.26.0` and `0.27.0` code.** About 5,400 new lines in
-  `src/analysis/tabular/`, `src/analysis/gto/` and `src/games/`. The last
-  deep review (2026-12-19) did not see them.
+- 🤖 **Review the `0.26.0`, `0.27.0` and `0.27.1` code.** About 5,400 new
+  lines in `src/analysis/tabular/`, `src/analysis/gto/` and `src/games/`,
+  plus the DEFECT_066 change in `src/analysis/player_stats.rs` and
+  `src/hand_history.rs`. The last deep review (2026-12-19) did not see them.
+- 🤖 **Tag the merge commit, not the branch commit, when a PR is squashed.**
+  `v0.27.1` is off `main` (see **Release follow-through**). Leave that tag
+  where it is: it is published.
+- 🤖 **Pull the local `pkcore.py` checkout.** It is 5 commits behind
+  `origin/main` and still shows pkcore `0.9.0`.
 - 🤖 **Flip EPIC-81's blocker row**
   (`docs/epics/EPIC-81_Ckc_Rs_Dependency.md:15`). `ckc-rs` `0.2.0` has been
-  on crates.io since 2026-09-19. Seventh pass open.
+  on crates.io since 2026-09-19. Eighth pass open.
 - 🤖 **Add the missing rows to `ROADMAP.md`'s pkcore Epics table** — 81, 83,
   84, 85, 88, 90, 91, 93, 94, 120–122, 124–129, and 130–140.
 - 🤖 **Fix EPIC-85's stale npm row.**
