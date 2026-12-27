@@ -182,10 +182,12 @@ pub struct TableSnapshot<'a> {
     /// When the button is on an empty chair, this is the player before it.
     /// `None` when no seat is occupied.
     pub dealer_button: Option<u8>,
-    /// Number of occupied (non-empty) seats at this table.
+    /// Number of occupied (non-empty) seats at this table, plus one when the
+    /// small blind is dead: its empty chair still has a position.
     pub seat_count: u8,
     /// Logical position of this player within the sorted list of occupied
-    /// seats (`0` = earliest occupied seat). Used by [`Self::position`].
+    /// seats (`0` = earliest occupied seat). A dead small blind counts as the
+    /// seat after the button. Used by [`Self::position`].
     /// `None` when the seat is not in the occupied list (should not occur
     /// during normal play).
     pub logical_seat: Option<u8>,
@@ -298,7 +300,8 @@ impl<'a> TableSnapshot<'a> {
             .filter(|(_, s)| !s.is_empty())
             .filter_map(|(i, _)| u8::try_from(i).ok())
             .collect();
-        let seat_count = u8::try_from(occupied.len()).unwrap_or(0);
+        // DEFECT_065: the empty chair of a dead small blind keeps its place.
+        let seat_count = u8::try_from(occupied.len() + usize::from(table.is_small_blind_dead())).unwrap_or(0);
         // DEFECT_062: a dead button sits on an empty chair. The player before
         // it acts last, so they hold the button position.
         let dealer_button = occupied
@@ -309,7 +312,7 @@ impl<'a> TableSnapshot<'a> {
         let logical_seat = occupied
             .iter()
             .position(|&s| s == seat)
-            .and_then(|p| u8::try_from(p).ok());
+            .and_then(|p| Self::logical_index(p, dealer_button, occupied.len(), seat_count));
 
         TableSnapshot {
             seat,
@@ -337,6 +340,22 @@ impl<'a> TableSnapshot<'a> {
             #[cfg(not(feature = "player-stats"))]
             _stats_lifetime: std::marker::PhantomData,
         }
+    }
+
+    /// The logical seat of the `index`-th occupied seat.
+    ///
+    /// A `seat_count` one above `occupied` means a dead small blind. It takes
+    /// the place after the button, so the seats after it move up by one.
+    fn logical_index(index: usize, button: Option<u8>, occupied: usize, seat_count: u8) -> Option<u8> {
+        let is_small_blind_dead = usize::from(seat_count) == occupied + 1;
+        let is_after_button = button.is_some_and(|button| index > usize::from(button));
+        u8::try_from(index + usize::from(is_small_blind_dead && is_after_button)).ok()
+    }
+
+    /// The position of the player at `index` in [`stacks`](Self::stacks).
+    pub(crate) fn position_of(&self, index: usize) -> Option<Position> {
+        let logical = Self::logical_index(index, self.dealer_button, self.stacks.len(), self.seat_count)?;
+        Position::from_seat(logical, self.dealer_button?, self.seat_count)
     }
 
     /// Constructs a snapshot with an attached [`StatsRegistry`] borrow.
@@ -1022,5 +1041,31 @@ mod bot__table_snapshot_tests {
             vec![Some(UTG), Some(BTN), Some(SB), Some(BB)],
             Chairs::positions(&[1, 3, 4, 5], 3)
         );
+    }
+
+    /// `DEFECT_065`: the player after a dead small blind posts the big blind.
+    #[test]
+    fn a_dead_small_blind_does_not_shift_the_positions() {
+        use Position::{BB, BTN, CO, HJ, LJ, UTG};
+        assert_eq!(
+            vec![Some(BTN), Some(BB), Some(LJ), Some(HJ), Some(CO)],
+            Chairs::positions(&[0, 2, 3, 4, 5], 0)
+        );
+        // The empty small-blind chair is the last one at the table.
+        assert_eq!(
+            vec![Some(BB), Some(LJ), Some(HJ), Some(CO), Some(BTN)],
+            Chairs::positions(&[0, 1, 2, 3, 4], 4)
+        );
+        // The button and the small blind are both on empty chairs.
+        assert_eq!(
+            vec![Some(BTN), Some(BB), Some(UTG), Some(CO)],
+            Chairs::positions(&[0, 3, 4, 5], 1)
+        );
+    }
+
+    #[test]
+    fn heads_up_has_no_dead_small_blind() {
+        use Position::{BB, BTN};
+        assert_eq!(vec![Some(BTN), Some(BB)], Chairs::positions(&[0, 3], 0));
     }
 }

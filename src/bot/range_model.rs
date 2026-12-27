@@ -11,7 +11,6 @@ use crate::analysis::gto::combos::Combos;
 use crate::bot::profile::BotProfile;
 use crate::bot::table_snapshot::TableSnapshot;
 use crate::bot::weighted_range::WeightedRange;
-use crate::casino::position::Position;
 
 /// The action key every villain range is looked up under.
 ///
@@ -44,8 +43,9 @@ impl RangeModel {
     /// Estimates the range the villain at `villain_index` is representing.
     ///
     /// `villain_index` indexes [`TableSnapshot::stacks`], which holds the occupied
-    /// seats in seat order — so the index *is* the logical seat, and the villain's
-    /// [`Position`] follows from the button. The range itself comes from the
+    /// seats in seat order, so the villain's
+    /// [`Position`](crate::casino::position::Position) follows from the index
+    /// and the button. The range itself comes from the
     /// hero profile's shared position data, never from who the opponent is.
     ///
     /// Returns `None` when the index is out of range, names the hero, names a seat
@@ -87,8 +87,7 @@ impl RangeModel {
         if villain.seat == state.seat || !villain.is_active {
             return None;
         }
-        let logical = u8::try_from(villain_index).ok()?;
-        let position = Position::from_seat(logical, state.dealer_button?, state.seat_count)?;
+        let position = state.position_of(villain_index)?;
         let range = profile.range_for_or_default(state.seat_count, position, VILLAIN_ACTION);
         let charted = range.to_combos()?;
         Some(Self::widen_by_reads(state, villain_index, charted))
@@ -352,6 +351,7 @@ mod bot__range_model_tests {
     use crate::arrays::two::Two;
     use crate::bot::playbook::Playbook;
     use crate::casino::game::ForcedBets;
+    use crate::casino::position::Position;
     use crate::casino::table::{Player, Seat, Seats, Table};
     use std::str::FromStr;
 
@@ -415,6 +415,30 @@ mod bot__range_model_tests {
         let btn = RangeModel::villain_range(&profile, &state, 0).expect("the BTN villain has a range");
         let a2s = Two::from_str("AS 2S").expect("AS 2S parses");
         assert!(hands(&btn).contains(&a2s), "the BTN open_raise range covers A2s");
+    }
+
+    /// `DEFECT_065`: each villain keeps the range of a six-handed table whose
+    /// small-blind chair (1) is empty.
+    #[test]
+    fn a_dead_small_blind_does_not_shift_the_villains() {
+        let profile = gto_profile();
+        let mut table = Table::nlh_from_seats(Seats::new(vec![Seat::default(); 6]), ForcedBets::new(50, 100));
+        for chair in [0, 2, 3, 4, 5] {
+            let player = Player::new_with_chips(format!("P{chair}"), 1_000);
+            table.seats.assign(chair, Seat::new(player)).unwrap();
+        }
+        let state = TableSnapshot::from_table(&table, 0);
+        let expected = [Position::BB, Position::LJ, Position::HJ, Position::CO];
+
+        for (index, position) in (1..).zip(expected) {
+            let charted = profile.range_for_or_default(6, position, VILLAIN_ACTION).to_combos();
+            assert!(charted.is_some());
+            assert_eq!(
+                charted,
+                RangeModel::villain_range(&profile, &state, index),
+                "{position}"
+            );
+        }
     }
 
     #[test]

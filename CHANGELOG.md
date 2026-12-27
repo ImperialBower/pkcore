@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.26.3] - 2026-12-26
+
+Two bot fixes. No public API changed, but bots play differently.
+
+### Fixed
+
+- **Omaha bots value their hands correctly after the flop.** `RuleBasedDecider`
+  now uses two hole cards and three board cards. Before, it used any five cards
+  on the flop, and had no hand value at all on the turn and river
+  ([DEFECT_064](docs/defects/DEFECT_064_omaha_bots_after_the_flop.md)).
+- **A dead small blind no longer shifts bot positions.** The player who posts
+  the big blind now has the `BB` position, and the villain ranges follow.
+  `TableSnapshot::seat_count` counts the empty small-blind chair, so five
+  players use the six-handed charts. When that count is a size with no charts
+  (7, 8 or 10), `position()` is `None` and bots play their flat strategy
+  ([DEFECT_065](docs/defects/DEFECT_065_dead_small_blind_shifts_positions.md)).
+
 ## [0.26.2] - 2026-12-26
 
 Three fixes to hands and bots. No public API changed, but play does.

@@ -577,15 +577,33 @@ impl RuleBasedDecider {
     /// Postflop hand-rank proxy: normalise the best 5-of-N `hand_rank_value` to
     /// `[0.0, 1.0]` where `1.0` is a royal flush and `0.0` is 7-high nothing. This
     /// is the pre-EPIC-36 postflop equity.
+    ///
+    /// Omaha plays exactly two hole cards and three board cards (`DEFECT_064`).
     fn proxy_equity(state: &TableSnapshot) -> Option<f64> {
         let combined = format!("{} {}", state.hole_cards, state.board);
         let hrv = match state.hole_cards.len() + state.board.len() {
+            _ if state.hole_cards.len() == 4 && state.board.len() >= 3 => Self::omaha_rank(state),
             5 => combined.parse::<Five>().ok().map(|h| h.hand_rank_value()),
             6 => combined.parse::<Six>().ok().map(|h| h.hand_rank_value()),
             7 => combined.parse::<Seven>().ok().map(|h| h.hand_rank_value()),
             _ => None,
         }?;
         Some(1.0 - f64::from(hrv) / 7462.0)
+    }
+
+    /// The best rank (lowest value) from two hole cards and three board cards.
+    ///
+    /// `OmahaHigh::eval` needs all five board cards, so it cannot do the flop
+    /// or the turn.
+    fn omaha_rank(state: &TableSnapshot) -> Option<u16> {
+        let boards: Vec<_> = state.board.combinations(3).collect();
+        state
+            .hole_cards
+            .combinations(2)
+            .flat_map(|pair| boards.iter().map(move |board| [pair.as_slice(), board].concat()))
+            .filter_map(|five| Five::try_from(five).ok())
+            .map(|five| five.hand_rank_value())
+            .min()
     }
 
     /// Resolves the preflop open-raise frequency for the hero's hole cards.
@@ -2086,5 +2104,40 @@ mod bot__decider_tests {
         assert_eq!(Some(1.0), RuleBasedDecider::hand_equity(&profile, &snap, &mut rng));
         snap.hole_cards = Cards::from_str("9♠ 7♦ 4♥ 2♣").unwrap();
         assert_eq!(Some(0.0), RuleBasedDecider::hand_equity(&profile, &snap, &mut rng));
+    }
+
+    /// `DEFECT_064`: an Omaha hand is two hole cards and three board cards.
+    #[test]
+    fn a_plo_bot_values_two_hole_cards_and_three_board_cards() {
+        use crate::cards::Cards;
+        use std::str::FromStr as _;
+
+        let cases = [
+            // Flop: a pair of aces, not four aces.
+            ("A♠ A♥ A♦ A♣", "K♠ 7♦ 2♥", "A♠ A♥ K♠ 7♦ 2♥"),
+            // Turn: one spade in the hand is not a flush.
+            ("A♠ 7♦ 4♥ 2♣", "K♠ Q♠ J♠ 9♠", "A♠ K♠ Q♠ J♠ 7♦"),
+            // River: the royal flush on the board does not play.
+            ("2♣ 3♦ 4♥ 5♦", "A♠ K♠ Q♠ J♠ T♠", "A♠ K♠ Q♠ 5♦ 4♥"),
+        ];
+        let seats = Seats::new(
+            ["A", "B"]
+                .iter()
+                .map(|name| Seat::new(Player::new_with_chips((*name).to_string(), 10_000)))
+                .collect(),
+        );
+        let table = Table::plo_from_seats(seats, (50, 100));
+        let mut snap = TableSnapshot::from_table(&table, 0);
+
+        for (hole, board, best) in cases {
+            snap.hole_cards = Cards::from_str(hole).unwrap();
+            snap.board = Cards::from_str(board).unwrap();
+            let rank = Five::from_str(best).unwrap().hand_rank_value();
+            assert_eq!(
+                Some(1.0 - f64::from(rank) / 7462.0),
+                RuleBasedDecider::proxy_equity(&snap),
+                "{hole} on {board}"
+            );
+        }
     }
 }

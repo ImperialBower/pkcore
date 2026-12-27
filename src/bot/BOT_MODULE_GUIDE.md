@@ -617,7 +617,7 @@ before the lookup.
 **Postflop equity** is derived from the best 5-of-N hand formed by combining
 hole cards and board, evaluated by `Five`/`Six`/`Seven::hand_rank_value()` and
 normalized: `equity = 1.0 − hrv / 7462.0`. A royal flush → `1.0`; 7-high
-nothing → `0.0`.
+nothing → `0.0`. An Omaha hand uses exactly two hole cards and three board cards.
 
 **Decision bands when facing a bet (equity path):**
 
@@ -784,7 +784,7 @@ lifetime ties it to the live table.
 | `big_blind` | `usize` | BB amount — baseline sizing unit |
 | `checked_this_street` | `bool` | True if this player checked earlier this street |
 | `dealer_button` | `Option<u8>` | Seat index of the dealer button; `None` if not set |
-| `seat_count` | `u8` | Total number of seats at the table — used by `Playbook::for_seats` |
+| `seat_count` | `u8` | Number of players, plus one when the small blind is dead — used by `Playbook::for_seats` |
 | `logical_seat` | `Option<u8>` | This player's logical seat index within a smaller active-player range; used by `Position::from_seat` for position-aware dispatch |
 
 **Visibility rule.** Opponents' `hole_cards` are never included in

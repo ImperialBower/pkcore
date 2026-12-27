@@ -43,15 +43,15 @@ next one with `/goal`.
 
 Started work first, then bugs, then blockers, then planned EPICs.
 
-1. **Release `0.26.2`.** The code is on `main` and CI is green. Left: tag it
-   and publish it. It fixes DEFECT_061 to DEFECT_063.
+1. **Release `0.26.3`.** It fixes DEFECT_061 to DEFECT_065, so `0.26.2` needs
+   no release of its own. Left: commit, push, wait for CI, then tag.
 2. **Let Python users reach `Ev`.** `pkcore.py` `0.26.0` is on PyPI. 🤖 Left:
    `Ev`, `PotOdds`, `RangeEquity`, `BetSizings` and six more classes are
    missing from `python/pkcore/__init__.py`; `WinLoseDraw` has no
    constructor, so the `Ev` example in the docs fails; the `Ev.numerator`
-   help text has the old formula. Pin pkcore `0.26.2` at the same time.
-3. **Bump the other consumer pins to `0.26.2`** (after #1). All passed
-   `cargo check` on `0.26.0`; `0.26.1` and `0.26.2` change no API.
+   help text has the old formula. Pin pkcore `0.26.3` at the same time.
+3. **Bump the other consumer pins to `0.26.3`** (after #1). All passed
+   `cargo check` on `0.26.0`; `0.26.1` to `0.26.3` change no API.
    `bowery` first (and publish it), then `bower`. Any order: `pkdealer`,
    `pktui`, `pkarena0-web`, `pkkuhn-mental`, `pkgto-web`, `pkcore.js`.
 4. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
@@ -86,13 +86,14 @@ Started work first, then bugs, then blockers, then planned EPICs.
 Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
 (`pktoy-leduc` `v0.2.0`, live); ~~DEFECT_056~~
 (`0.25.4`); ~~`pktoy-kuhn` pin and lean features~~;
-~~DEFECT_057, 058, 059, 060~~ (`0.26.1`); ~~DEFECT_061, 062, 063~~ (`0.26.2`).
+~~DEFECT_057, 058, 059, 060~~ (`0.26.1`); ~~DEFECT_061, 062, 063~~ (`0.26.2`);
+~~DEFECT_064, 065~~ (`0.26.3`).
 
 ---
 
 ## Release follow-through
 
-- **The repo is at `0.26.2`, not yet tagged or published.** `0.26.1` is the
+- **The repo is at `0.26.3`, not yet tagged or published.** `0.26.1` is the
   latest on crates.io.
 - **`0.26.2` changes play, not builds:** `Dealer` drops broke players; bot
   positions with a dead button; Omaha bots before the flop.
@@ -213,8 +214,8 @@ The ones that read as more than cleanup:
 - **🤖 2026-10-17 review, still open** — about 60 findings. The ones that
   change results are fixed in `0.26.1` and `0.26.2` (DEFECT_057 to
   DEFECT_063). (The `HashSet` order issue is fixed in `0.20.9`.)
-- **🤖 Two bot bugs left from `0.26.2`:** Omaha bots have no correct hand
-  value after the flop; a dead small blind shifts every position by one.
+- **🤖 Recorded hands lose positions with an empty blind or button chair**
+  (`src/analysis/player_stats.rs`, `src/hand_history.rs`). The bots are fixed.
 - **328 `fn test_` names** in `src/` against the no-prefix house rule.
 - **New: free functions in `src/hand_history/check.rs`** (about 15, all
   private). Named by `DEFECT_051`. Not breaking to move.
