@@ -78,7 +78,7 @@ impl Four {
     ///
     /// This is kept for historical reasons and is deprecated; it has no callers in the crate.
     #[must_use]
-    #[deprecated]
+    #[deprecated(since = "0.0.12", note = "Use `OmahaHigh::eval` instead")]
     pub fn omaha_high(&self, board: &Board) -> Eval {
         let mut best_eval = Eval::default();
 

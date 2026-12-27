@@ -33,6 +33,8 @@ Two small games are here for solver work. They are not table variants, and
 Both implement `ExtensiveGame` (`games::extensive`). `BestResponse` works on
 any game behind that trait. `NashGap` carries both meanings of
 "exploitability": `nash_conv` is the sum, `exploitability` is half of it.
+`ProfileValue` says what a profile earns when both players follow it, and what
+each action is worth at one information set.
 Other programs may count 936 Leduc information sets, because they tell the
 suits apart. EPIC-127 has the details.
 

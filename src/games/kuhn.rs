@@ -2,7 +2,8 @@
 //!
 //! Kuhn poker uses a 3-card deck (Jack, Queen, King). Each player antes 1 chip,
 //! receives one card, and plays a single betting round. The game tree has only
-//! 12 terminal nodes, making it the canonical test bed for game-theoretic
+//! 30 terminal nodes (6 deals, 5 betting lines each) and 12 information sets,
+//! making it the canonical test bed for game-theoretic
 //! poker solvers.
 //!
 //! # Game Rules
@@ -804,7 +805,7 @@ const DEALS: [(KuhnCard, KuhnCard); 6] = [
 /// Vanilla CFR trainer for Kuhn poker.
 ///
 /// `KuhnCfr` implements counterfactual regret minimization over the full Kuhn
-/// game tree. Because the tree has only 12 terminal nodes, each iteration
+/// game tree. Because the tree has only 30 terminal nodes, each iteration
 /// traverses all 6 possible deals exactly — no Monte Carlo sampling needed. `analysis::tabular` solves any toy game.
 ///
 /// After enough iterations, [`KuhnCfr::average_strategy`] converges to the
