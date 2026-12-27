@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.27.0] - 2026-12-26
+
+### Added
+
+- **`games::extensive::ProfileValue` says what a strategy is worth.** `of`
+  gives each player's expected payoff when both follow a `TabularProfile`.
+  `actions` gives the value of each legal action at one information set, or
+  `None` if chance and the opponent never lead there. Both work for any
+  `ExtensiveGame`. Before, only the best reply to a profile had a public value.
+  The first user is the math page of
+  [pktoy-kuhn](https://github.com/ImperialBower/pktoy-kuhn).
+
+### Fixed
+
+- **The Kuhn docs give the right size of the game.** It has 30 terminal nodes.
+  The docs said 12, which is the number of information sets.
+
 ## [0.26.3] - 2026-12-26
 
 Two bot fixes. No public API changed, but bots play differently.

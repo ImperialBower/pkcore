@@ -762,12 +762,246 @@ impl<I: Ord + Clone> ResponseTree<I> {
     }
 }
 
+// ── ProfileValue ─────────────────────────────────────────────────────────────
+
+/// What a profile is worth, when both players follow it.
+///
+/// [`BestResponse`] says what a player could win. This says what they do win.
+/// The game does not need perfect recall.
+///
+/// # Domain
+///
+/// - **Role:** cohesive mechanism
+/// - **Invariants:**
+///   - a missing info set is an error, even one that is never reached
+///   - an info set that chance and the opponent never lead to has no value
+///
+/// # Examples
+///
+/// ```
+/// use pkcore::games::extensive::{ProfileValue, TabularProfile};
+/// use pkcore::games::kuhn::KuhnGame;
+///
+/// // Two players who pick at random: acting first wins an eighth of a chip.
+/// let uniform = TabularProfile::uniform(&KuhnGame).unwrap();
+/// let value = ProfileValue::of(&KuhnGame, &uniform).unwrap();
+/// assert!((value[0] - 0.125).abs() < 1e-12);
+/// ```
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ProfileValue;
+
+impl ProfileValue {
+    /// Expected payoff of each player when both follow `profile`.
+    ///
+    /// # Errors
+    ///
+    /// - [`PKError::InvalidPosition`] if a third player acts
+    /// - [`PKError::Incomplete`] if an info set has no row
+    /// - [`PKError::InvalidLength`] if a row does not match the legal actions
+    /// - [`PKError::InvalidFrequency`] if a chance node is not a distribution
+    /// - any error from `game`
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::games::extensive::{ProfileValue, TabularProfile};
+    /// use pkcore::games::kuhn::{KuhnGame, KuhnStrategy};
+    ///
+    /// let equilibrium = TabularProfile::from(&KuhnStrategy::gto(0.2).unwrap());
+    /// let value = ProfileValue::of(&KuhnGame, &equilibrium).unwrap();
+    /// assert!((value[0] + 1.0 / 18.0).abs() < 1e-12);
+    /// ```
+    pub fn of<G: ExtensiveGame>(game: &G, profile: &TabularProfile<G::InfoSet>) -> Result<[f64; 2], PKError> {
+        ValueWalk::new(game, profile, None).visit(&game.root(), 1.0, [1.0, 1.0], false)
+    }
+
+    /// Value of each legal action at `info_set`, to the player who acts there,
+    /// in [`ExtensiveGame::legal_actions`] order. Both players follow `profile`
+    /// afterwards.
+    ///
+    /// The states of the info set are weighted by chance and the opponent. The
+    /// player's own part is left out, so a spot they choose to avoid still has
+    /// a value. `None` means chance and the opponent never lead there.
+    ///
+    /// # Errors
+    ///
+    /// The same as [`ProfileValue::of`], and [`PKError::Misaligned`] if
+    /// `info_set` is not in the game, belongs to both players, or comes up twice
+    /// in one play.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::games::extensive::{ProfileValue, TabularProfile};
+    /// use pkcore::games::kuhn::{KuhnAction, KuhnCard, KuhnGame, KuhnHistory, KuhnInfoSet, KuhnStrategy};
+    ///
+    /// let equilibrium = TabularProfile::from(&KuhnStrategy::gto(0.2).unwrap());
+    /// let facing_a_bet = KuhnHistory::new().push(KuhnAction::Bet);
+    /// let queen = KuhnInfoSet::new(KuhnCard::Queen, facing_a_bet);
+    ///
+    /// // Fold and Call are worth the same, so a Queen may mix them.
+    /// let values = ProfileValue::actions(&KuhnGame, &equilibrium, &queen).unwrap().unwrap();
+    /// assert!((values[0] - values[1]).abs() < 1e-12);
+    /// ```
+    pub fn actions<G: ExtensiveGame>(
+        game: &G,
+        profile: &TabularProfile<G::InfoSet>,
+        info_set: &G::InfoSet,
+    ) -> Result<Option<Vec<f64>>, PKError> {
+        let mut walk = ValueWalk::new(game, profile, Some(info_set));
+        walk.visit(&game.root(), 1.0, [1.0, 1.0], false)?;
+        let spot = walk.spot.ok_or(PKError::Misaligned)?;
+        if spot.weight > 0.0 {
+            Ok(Some(spot.sums.iter().map(|sum| sum / spot.weight).collect()))
+        } else {
+            Ok(None)
+        }
+    }
+}
+
+/// What [`ValueWalk`] has added up at the info set it looks for.
+struct SpotSums {
+    player: usize,
+    /// Chance times the opponent's reach, over the states seen so far.
+    weight: f64,
+    /// For each action, its value times the weight of the state.
+    sums: Vec<f64>,
+}
+
+/// One pass over the whole game with both players' strategies.
+struct ValueWalk<'a, G: ExtensiveGame> {
+    game: &'a G,
+    profile: &'a TabularProfile<G::InfoSet>,
+    target: Option<&'a G::InfoSet>,
+    spot: Option<SpotSums>,
+}
+
+impl<'a, G: ExtensiveGame> ValueWalk<'a, G> {
+    fn new(game: &'a G, profile: &'a TabularProfile<G::InfoSet>, target: Option<&'a G::InfoSet>) -> Self {
+        ValueWalk {
+            game,
+            profile,
+            target,
+            spot: None,
+        }
+    }
+
+    /// Value of `state` to each player. `reach` is each player's own part in
+    /// getting here, and `passed` says whether this play went through the target.
+    fn visit(&mut self, state: &G::State, chance: f64, reach: [f64; 2], passed: bool) -> Result<[f64; 2], PKError> {
+        match self.game.turn(state) {
+            Turn::Terminal => self.game.payoff(state),
+            Turn::Chance => {
+                let outcomes = self.game.chance_outcomes(state);
+                Distribution::check(outcomes.iter().map(|(_, prob)| *prob))?;
+                let mut total = [0.0; 2];
+                for (child, prob) in &outcomes {
+                    let value = self.visit(child, chance * prob, reach, passed)?;
+                    total = Self::add(total, *prob, value);
+                }
+                Ok(total)
+            }
+            Turn::Player(player) => {
+                if player > 1 {
+                    return Err(PKError::InvalidPosition);
+                }
+                let info_set = self.game.info_set(state, player)?;
+                let actions = self.game.legal_actions(state);
+                let row = self.profile.get(&info_set).ok_or(PKError::Incomplete)?;
+                if row.len() != actions.len() {
+                    return Err(PKError::InvalidLength);
+                }
+                let here = self.target == Some(&info_set);
+                if here && passed {
+                    return Err(PKError::Misaligned);
+                }
+                let mut total = [0.0; 2];
+                let mut values = Vec::with_capacity(actions.len());
+                for (action, prob) in actions.into_iter().zip(row) {
+                    let mut next = reach;
+                    next[player] *= prob;
+                    let value = self.visit(&self.game.apply(state, action)?, chance, next, passed || here)?;
+                    total = Self::add(total, *prob, value);
+                    values.push(value[player]);
+                }
+                if here {
+                    self.record(player, chance * reach[1 - player], &values)?;
+                }
+                Ok(total)
+            }
+        }
+    }
+
+    fn add(total: [f64; 2], prob: f64, value: [f64; 2]) -> [f64; 2] {
+        [total[0] + prob * value[0], total[1] + prob * value[1]]
+    }
+
+    /// Adds one state of the target info set.
+    fn record(&mut self, player: usize, weight: f64, values: &[f64]) -> Result<(), PKError> {
+        let spot = self.spot.get_or_insert_with(|| SpotSums {
+            player,
+            weight: 0.0,
+            sums: vec![0.0; values.len()],
+        });
+        if spot.player != player {
+            return Err(PKError::Misaligned);
+        }
+        spot.weight += weight;
+        for (sum, value) in spot.sums.iter_mut().zip(values) {
+            *sum += weight * value;
+        }
+        Ok(())
+    }
+}
+
 // ── Tests ────────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
 #[allow(non_snake_case)]
 mod games__extensive__tests {
     use super::*;
+    use crate::games::kuhn::{KuhnAction, KuhnCard, KuhnGame, KuhnHistory, KuhnInfoSet, KuhnStrategy};
+    use crate::games::leduc::LeducGame;
+
+    const KUHN_VALUE: f64 = -1.0 / 18.0;
+
+    /// Kuhn spots by card and betting so far.
+    struct Spot;
+
+    impl Spot {
+        fn at(card: KuhnCard, history: &[KuhnAction]) -> KuhnInfoSet {
+            let history = history
+                .iter()
+                .fold(KuhnHistory::new(), |so_far, action| so_far.push(*action));
+            KuhnInfoSet::new(card, history)
+        }
+
+        fn equilibrium(alpha: f64) -> TabularProfile<KuhnInfoSet> {
+            TabularProfile::from(&KuhnStrategy::gto(alpha).unwrap())
+        }
+    }
+
+    /// Checks the walk against the separate best-response code.
+    struct CrossCheck;
+
+    impl CrossCheck {
+        /// Playing the best reply must earn exactly what `BestResponse` says it earns.
+        fn best_reply_earns_its_value<G: ExtensiveGame>(game: &G, profile: &TabularProfile<G::InfoSet>) {
+            for player in [0, 1] {
+                let mut played = profile.clone();
+                let reply = BestResponse::strategy(game, profile, player).unwrap();
+                for (info_set, row) in reply.iter() {
+                    played.set(info_set.clone(), row.to_vec()).unwrap();
+                }
+                let earned = ProfileValue::of(game, &played).unwrap()[player];
+                let promised = BestResponse::value(game, profile, player).unwrap();
+                assert!(
+                    (earned - promised).abs() < 1e-12,
+                    "player {player}: {earned} != {promised}"
+                );
+            }
+        }
+    }
 
     /// Player 0 calls a fair coin it cannot see. Right wins a chip, wrong loses one.
     ///
@@ -943,5 +1177,122 @@ mod games__extensive__tests {
         assert!((gap.nash_conv - 0.75).abs() < 1e-12);
         assert!((gap.exploitability - 0.375).abs() < 1e-12);
         assert_eq!(gap.to_string(), "nash_conv 0.750000, exploitability 0.375000");
+    }
+
+    #[test]
+    fn every_kuhn_equilibrium_is_worth_minus_one_eighteenth() {
+        for alpha in [0.0, 0.1, 0.2, 1.0 / 3.0] {
+            let value = ProfileValue::of(&KuhnGame, &Spot::equilibrium(alpha)).unwrap();
+            assert!((value[0] - KUHN_VALUE).abs() < 1e-12, "alpha {alpha}: {value:?}");
+        }
+    }
+
+    #[test]
+    fn uniform_kuhn_is_worth_one_eighth() {
+        let value = ProfileValue::of(&KuhnGame, &TabularProfile::uniform(&KuhnGame).unwrap()).unwrap();
+        assert!((value[0] - 0.125).abs() < 1e-12, "{value:?}");
+    }
+
+    #[test]
+    fn the_values_add_to_zero() {
+        let kuhn = ProfileValue::of(&KuhnGame, &TabularProfile::uniform(&KuhnGame).unwrap()).unwrap();
+        assert!((kuhn[0] + kuhn[1]).abs() < 1e-12 && kuhn[0] != 0.0, "{kuhn:?}");
+        let game = LeducGame::default();
+        let leduc = ProfileValue::of(&game, &TabularProfile::uniform(&game).unwrap()).unwrap();
+        assert!((leduc[0] + leduc[1]).abs() < 1e-12 && leduc[0] != 0.0, "{leduc:?}");
+    }
+
+    #[test]
+    fn a_best_reply_earns_its_value_in_kuhn() {
+        CrossCheck::best_reply_earns_its_value(&KuhnGame, &TabularProfile::uniform(&KuhnGame).unwrap());
+    }
+
+    #[test]
+    fn a_best_reply_earns_its_value_in_leduc() {
+        let game = LeducGame::default();
+        CrossCheck::best_reply_earns_its_value(&game, &TabularProfile::uniform(&game).unwrap());
+    }
+
+    #[test]
+    fn mixed_actions_are_worth_the_same() {
+        use KuhnAction::{Bet, Check};
+        let profile = Spot::equilibrium(0.2);
+        for (card, history) in [
+            (KuhnCard::Jack, vec![]),
+            (KuhnCard::King, vec![]),
+            (KuhnCard::Jack, vec![Check]),
+            (KuhnCard::Queen, vec![Bet]),
+            (KuhnCard::Queen, vec![Check, Bet]),
+        ] {
+            let values = ProfileValue::actions(&KuhnGame, &profile, &Spot::at(card, &history))
+                .unwrap()
+                .unwrap();
+            assert_eq!(values.len(), 2);
+            assert!((values[0] - values[1]).abs() < 1e-12, "{card} {history:?}: {values:?}");
+        }
+    }
+
+    #[test]
+    fn a_jack_loses_more_by_calling() {
+        let jack = Spot::at(KuhnCard::Jack, &[KuhnAction::Bet]);
+        let values = ProfileValue::actions(&KuhnGame, &Spot::equilibrium(0.2), &jack)
+            .unwrap()
+            .unwrap();
+        // Fold loses the ante. Call always meets a better card and loses two.
+        assert!(
+            (values[0] + 1.0).abs() < 1e-12 && (values[1] + 2.0).abs() < 1e-12,
+            "{values:?}"
+        );
+    }
+
+    #[test]
+    fn a_spot_the_player_avoids_still_has_a_value() {
+        // At alpha 1/3 a King always bets, so it never gets to face a bet.
+        let king = Spot::at(KuhnCard::King, &[KuhnAction::Check, KuhnAction::Bet]);
+        let values = ProfileValue::actions(&KuhnGame, &Spot::equilibrium(1.0 / 3.0), &king)
+            .unwrap()
+            .unwrap();
+        assert!(
+            (values[0] + 1.0).abs() < 1e-12 && (values[1] - 2.0).abs() < 1e-12,
+            "{values:?}"
+        );
+    }
+
+    #[test]
+    fn an_unreached_info_set_has_no_value() {
+        // At alpha 0 player 0 never bets, so player 1 never faces a bet.
+        let queen = Spot::at(KuhnCard::Queen, &[KuhnAction::Bet]);
+        assert_eq!(
+            ProfileValue::actions(&KuhnGame, &Spot::equilibrium(0.0), &queen),
+            Ok(None)
+        );
+    }
+
+    #[test]
+    fn an_info_set_the_game_does_not_have_is_an_error() {
+        let nowhere = Spot::at(KuhnCard::Queen, &[KuhnAction::Bet, KuhnAction::Bet]);
+        assert_eq!(
+            ProfileValue::actions(&KuhnGame, &Spot::equilibrium(0.2), &nowhere),
+            Err(PKError::Misaligned)
+        );
+    }
+
+    #[test]
+    fn an_info_set_seen_twice_in_one_play_is_an_error() {
+        let game = HiddenCoin { forgetful: true };
+        let profile = TabularProfile::uniform(&game).unwrap();
+        assert_eq!(ProfileValue::actions(&game, &profile, &0), Err(PKError::Misaligned));
+    }
+
+    #[test]
+    fn a_profile_that_does_not_fit_the_game_has_no_value() {
+        let game = HiddenCoin { forgetful: false };
+        assert_eq!(
+            ProfileValue::of(&game, &TabularProfile::default()),
+            Err(PKError::Incomplete)
+        );
+        let mut profile = TabularProfile::default();
+        profile.set(0, vec![1.0]).unwrap();
+        assert_eq!(ProfileValue::of(&game, &profile), Err(PKError::InvalidLength));
     }
 }
