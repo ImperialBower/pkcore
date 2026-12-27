@@ -509,6 +509,57 @@ impl HandHistory {
         self
     }
 
+    /// The position of each seated player, by seat. Empty when no button is
+    /// recorded.
+    ///
+    /// Uses the same rules as `TableSnapshot::from_table`.
+    pub(crate) fn positions(&self) -> HashMap<u8, Position> {
+        let Some(button) = self.table.button else {
+            return HashMap::new();
+        };
+        let mut occupied: Vec<u8> = self.players.iter().map(|p| p.seat).collect();
+        occupied.sort_unstable();
+        // DEFECT_062: a dead button sits on an empty chair. The player before
+        // it acts last, so they hold the button position.
+        let Some(button_index) = occupied
+            .iter()
+            .rposition(|&seat| seat <= button)
+            .or(occupied.len().checked_sub(1))
+        else {
+            return HashMap::new();
+        };
+        // DEFECT_065: the empty chair of a dead small blind keeps its place.
+        let dead_small_blind = usize::from(self.is_small_blind_dead());
+        occupied
+            .iter()
+            .enumerate()
+            .filter_map(|(index, &seat)| {
+                let shift = if index > button_index { dead_small_blind } else { 0 };
+                let position = Position::from_seat(
+                    u8::try_from(index + shift).ok()?,
+                    u8::try_from(button_index).ok()?,
+                    u8::try_from(occupied.len() + dead_small_blind).ok()?,
+                )?;
+                Some((seat, position))
+            })
+            .collect()
+    }
+
+    /// Did an empty chair owe the small blind? The record then has a post by a
+    /// seat with no player.
+    fn is_small_blind_dead(&self) -> bool {
+        self.players.len() > 2
+            && self
+                .streets
+                .as_ref()
+                .and_then(|streets| streets.preflop.as_ref())
+                .is_some_and(|preflop| {
+                    preflop.actions.iter().any(|action| {
+                        action.action == ActionType::Post && !self.players.iter().any(|p| p.seat == action.seat)
+                    })
+                })
+    }
+
     /// Replays all recorded actions from `streets` through a fresh [`Table`]
     /// and verifies the final chip counts match the recorded `results`.
     ///
@@ -1510,40 +1561,9 @@ impl HandCollection {
         })
     }
 
-    /// Returns `true` when `hand` would seat at least one player at `pos` given
-    /// the recorded button and the count of occupied seats in `hand.players`.
-    ///
-    /// Translates physical seat indices to logical (button-relative) positions
-    /// the same way [`crate::bot::table_snapshot::TableSnapshot::from_table`]
-    /// does, so sparse seat numbering after eliminations doesn't desync the
-    /// position math.
+    /// Returns `true` when `hand` seats a player at `pos`.
     fn hand_has_position(hand: &HandHistory, pos: Position) -> bool {
-        let Some(button_phys) = hand.table.button else {
-            return false;
-        };
-        let mut occupied: Vec<u8> = hand.players.iter().map(|p| p.seat).collect();
-        if occupied.is_empty() {
-            return false;
-        }
-        occupied.sort_unstable();
-        let Ok(seat_count) = u8::try_from(occupied.len()) else {
-            return false;
-        };
-        let Some(button_logical_idx) = occupied.iter().position(|&s| s == button_phys) else {
-            return false;
-        };
-        let Ok(button_logical) = u8::try_from(button_logical_idx) else {
-            return false;
-        };
-        hand.players.iter().any(|p| {
-            let Some(logical_idx) = occupied.iter().position(|&s| s == p.seat) else {
-                return false;
-            };
-            let Ok(logical) = u8::try_from(logical_idx) else {
-                return false;
-            };
-            Position::from_seat(logical, button_logical, seat_count) == Some(pos)
-        })
+        hand.positions().values().any(|&held| held == pos)
     }
 }
 
@@ -3871,6 +3891,54 @@ hands:
         ));
         // BB is present in any 3-handed hand.
         assert_eq!(1, collection.hands_by_position(Position::BB).count());
+    }
+
+    /// `DEFECT_066`: the button sits on an empty chair.
+    #[test]
+    fn hands_by_position_with_a_dead_button() {
+        let players = || vec![entry(0, "A", None), entry(2, "B", None), entry(4, "C", None)];
+        let mut collection = HandCollection::new();
+        collection.push(hand_with_players("dead-button", 3, players()));
+        collection.push(hand_with_players("dead-button-past-the-last-player", 5, players()));
+
+        for pos in [Position::BTN, Position::SB, Position::BB] {
+            assert_eq!(2, collection.hands_by_position(pos).count(), "{pos}");
+        }
+    }
+
+    /// `DEFECT_066`: an empty chair owed the small blind, so nobody has `SB`.
+    #[test]
+    fn hands_by_position_with_a_dead_small_blind() {
+        let mut hand = hand_with_players(
+            "dead-small-blind",
+            6,
+            [0, 1, 3, 4, 6].map(|seat| entry(seat, "P", None)).to_vec(),
+        );
+        let post = |seat: u8, amount: f64| Action {
+            seat,
+            player_id: None,
+            action: ActionType::Post,
+            amount: Some(amount),
+            all_in: None,
+            agent: None,
+        };
+        hand.streets = Some(Streets {
+            preflop: Some(PreflopStreet {
+                actions: vec![post(7, 0.0), post(0, 100.0)],
+                pot: None,
+            }),
+            flop: None,
+            turn: None,
+            river: None,
+        });
+        let mut collection = HandCollection::new();
+        collection.push(hand);
+
+        for pos in [Position::BTN, Position::BB, Position::LJ, Position::HJ, Position::CO] {
+            assert_eq!(1, collection.hands_by_position(pos).count(), "{pos}");
+        }
+        assert_eq!(0, collection.hands_by_position(Position::SB).count());
+        assert_eq!(0, collection.hands_by_position(Position::UTG).count());
     }
 
     #[test]

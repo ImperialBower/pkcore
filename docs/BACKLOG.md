@@ -40,19 +40,16 @@ next one with `/goal`.
 
 Started work first, then bugs, then blockers, then planned EPICs.
 
-1. 🤖 **Fix positions in recorded hands.** With an empty button chair, no
-   player gets a position. With an empty small-blind chair, positions shift by
-   one. So player stats by position are wrong. Same fault as DEFECT_062 and
-   DEFECT_065, which fixed only the bots. Read again in source 2026-12-27, not
-   run (`src/analysis/player_stats.rs:378-396`,
-   `src/hand_history.rs:1520-1547`).
+1. **Release `0.27.1`.** It fixes DEFECT_066, positions in recorded hands.
+   Left: commit, push, wait for CI, then tag.
 2. **Let Python users reach `Ev`.** `pkcore.py` `0.26.0` is on PyPI. 🤖 Left:
    `Ev`, `PotOdds`, `RangeEquity`, `BetSizings` and six more classes are
    missing from `python/pkcore/__init__.py`; `WinLoseDraw` has no
    constructor, so the `Ev` example in the docs fails; the `Ev.numerator`
-   help text has the old formula. Pin pkcore `0.27.0` at the same time.
-3. **Bump the other consumer pins to `0.27.0`.** All passed `cargo check` on
-   `0.26.0`; `0.26.1` to `0.26.3` change no API and `0.27.0` only adds to it.
+   help text has the old formula. Pin pkcore `0.27.1` at the same time.
+3. **Bump the other consumer pins to `0.27.1`** (after #1). All passed `cargo check` on
+   `0.26.0`; `0.26.1` to `0.26.3` change no API, `0.27.0` only
+   adds to it, and `0.27.1` changes no API.
    `bowery` first (and publish it), then `bower`. Any order: `pkdealer`,
    `pktui`, `pkarena0-web`, `pktoy-leduc`, `pkkuhn-mental`, `pkgto-web`,
    `pkcore.js`.
@@ -89,13 +86,15 @@ Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
 (`pktoy-leduc` `v0.2.0`, live); ~~DEFECT_056~~
 (`0.25.4`); ~~`pktoy-kuhn` pin and lean features~~;
 ~~DEFECT_057, 058, 059, 060~~ (`0.26.1`); ~~DEFECT_061, 062, 063~~ (`0.26.2`);
-~~DEFECT_064, 065~~ (`0.26.3`).
+~~DEFECT_064, 065~~ (`0.26.3`); ~~DEFECT_066~~ (`0.27.1`).
 
 ---
 
 ## Release follow-through
 
-- **`0.27.0` is the latest**, tagged and on crates.io. It adds an API and
+- **The repo is at `0.27.1`, not yet tagged or published.** It changes stats
+  by position, not builds.
+- **`0.27.0` is the latest release**, tagged and on crates.io. It adds an API and
   changes no results.
 - **`0.26.3` changes play, not builds:** Omaha bots after the flop; bot
   positions with a dead small blind.
@@ -218,8 +217,6 @@ The ones that read as more than cleanup:
 - **🤖 2026-10-17 review, still open** — about 60 findings. The ones that
   change results are fixed in `0.26.1` and `0.26.2` (DEFECT_057 to
   DEFECT_063). (The `HashSet` order issue is fixed in `0.20.9`.)
-- **🤖 Recorded hands lose positions with an empty blind or button chair**
-  — see **Do next** #1.
 - **328 `fn test_` names** in `src/` against the no-prefix house rule.
 - **New: free functions in `src/hand_history/check.rs`** (about 15, all
   private). Named by `DEFECT_051`. Not breaking to move.

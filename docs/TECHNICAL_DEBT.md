@@ -8,8 +8,8 @@
 > code; every public fn needs a doc test + unit test).
 >
 > **Last refreshed 2026-12-27** against `main` @ `2e7c0ae0`, pkcore `0.27.0`.
-> `fn test_` 328, no new markers, 31 `#[deprecated]`. No new items. Positions
-> in recorded hands read again in source: still wrong. Review not re-run
+> `fn test_` 328, no new markers, 31 `#[deprecated]`. No new items.
+> DEFECT_066 (positions in recorded hands) fixed in `0.27.1`. Review not re-run
 > (last: 2026-12-19), so it has not seen the `0.26.0` or `0.27.0` code.
 >
 > **Refreshed 2026-12-26** (second pass, no change) against `main` @
@@ -523,7 +523,7 @@ _The 2026-08-18 line "the whole bot / decision layer returned zero findings" is 
 - [x] ~~🤖 **Omaha bots have no correct hand value after the flop**~~ — **FIXED in `0.26.3`** ([DEFECT_064](defects/DEFECT_064_omaha_bots_after_the_flop.md)). Original: `proxy_equity` scores any five of the seven cards on the flop, not two from the hand and three from the board; on the turn and river it gets 8 or 9 cards and returns `None`, so the bot plays by aggression only. Read in source 2026-12-26, not run. (`src/bot/decider.rs`, `proxy_equity`)
 - [x] ~~🤖 **Dead button → `position() == None` for every seat all hand**~~ — **FIXED in `0.26.2`** ([DEFECT_062](defects/DEFECT_062_dead_button_hides_every_position.md)). Original: — `button_up` does not skip vacated seats; `TableSnapshot::dealer_button` is `None`, so every bot silently falls to the flat strategy. (`src/bot/table_snapshot.rs:301-308`, `:396-400`; `src/casino/table.rs:2330`)
 - [x] ~~🤖 **Dead small blind shifts every position by one**~~ — **FIXED in `0.26.3`** ([DEFECT_065](defects/DEFECT_065_dead_small_blind_shifts_positions.md)). Original: with an empty small-blind chair, the first player after the button is named `SB` but posts the big blind. Left open by DEFECT_062: `Position::from_seat` knows only the seat count. (`src/bot/table_snapshot.rs`, `src/casino/position.rs`)
-- [ ] 🤖 **Recorded hands lose positions with an empty blind or button chair** — `StatsRegistry::ingest_hand` and `HandCollection::hand_has_position` repeat the old `TableSnapshot` seat math: a dead button gives no position, a dead small blind shifts them. Same faults as DEFECT_062 and DEFECT_065. Read in source 2026-12-26 and 2026-12-27, not run. (`src/analysis/player_stats.rs:378-396`, `src/hand_history.rs:1520-1547`)
+- [x] ~~🤖 **Recorded hands lose positions with an empty blind or button chair**~~ — **FIXED in `0.27.1`** ([DEFECT_066](defects/DEFECT_066_recorded_hands_lose_positions.md)). Original: `StatsRegistry::ingest_hand` and `HandCollection::hand_has_position` repeat the old `TableSnapshot` seat math: a dead button gives no position, a dead small blind shifts them. Same faults as DEFECT_062 and DEFECT_065. Read in source 2026-12-26 and 2026-12-27, not run. (`src/analysis/player_stats.rs:378-396`, `src/hand_history.rs:1520-1547`)
 - [ ] 🤖 **`unimplemented!()` in `Board` (`add/card_at/swap`) and `HoleCards` (`card_at/swap/the_nuts`)**; `HoleCards::default().evals()` panics. Not on the deliberate list. (`src/play/board.rs:153-169`, `src/play/hole_cards.rs:360-372`)
 - [ ] 🤖 **`parse_cards_concat` panics on non-ASCII** (byte slicing), reachable from `load_csv`. (`src/pokerbench/parse.rs:44-52`)
 - [ ] 🤖 **Dead utilities with real bugs** — `Terminal::receive_range` parses the prompt string instead of stdin; `RandomOrdering::sample` uses `random_range(0..2)` so `Greater` is unreachable. Both unreferenced. (`src/util/terminal.rs:132-135`, `src/util/random_ordering.rs:22-26`)
