@@ -17,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The first user is the math page of
   [pktoy-kuhn](https://github.com/ImperialBower/pktoy-kuhn).
 
+### Changed
+
+- **The `Four::omaha_high` deprecation says what to use instead.** The compiler
+  warning now names `OmahaHigh::eval` and the version. Clippy 1.101 asks for
+  the version.
+
 ### Fixed
 
 - **The Kuhn docs give the right size of the game.** It has 30 terminal nodes.
