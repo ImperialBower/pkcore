@@ -78,6 +78,7 @@ impl Four {
     ///
     /// This is kept for historical reasons and is deprecated; it has no callers in the crate.
     #[must_use]
+    #[allow(clippy::deprecated_attributes_without_since)]
     #[deprecated]
     pub fn omaha_high(&self, board: &Board) -> Eval {
         let mut best_eval = Eval::default();
