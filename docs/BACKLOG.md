@@ -1,21 +1,18 @@
 # Backlog
 
-> Refreshed by the `/backlog` skill on **2026-12-26** against `main` @
-> `c35095ca` (second pass), pkcore **`0.26.2`** (CI green, **not tagged, not on crates.io**).
+> Refreshed by the `/backlog` skill on **2026-12-27** against `main` @
+> `2e7c0ae0`, pkcore **`0.27.0`** (CI green, tagged, on crates.io).
 > Working tree clean. `CHANGELOG.md` has no `[Unreleased]` section (house rule).
 > Items tagged 🤖 are machine-proposed — review before adopting. Tech-debt
 > detail lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 >
-> **What changed since the last pass (`3cec8416`, 2026-12-24):**
+> **What changed since the last pass (`c35095ca`, 2026-12-26):**
 >
-> - **`0.26.2` merged** — three play bugs fixed (DEFECT_061 to DEFECT_063).
->   PR #192.
-> - The EPIC numbering policy moved to `pkdocs`.
+> - **`0.26.2`, `0.26.3` and `0.27.0` are released.** `0.26.3` fixes
+>   DEFECT_064 and DEFECT_065. `0.27.0` adds `ProfileValue` (PR #193).
+> - **`pktoy-kuhn` is on `0.27.0`** (`v0.3.1`).
 > - `fn test_` 328, `#[deprecated]` 31, no new markers, issues unchanged
 >   (#49, #51). No open PRs.
->
-> - Second pass: every release, pin, tag and count above was checked again and
->   is unchanged. Finished items were taken out of the lists below.
 >
 > Older pass notes are in git history.
 
@@ -43,17 +40,22 @@ next one with `/goal`.
 
 Started work first, then bugs, then blockers, then planned EPICs.
 
-1. **Release `0.26.3`.** It fixes DEFECT_061 to DEFECT_065, so `0.26.2` needs
-   no release of its own. Left: commit, push, wait for CI, then tag.
+1. 🤖 **Fix positions in recorded hands.** With an empty button chair, no
+   player gets a position. With an empty small-blind chair, positions shift by
+   one. So player stats by position are wrong. Same fault as DEFECT_062 and
+   DEFECT_065, which fixed only the bots. Read again in source 2026-12-27, not
+   run (`src/analysis/player_stats.rs:378-396`,
+   `src/hand_history.rs:1520-1547`).
 2. **Let Python users reach `Ev`.** `pkcore.py` `0.26.0` is on PyPI. 🤖 Left:
    `Ev`, `PotOdds`, `RangeEquity`, `BetSizings` and six more classes are
    missing from `python/pkcore/__init__.py`; `WinLoseDraw` has no
    constructor, so the `Ev` example in the docs fails; the `Ev.numerator`
-   help text has the old formula. Pin pkcore `0.26.3` at the same time.
-3. **Bump the other consumer pins to `0.26.3`** (after #1). All passed
-   `cargo check` on `0.26.0`; `0.26.1` to `0.26.3` change no API.
+   help text has the old formula. Pin pkcore `0.27.0` at the same time.
+3. **Bump the other consumer pins to `0.27.0`.** All passed `cargo check` on
+   `0.26.0`; `0.26.1` to `0.26.3` change no API and `0.27.0` only adds to it.
    `bowery` first (and publish it), then `bower`. Any order: `pkdealer`,
-   `pktui`, `pkarena0-web`, `pkkuhn-mental`, `pkgto-web`, `pkcore.js`.
+   `pktui`, `pkarena0-web`, `pktoy-leduc`, `pkkuhn-mental`, `pkgto-web`,
+   `pkcore.js`.
 4. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
    criterion 3 (F1–F6 are not raised again).
 5. **Fourth-block EPICs** — all still Planned, asked for by bowery:
@@ -93,8 +95,10 @@ Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
 
 ## Release follow-through
 
-- **The repo is at `0.26.3`, not yet tagged or published.** `0.26.1` is the
-  latest on crates.io.
+- **`0.27.0` is the latest**, tagged and on crates.io. It adds an API and
+  changes no results.
+- **`0.26.3` changes play, not builds:** Omaha bots after the flop; bot
+  positions with a dead small blind.
 - **`0.26.2` changes play, not builds:** `Dealer` drops broke players; bot
   positions with a dead button; Omaha bots before the flop.
 - **`0.26.1` changes results, not builds:** `Ev` with draws, turn odds,
@@ -109,7 +113,7 @@ Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
   `HUPResult`, `Connect`, `Sqlable`) and needs Rust 1.100.1. Consumers
   that use `store` must move to `rusqlite` 0.43 when they bump.
 - **Missing tags:** `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`, `v0.25.4`.
-- **Consumer pins** (read 2026-12-26): pktoy-kuhn, pktoy-leduc,
+- **Consumer pins** (read 2026-12-27): pktoy-kuhn `0.27.0`; pktoy-leduc,
   pkcore.py `0.26.0`; pkdealer, pktui, pkarena0-web, bowery (`0.4.0`), bower
   `0.25.1`; pkkuhn-mental `0.23`; pkgto-web, pkcore.js `0.11.0`. pkmental
   and pksrv follow the source. Paused: pkwasm, pkodds, pkrange.
@@ -193,7 +197,7 @@ documentation. **EPIC-19a** is an exploratory note.
 
 Full detail in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md). ~~Remove the `RUSTSEC-2026-0543` (`chrono`) ignore in
 `deny.toml` by dropping the `clap-repl` dev-dependency~~ — done in `0.20.11`. No new
-markers (2026-12-26). **🤖 Review last re-run
+markers (2026-12-27). **🤖 Review last re-run
 2026-12-19:** of 73 open findings, 0 fixed, several partly fixed (rescoped
 in place); 6 new. The two confirmed by hand are fixed in `0.25.1`:
 ~~`PokerSession::begin_hand` is not atomic~~
@@ -215,7 +219,7 @@ The ones that read as more than cleanup:
   change results are fixed in `0.26.1` and `0.26.2` (DEFECT_057 to
   DEFECT_063). (The `HashSet` order issue is fixed in `0.20.9`.)
 - **🤖 Recorded hands lose positions with an empty blind or button chair**
-  (`src/analysis/player_stats.rs`, `src/hand_history.rs`). The bots are fixed.
+  — see **Do next** #1.
 - **328 `fn test_` names** in `src/` against the no-prefix house rule.
 - **New: free functions in `src/hand_history/check.rs`** (about 15, all
   private). Named by `DEFECT_051`. Not breaking to move.
@@ -248,7 +252,7 @@ Not authored by the user. Keep, edit, or delete.
   in the same breaking release as the 25.
 - 🤖 **Rename `EPIC-93`, `EPIC-123`, `EPIC-124a`, `EPIC-127`, `EPIC-128` and
   `EPIC-129` with `-CLOSED`.**
-- 🤖 **Review the `0.26.0` code.** About 5,000 new lines in
+- 🤖 **Review the `0.26.0` and `0.27.0` code.** About 5,400 new lines in
   `src/analysis/tabular/`, `src/analysis/gto/` and `src/games/`. The last
   deep review (2026-12-19) did not see them.
 - 🤖 **Flip EPIC-81's blocker row**
