@@ -370,30 +370,7 @@ impl StatsRegistry {
             return;
         }
 
-        // Translate physical seat indices to logical (button-relative) ones
-        // before handing to `Position::from_seat`, which assumes contiguous
-        // logical seating. Sparse `players` (e.g. after seat 3 was eliminated)
-        // would otherwise underflow when `button > seat + seat_count`.
-        // Same pattern as `TableSnapshot::from_table` and `hand_has_position`.
-        let button_phys = hand.table.button.unwrap_or(0);
-        let mut occupied: Vec<u8> = hand.players.iter().map(|p| p.seat).collect();
-        occupied.sort_unstable();
-        let Ok(seat_count) = u8::try_from(occupied.len()) else {
-            return;
-        };
-        let button_logical: Option<u8> = occupied
-            .iter()
-            .position(|&s| s == button_phys)
-            .and_then(|p| u8::try_from(p).ok());
-        let seat_to_pos: HashMap<u8, Position> = hand
-            .players
-            .iter()
-            .filter_map(|p| {
-                let logical_idx = occupied.iter().position(|&s| s == p.seat)?;
-                let logical = u8::try_from(logical_idx).ok()?;
-                Position::from_seat(logical, button_logical?, seat_count).map(|pos| (p.seat, pos))
-            })
-            .collect();
+        let seat_to_pos = hand.positions();
 
         // Hands dealt + PFR opportunity per seated player with an id.
         for (seat, id) in &seat_to_id {
@@ -1394,6 +1371,95 @@ mod tests {
         assert!((s.aggression_factor().unwrap() - 3.0).abs() < 1e-9);
         // Aggression freq = 3 / (3+1+0) = 0.75
         assert!((s.aggression_freq().unwrap() - 0.75).abs() < 1e-9);
+    }
+
+    struct EmptyChairs;
+
+    impl EmptyChairs {
+        /// Seats the three players of [`build_simple_hand`] at `seats`.
+        fn reseat(hand: &mut HandHistory, seats: [u8; 3], button: u8) {
+            hand.table.button = Some(button);
+            for player in &mut hand.players {
+                player.seat = seats[player.seat as usize];
+            }
+            for action in &mut hand.streets.as_mut().unwrap().preflop.as_mut().unwrap().actions {
+                action.seat = seats[action.seat as usize];
+            }
+        }
+
+        fn actions_at(registry: &StatsRegistry, player: Uuid, pos: Position) -> ActionCounts {
+            registry.get(player).unwrap().by_position[pos as usize - 1].clone()
+        }
+    }
+
+    /// `DEFECT_066`: the button is on empty seat 1, so the player at seat 0,
+    /// who acts last, has the button position.
+    #[test]
+    fn ingest_hand_with_a_dead_button_keeps_the_positions() {
+        let (btn, sb, bb) = (id(), id(), id());
+        let mut hand = build_simple_hand(btn, sb, bb);
+        EmptyChairs::reseat(&mut hand, [0, 2, 4], 1);
+
+        let mut registry = StatsRegistry::new();
+        registry.ingest_hand(&hand);
+
+        for (player, pos) in [(btn, Position::BTN), (sb, Position::SB), (bb, Position::BB)] {
+            assert_ne!(
+                ActionCounts::default(),
+                EmptyChairs::actions_at(&registry, player, pos),
+                "{pos}"
+            );
+        }
+    }
+
+    /// `DEFECT_066`: empty seat 1 owed the small blind. The next player posts
+    /// the big blind, and the one after is first to act.
+    #[test]
+    fn ingest_hand_with_a_dead_small_blind_does_not_shift_the_positions() {
+        let (btn, bb, utg) = (id(), id(), id());
+        let mut hand = build_simple_hand(btn, bb, utg);
+        EmptyChairs::reseat(&mut hand, [0, 2, 3], 0);
+        hand.streets.as_mut().unwrap().preflop.as_mut().unwrap().actions = vec![
+            act(1, None, ActionType::Post, Some(0.0)),
+            act(2, Some(bb), ActionType::Post, Some(100.0)),
+            act(3, Some(utg), ActionType::Raise, Some(300.0)),
+            act(0, Some(btn), ActionType::Fold, None),
+            act(2, Some(bb), ActionType::Fold, None),
+        ];
+
+        let mut registry = StatsRegistry::new();
+        registry.ingest_hand(&hand);
+
+        for (player, pos) in [(btn, Position::BTN), (bb, Position::BB), (utg, Position::UTG)] {
+            assert_ne!(
+                ActionCounts::default(),
+                EmptyChairs::actions_at(&registry, player, pos),
+                "{pos}"
+            );
+        }
+        assert_eq!(
+            ActionCounts::default(),
+            EmptyChairs::actions_at(&registry, bb, Position::SB)
+        );
+    }
+
+    #[test]
+    fn ingest_hand_without_a_button_has_no_positions() {
+        let btn = id();
+        let mut hand = build_simple_hand(btn, id(), id());
+        hand.table.button = None;
+
+        let mut registry = StatsRegistry::new();
+        registry.ingest_hand(&hand);
+
+        let stats = registry.get(btn).unwrap();
+        assert_eq!(1, stats.hands_dealt);
+        assert!(
+            stats
+                .by_position
+                .iter()
+                .all(|counts| *counts == ActionCounts::default())
+        );
     }
 
     /// Regression: a hand recorded after eliminations leaves sparse physical

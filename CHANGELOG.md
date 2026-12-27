@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.27.1] - 2026-12-27
+
+### Fixed
+
+- **Recorded hands keep the right positions when a chair is empty.** This
+  changes `StatsRegistry` counts by position and
+  `HandCollection::hands_by_position`. With the button on an empty chair, no
+  player had a position. The player before that chair now has the button
+  position. With a dead small blind, the positions moved by one. The player who
+  posts the big blind now has `BB`, and nobody has `SB`. The bots got the same
+  fixes in `0.26.2` and `0.26.3`
+  ([DEFECT_066](docs/defects/DEFECT_066_recorded_hands_lose_positions.md)).
+- **`StatsRegistry::ingest_hand` does not guess a missing button.** It used
+  seat 0. A hand with no recorded button now adds no counts by position.
+
 ## [0.27.0] - 2026-12-26
 
 ### Added
