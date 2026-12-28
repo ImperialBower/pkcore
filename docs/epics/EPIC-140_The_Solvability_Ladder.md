@@ -490,6 +490,20 @@ The default ladder, one dial moved at a time from the Kuhn or Leduc rung:
 - **Two private cards**, more than one board card, pot-limit and no-limit
   betting, three or more players.
 - **A novice fitted to human data.**
+- **The sampling race along the ranks dial.** *Added 2026-12-28, from the
+  measurements behind EPIC-141* (pkdocs
+  [`cfr-sampling-reference.md`](https://github.com/ImperialBower/pkdocs/blob/main/reference/cfr-sampling-reference.md)
+  § 3.7; a throwaway crate, not this game). On Leduc's rules with 3, 6 and 13
+  ranks, the order of vanilla CFR and the sampling solvers turns over: with 3
+  ranks vanilla leads from 10⁷ states, and with 13 it is behind external,
+  chance and outcome sampling at 10⁹. Public chance sampling is not in front
+  at any of the three. Two things follow for this EPIC, if the race is ever
+  run on `LadderGame`. The default ladder moves `ranks` from the Kuhn rung,
+  which has no board card; the race needs `ranks` moved from the Leduc rung.
+  And `LadderGame` should override EPIC-141's `public_outcomes` when
+  `board_cards` is 1. It deals by rank, so each branch of the board deal is
+  its own public outcome. That method also gives the public deals the stable
+  labels that "Luck share by total variance" above lacks.
 
 ---
 
@@ -561,7 +575,8 @@ The default ladder, one dial moved at a time from the Kuhn or Leduc rung:
   tabular solvers and `Convergence`).
 - **Related:** EPIC-131 (the fast engine would raise the state budget),
   EPIC-90 (superuser countermeasures, the other half of "humans worried
-  about bots").
+  about bots"), EPIC-141 (the sampling solvers; see Deferred, "The sampling
+  race along the ranks dial").
 
 ## Verification
 
