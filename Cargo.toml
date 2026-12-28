@@ -442,7 +442,7 @@ env_logger = "0.11.9"
 # and `check-purity` reads `cargo tree -e no-dev`, so this does not weaken the
 # purity gate.
 rayon = "1.11.0"
-reedline = "0.53"
+reedline = "0.54"
 serde_yaml_bw = "2.5"
 # Optional for the library (`json` / `csv`) but unconditional here, for the
 # round-trip tests that exercise serde derives through JSON and the pokerbench
