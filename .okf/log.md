@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-28
+* **Update**: `pktoy` replaces `pktoy-kuhn` and `pktoy-leduc` in [downstream repos](/ecosystem/downstream-repos.md); the toy-game pages were moved into one repository.
+
 ## 2026-12-26
 * **Update**: Added `bowery`, `bower` and `pkdocs` to [downstream repos](/ecosystem/downstream-repos.md), and pkdocs to [getting started](/getting-started.md).
 * **Update**: The [EPIC workflow](/processes/epic-workflow.md) now points to the EPIC numbering policy in pkdocs; it moved there from `ROADMAP.md`.

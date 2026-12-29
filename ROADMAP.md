@@ -26,8 +26,7 @@ A running poker table service where:
 | [pkdealer](https://github.com/ImperialBower/pkdealer) | Active (Phase 1 complete) | All 15 `DealerService` RPCs (`SeatPlayer`, `StartHand`, `Act`, `GetStatus`, `StreamEvents`, etc.) wired to `pkcore::Dealer`; `tokio::sync::broadcast` event streaming working; workspace = `proto`, `service`, `client` crates |
 | pkbot | Consolidated into pkcore | Bot personality work (originally planned as a standalone crate) lives in `pkcore::bot` — `BotProfile`, `Playbook`, `RuleBasedDecider`, `ExploitativeDecider`, `SimTable`, YAML profiles in `data/bots/` |
 | [pkgto-web](https://github.com/ImperialBower/pkgto-web) | Active | WASM preflop equity analyzer; single `analyze_gto` function, deployed to GitHub Pages |
-| [pktoy-kuhn](https://github.com/ImperialBower/pktoy-kuhn) | Active | Kuhn poker web app (EPIC-17 lineage), deployed to GitHub Pages. Was `pkkuhn-web` |
-| [pktoy-leduc](https://github.com/ImperialBower/pktoy-leduc) | Active | Leduc hold'em web app: play, train a strategy, read it (EPIC-127a), deployed to GitHub Pages. Was `pkleduc-web` |
+| [pktoy](https://github.com/ImperialBower/pktoy) | Active | Toy games that teach solver math, one site on [GitHub Pages](https://imperialbower.github.io/pktoy/): the three-card cycle, Kuhn (EPIC-17 lineage) and Leduc (EPIC-127a). Was `pktoy-cycle`, `pktoy-kuhn` and `pktoy-leduc` |
 | [bowery](https://github.com/ImperialBower/bowery) | Active | `<bowery-table>`, one wasm poker table control for any web page |
 | [bower](https://github.com/ImperialBower/bower) | Active | Book-driven repository generation and publishing; embeds and checks bowery tables |
 | [pkdocs](https://github.com/ImperialBower/pkdocs) | Active | Documents that no single repository owns: cross-repo concepts, specs for repos that do not exist yet, shared reference notes |

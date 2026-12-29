@@ -250,7 +250,7 @@ pub trait ExtensiveGame {
 public card, so two Kings share a key. `KuhnGame` keeps the default.
 
 **Why a provided method.** Every game written today keeps working, in pkcore
-and outside it (`pktoy-cycle/src/cycle.rs:127`). A game that says nothing has
+and outside it (`pktoy/games/cycle/src/cycle.rs:127`). A game that says nothing has
 no public deal, and public chance sampling on it is vanilla.
 
 **Why keys and not a flag.** A flag would say that Leduc's second deal is
@@ -436,7 +436,7 @@ impl GamePath {
 `Cfr` and the four sampling solvers implement `Traced`. `FictitiousPlay` does
 not.
 
-**Why this is in pkcore.** pktoy-leduc EPIC-170 draws which deals, boards and
+**Why this is in pkcore.** pktoy EPIC-170 draws which deals, boards and
 betting lines one walk reached. Only the solver knows. A page that copied the
 solver's draws from outside would have to copy its order of work as well.
 
@@ -628,7 +628,7 @@ table by iteration says nothing about these solvers.
 
 ## Dependencies
 
-- **Blocks:** pktoy-leduc EPIC-170 (the page that shows the four walks). It
+- **Blocks:** pktoy EPIC-170 (the page that shows the four walks). It
   needs a release with this EPIC in it.
 - **Built on:** EPIC-128 (the table, the trait, `Cfr`, `ExternalSampling`,
   the bench), EPIC-127 (`ExtensiveGame`, Leduc, best response).

@@ -17,8 +17,7 @@ the audit targets of the [release audit](/processes/release-audit.md):
 | `pkpy` | Python bindings/consumers of pkcore. |
 | `pknotebook` | Notebook-based analysis built on pkcore. |
 | `pkgto-web` | GTO analysis web app. |
-| `pktoy-kuhn` | Kuhn poker web app (EPIC-17 lineage). Was `pkkuhn-web`. |
-| `pktoy-leduc` | Leduc hold'em web app: play, train a strategy, read it (EPIC-127a). Was `pkleduc-web`. |
+| `pktoy` | One site of toy games that teach solver math: the three-card cycle, Kuhn (EPIC-17 lineage) and Leduc (EPIC-127a). Was `pktoy-cycle`, `pktoy-kuhn` and `pktoy-leduc`. |
 | `pkarena0-web` | Arena web app. |
 | `bowery` | `<bowery-table>`, a wasm poker table control for any web page. |
 | `bower` | Book-driven repository generation and publishing. Pins pkcore and `bowery`. |
