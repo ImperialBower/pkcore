@@ -1931,14 +1931,20 @@ impl Table {
         self.event_log.push(action);
     }
 
-    /// Whether this hand has its small blind. The log holds every hand, so the
+    /// Whether this hand has its small blind, or its antes in Stud and Razz,
+    /// which have no blinds (`DEFECT_067`). The log holds every hand, so the
     /// search stops where this one starts.
     fn have_posted_blinds(&self) -> bool {
+        let is_stud = matches!(self.game.family(), GameFamily::StudHi | GameFamily::Razz);
         self.event_log
             .iter()
             .rev()
             .take_while(|action| !matches!(action, TableAction::NewHand | TableAction::ResetTable))
-            .any(|action| matches!(action, TableAction::ForcedBetSmallBlind(_, _)))
+            .any(|action| match action {
+                TableAction::ForcedBetSmallBlind(_, _) => true,
+                TableAction::BetAnteForced(_, _) => is_stud,
+                _ => false,
+            })
     }
 
     /// Which betting round the board says we are on.
@@ -2358,6 +2364,9 @@ impl Table {
     /// can land on an empty chair. Moving the button one chair at a time does
     /// not do that when chairs are empty (`DEFECT_044`).
     ///
+    /// After [`Self::abort_hand`] the refunded big blind is still owed, so it
+    /// stays on that player (`DEFECT_068`).
+    ///
     /// # Examples
     ///
     /// ```
@@ -2378,7 +2387,11 @@ impl Table {
     /// ```
     pub fn button_up(&mut self) {
         let size = self.seats.size().max(1);
-        let target = self.next_occupied_seat_after(self.last_big_blind(), 1);
+        let (target, is_owed) = self.next_big_blind();
+        if is_owed && self.determine_big_blind() == target {
+            self.log(TableAction::MoveButton(self.button));
+            return;
+        }
         let start = self.button;
         for _ in 0..size {
             self.button = (self.button + 1) % size;
@@ -2397,21 +2410,37 @@ impl Table {
         self.log(TableAction::MoveButton(self.button));
     }
 
-    /// The big blind `button_up` moves on from: the last one posted, unless
-    /// the button has moved since, in which case the one the button now gives.
+    /// The seat `button_up` moves the big blind to, and whether that seat owes
+    /// it from an aborted hand.
     ///
+    /// It is the player after the last one who posted it, unless the button has
+    /// moved since, in which case the player after the one the button now gives.
     /// The posted seat wins over the derived one because the player on it may
-    /// have left since; the big blind then moves to the next player after that
-    /// chair, and the small blind they would have posted is dead.
-    fn last_big_blind(&self) -> u8 {
+    /// have left since; the small blind they would have posted is then dead.
+    ///
+    /// An aborted hand refunds its big blind, so that seat is next again
+    /// (`DEFECT_068`). A button move made for an aborted hand does not count.
+    fn next_big_blind(&self) -> (u8, bool) {
+        let mut in_aborted_hand = false;
+        let mut is_after_abort = false;
         for action in self.event_log.iter().rev() {
             match action {
-                TableAction::ForcedBetBigBlind(seat, _) => return *seat,
-                TableAction::MoveButton(_) => break,
+                TableAction::HandAborted(_) => {
+                    in_aborted_hand = true;
+                    is_after_abort = true;
+                }
+                TableAction::NewHand | TableAction::ResetTable => in_aborted_hand = false,
+                TableAction::ForcedBetBigBlind(seat, _) if in_aborted_hand => {
+                    let size = self.seats.size().max(1);
+                    let before = if *seat == 0 { size - 1 } else { seat - 1 };
+                    return (self.next_occupied_seat_after(before, 1), true);
+                }
+                TableAction::ForcedBetBigBlind(seat, _) => return (self.next_occupied_seat_after(*seat, 1), false),
+                TableAction::MoveButton(_) if !is_after_abort => break,
                 _ => {}
             }
         }
-        self.determine_big_blind()
+        (self.next_occupied_seat_after(self.determine_big_blind(), 1), false)
     }
 
     /// Resets the table for a new hand: mucks cards, resets states, returns
@@ -5727,6 +5756,15 @@ mod casino__table_tests {
             table
         }
 
+        /// One hand that everybody folds.
+        fn play(table: &mut Table) {
+            table.act().unwrap();
+            while !table.is_game_over() {
+                table.act_fold(table.next_to_act()).unwrap();
+            }
+            table.end_hand().unwrap();
+        }
+
         /// The big blind after each of `moves` calls to `button_up`.
         fn big_blinds(table: &mut Table, moves: usize) -> Vec<u8> {
             (0..moves)
@@ -5812,6 +5850,52 @@ mod casino__table_tests {
         assert_eq!(3, table.determine_big_blind());
 
         assert_eq!(vec![5, 0], DeadButton::big_blinds(&mut table, 2));
+    }
+
+    /// `DEFECT_068`: an aborted hand refunds its big blind, so the player who
+    /// posted it still owes one.
+    #[test]
+    fn button_up_after_an_aborted_hand_does_not_skip_the_big_blind() {
+        let mut table = DeadButton::table(6, &[0, 1, 3, 5], 0);
+        assert_eq!(3, table.determine_big_blind());
+        DeadButton::play(&mut table);
+        for _ in 0..2 {
+            table.act_new_hand();
+            table.button_up();
+            table.act_forced_bets().unwrap();
+            assert_eq!(5, table.determine_big_blind());
+            table.abort_hand().unwrap();
+        }
+
+        assert_eq!(vec![5, 0], DeadButton::big_blinds(&mut table, 2));
+    }
+
+    /// `DEFECT_068`: a hand that is aborted before the big blind is posted
+    /// leaves the last completed hand in charge.
+    #[test]
+    fn button_up_after_a_hand_aborted_with_no_blinds_moves_one_player() {
+        let mut table = DeadButton::table(6, &[0, 1, 3, 5], 0);
+        DeadButton::play(&mut table);
+        table.act_new_hand();
+        table.button_up();
+        table.abort_hand().unwrap();
+
+        assert_eq!(vec![5, 0], DeadButton::big_blinds(&mut table, 2));
+    }
+
+    /// `DEFECT_067`: these games have no small blind, so the ante says that the
+    /// forced bets are in.
+    #[test]
+    fn act_takes_the_ante_once_in_stud_and_razz() {
+        for mut table in [make_three_player_stud_table(), make_three_player_razz_table()] {
+            for _ in 0..3 {
+                table.act().unwrap();
+                assert_eq!(6, table.effective_pot());
+            }
+            table.abort_hand().unwrap();
+            table.act().unwrap();
+            assert_eq!(6, table.effective_pot(), "the next hand has its own ante");
+        }
     }
 
     /// A freshly built table holds a whole deck and nothing else.

@@ -29,7 +29,8 @@ struct Args {
     /// The folder with the `*.subgame.json` files.
     #[arg(long, default_value = "tests/fixtures/oracle/river")]
     spots: PathBuf,
-    /// Where the other solver writes its strategies.
+    /// Where the other solver writes its strategies. With `--record`, each good
+    /// one is then copied beside its spot.
     #[arg(long, default_value = "target/oracle")]
     out: PathBuf,
     /// Write the answers beside the spots, as the recordings that
@@ -137,8 +138,8 @@ impl CrossCheck {
         let pot = subgame.pot as f64;
         let target = pot / 1_000.0;
 
-        let folder = if args.record { &args.spots } else { &args.out };
-        let dump = folder.join(format!("{name}.dump.json"));
+        std::fs::create_dir_all(&args.out)?;
+        let dump = args.out.join(format!("{name}.dump.json"));
         // An old file must not pass for a new answer.
         if dump.exists() {
             std::fs::remove_file(&dump)?;
@@ -163,17 +164,19 @@ impl CrossCheck {
         }
         let stdout = String::from_utf8_lossy(&output.stdout);
         let printed = Printed::parse(&stdout).ok_or_else(|| format!("{name}: cannot read {stdout}"))?;
+        let theirs = OracleProfile::from_json_str(&std::fs::read_to_string(&dump)?)?;
+        // Only now: a run that fails must leave the old recording.
         if args.record {
+            std::fs::copy(&dump, args.spots.join(format!("{name}.dump.json")))?;
             let answer = serde_json::json!({
                 "exploitability": printed.exploitability,
                 "iterations": printed.iterations,
                 "target": target,
             });
             let text = serde_json::to_string_pretty(&answer)? + "\n";
-            std::fs::write(folder.join(format!("{name}.oracle.json")), text)?;
+            std::fs::write(args.spots.join(format!("{name}.oracle.json")), text)?;
         }
 
-        let theirs = OracleProfile::from_json_str(&std::fs::read_to_string(&dump)?)?;
         let (config, oop, ip) = subgame.to_solver_config()?;
         let mut solver = Solver::new_weighted(config.with_target_exploitability(0.005 * pot), oop, ip)?;
         solver.solve();

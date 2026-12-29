@@ -64,7 +64,8 @@ pub struct Subgame {
     #[serde(default = "Subgame::default_all_in")]
     pub include_all_in: bool,
     /// The most bets and raises in the round. The first bet counts as one.
-    /// Default: `1000`, which is no limit in practice.
+    /// `0` acts like `1`, as in `poker_solver`. Default: `1000`, which is no
+    /// limit in practice.
     #[serde(default = "Subgame::default_max_raises")]
     pub max_raises: u32,
     /// Size lists for one player in one situation.
@@ -724,6 +725,22 @@ mod analysis__gto__subgame_tests {
     #[test]
     fn raises_are_refused_by_name() {
         assert_eq!(Fixture::refusal(|subgame| subgame.max_raises = 2), Unsupported::Raises);
+    }
+
+    /// `poker_solver` offers the first bet at 0 too. Measured, in
+    /// `docs/EPIC-129_RESULTS.md`.
+    #[test]
+    fn zero_raises_is_the_same_game_as_one() {
+        let export = |max_raises: u32| {
+            let mut subgame = Fixture::subgame();
+            subgame.max_raises = max_raises;
+            let (config, oop, ip) = subgame.to_solver_config().unwrap();
+            crate::analysis::gto::solver::Solver::new_weighted(config, oop, ip)
+                .unwrap()
+                .export_profile()
+                .unwrap()
+        };
+        assert_eq!(export(0), export(1));
     }
 
     #[test]

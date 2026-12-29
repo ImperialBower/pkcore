@@ -403,15 +403,15 @@ rest._
 
 ### 🤖 2026-12-28 — review of the `0.26.0` to `0.27.1` code
 
-_Range `0dc19975^..29798db0`. The first five were reproduced with a throwaway
-program on 2026-12-28. The sixth was read only._
+_Range `0dc19975^..29798db0`. Six findings: four fixed on 2026-12-29, two not
+bugs._
 
-- [ ] 🤖 **A river spot with `max_raises: 0` is solved with bets** — `Subgame::to_solver_config` refuses only `max_raises > 1`, so a no-bet game gets the tree `["c", "b200"]`. Suggested: refuse 0, or build a check-only tree. (`src/analysis/gto/subgame.rs:390`)
-- [ ] 🤖 **Extreme weights give a wrong exploitability with no error** — with every weight `1e-200` it is `NaN`; with one range at `1e308` it is `0`, which looks like a perfect solve. Only the ratio should matter. Suggested: divide each range by its largest weight. (`src/analysis/gto/solver.rs:989`)
-- [ ] 🤖 **A zero-weight hand fails the oracle cross-check** — `Subgame::validate` allows weight 0, `new_weighted` drops the hand, and `import_profile` then refuses the other solver's full hand list. Suggested: ignore the rows of weightless hands. (`src/analysis/gto/oracle.rs:272`)
-- [ ] 🤖 **A failed `Dealer::start_hand` skips a player's big blind** — the aborted `ForcedBetBigBlind` stays in the log and `last_big_blind` reads it. Same cause as "An aborted hand still moves the big blind" below, now proved. Suggested: skip hands that end in `HandAborted`. (`src/casino/table.rs:2406`, `src/casino/dealer.rs:354`)
-- [ ] 🤖 **`Table::act()` takes the ante again on every call in Stud and Razz** — older than this range. `have_posted_blinds` looks for a small blind, which these games never post: pot 30, 60, 90 after three calls. `PokerSession` has its own stud path. Suggested: count `BetAnteForced` for these games. (`src/casino/table.rs:1936`, `src/casino/table/actions.rs:28`)
-- [ ] 🤖 **A failed `make oracle-record` deletes a committed fixture** — the example removes the old dump before it runs the oracle, and `tests/oracle_river.rs` needs that file to compile. `git` can restore it. Suggested: write to the output folder first, then copy. (`examples/oracle_river.rs:144`)
+- [x] 🤖 ~~**`Table::act()` takes the ante again in Stud and Razz**~~ — fixed in `0.27.2` ([DEFECT_067](defects/DEFECT_067_act_takes_the_ante_again.md)).
+- [x] 🤖 ~~**A failed `Dealer::start_hand` skips a player's big blind**~~ — fixed in `0.27.2` ([DEFECT_068](defects/DEFECT_068_aborted_hand_skips_a_big_blind.md)).
+- [x] 🤖 ~~**Extreme weights give a wrong exploitability with no error**~~ — fixed in `0.27.2` ([DEFECT_069](defects/DEFECT_069_extreme_weights_break_the_solver.md)).
+- [x] 🤖 ~~**A failed `make oracle-record` deletes a committed fixture**~~ — fixed in `0.27.2`.
+- 🤖 **Not a bug: `max_raises: 0` is solved with bets.** `poker_solver` does the same: `0` acts like `1` ([`EPIC-129_RESULTS.md`](EPIC-129_RESULTS.md)). Now documented and tested.
+- 🤖 **Not a bug: a zero-weight hand fails the oracle cross-check.** `poker_solver` drops such hands from its dump, as pkcore does. A live run on 2026-12-29 agrees.
 
 ### 🤖 2026-12-23 — found during the plasticity audit
 
@@ -432,7 +432,7 @@ orchestrating session._
 - [x] ~~🤖 ✔ **`Table::end_hand` logs `EndHand` before it checks the hand is over**~~ — **FIXED** in `0.25.1` ([`DEFECT_055`](defects/DEFECT_055_refused_end_hand_writes_the_log.md)). Original: `self.log(TableAction::EndHand)` runs before `showdown()?`. A refused `end_hand` mid-hand still writes "Hand over." to the log, and the next `end_hand` writes a second one. Same class as DEFECT_053 ("a refusal writes nothing"), which `0.25.0` fixed only for out-of-turn actions. Suggested: check `is_game_over()` first, or log after `showdown()` succeeds. (`src/casino/table.rs:3258-3261`)
 - [ ] 🤖 **Pluribus export walks every hand in the log** — `Harvest::from(&Table)` ignores `NewHand`, `ResetTable` and `HandAborted`, and the log is never trimmed. After 2+ hands, `TryFrom<&Table> for Pluribus` joins every hand: a seat gets 4+ hole cards, and the cumulative `r<amount>` in hand 2 includes hand 1's bets; aborted hands are exported too. `0.25.0` now logs the `NewHand` marker needed to fix it. Suggested: reset `earlier`, `street`, `events`, `dealt`, `board_cards` on `NewHand`, or harvest only after the last `NewHand`; add a two-hand test. Confidence 72%. (`src/analysis/nubibus.rs:539-609`)
 - [ ] 🤖 **`SimTable::run_hand` bypasses the new session events** — it does not call `act_shuffle_deck_with` / `act_new_hand`, so its log has no `ShuffleDeck`/`NewHand`, and it calls `table.button_up()` directly. A mid-hand `?` error leaves the table mid-hand with no `abort_hand`, so the next `run_hand` reshuffles with chips committed. Suggested: `act_shuffle_deck_with(&mut self.seed_rng)` + `act_new_hand()` (same RNG stream), and `abort_hand()` on error. Confidence 70%. (`src/bot/sim.rs:593`, `:617`)
-- [ ] 🤖 **An aborted hand still moves the big blind** — `last_big_blind` scans back for the last `ForcedBetBigBlind` and does not see a following `HandAborted`, so `advance_button` after `abort_hand` skips that player's big blind. Nothing enforces "never call both `advance_button` and `table.button_up()`". Suggested: skip a `ForcedBetBigBlind` that is followed by `HandAborted`, or document that an aborted hand counts. Confidence 65% (below the bar; fragile pattern). (`src/casino/session.rs:337-341`, `src/casino/table.rs:2402-2411`)
+- [x] 🤖 _Fixed in `0.27.2` ([DEFECT_068](defects/DEFECT_068_aborted_hand_skips_a_big_blind.md))._ **An aborted hand still moves the big blind** — `last_big_blind` scans back for the last `ForcedBetBigBlind` and does not see a following `HandAborted`, so `advance_button` after `abort_hand` skips that player's big blind. Nothing enforces "never call both `advance_button` and `table.button_up()`". Suggested: skip a `ForcedBetBigBlind` that is followed by `HandAborted`, or document that an aborted hand counts. Confidence 65% (below the bar; fragile pattern). (`src/casino/session.rs:337-341`, `src/casino/table.rs:2402-2411`)
 - [ ] 🤖 **Solver determinism only half-applied** — `build_hand_pairs` uses the sorted, board-filtered `sorted_hands`, but `build_strategy_sum` still builds from the unsorted, unfiltered `Combos` iterators, so it makes entries for hands that conflict with the board. No result differs today; a future sum across the map would bring back run-to-run drift. Suggested: build from `Solver::sorted_hands(range, board_cards)`. Confidence 55% (below the bar; fragile pattern). (`src/analysis/gto/solver.rs:1555-1556`)
 
 
