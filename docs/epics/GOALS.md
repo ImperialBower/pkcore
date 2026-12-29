@@ -22,7 +22,7 @@ Set: 2026-12-28
 
 | ID | Deliverable | Show | Status |
 |---|---|---|---|
-| D-7 | The README leads to the toy pages and to the solver commands | Run: `sed -n 1,60p README.md`<br>See: the play links `https://imperialbower.github.io/pktoy-kuhn/` and `https://imperialbower.github.io/pktoy-leduc/`, and the commands `--example toy_bench` and `make oracle-river` | todo |
+| D-7 | The README leads to the toy pages and to the solver commands | Run: `sed -n 1,60p README.md`<br>See: the play links `https://imperialbower.github.io/pktoy/kuhn/` and `https://imperialbower.github.io/pktoy/leduc/`, and the commands `--example toy_bench` and `make oracle-river` | todo |
 | D-8 | The README ends where the use ends | Run: `wc -l README.md; grep -c -e '^## TODO' -e '^## Potential Libraries' -e '^## TMI' README.md`<br>See: 600 lines or fewer (774 today), then a count of `0` (3 today). The text that left is in `docs/` | todo |
 | D-9 | The root holds project files only | Run: `git ls-files ':(glob)*'`<br>See: 21 names or fewer (24 today). None is `pkcore-v0.7.0.epub`, `DIARY.md` or `DIARY_LINKED.md` | todo |
 | D-10 | The security policy names the current version, and a check keeps it so | Run (new): `make check-docs`<br>See: `OK: SECURITY.md supports 0.NN.x`, where `0.NN` is the minor version in `Cargo.toml`. With a wrong number in `SECURITY.md`, the command fails | todo |
@@ -35,7 +35,7 @@ Status is `todo`, `doing`, or `shown <YYYY-MM-DD> <short commit>`.
 
 - Do not build the fast loop (the range-at-once walk of EPIC-131) or any other part of the pksolver block. The raise in D-12 is the one exception.
 - Do not read or copy `poker_solver` code to write pkcore code. Run it as an oracle only. Do not vendor it, and do not add it to `make ayce` or to CI.
-- Do not change the toy repos (`pktoy-kuhn`, `pktoy-leduc`), and do not build a new page. This goal is for this repo.
+- Do not change the toy repo (`pktoy`), and do not build a new page. This goal is for this repo.
 - Do not fix the `Pile` trait, and do not split large files such as `src/games/razz/california.rs`.
 - Do not add a dependency. The default build does not change.
 - Do not change an existing test or loosen a tolerance to make a check pass.

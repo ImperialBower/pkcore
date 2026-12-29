@@ -10,7 +10,7 @@
 > **What changed since the last pass (`7140b631`, 2026-12-27):**
 >
 > - **No code change.** Only docs.
-> - **EPIC-141, The Sampling Family, is drafted.** Planned. `pktoy-leduc`
+> - **EPIC-141, The Sampling Family, is drafted.** Planned. `pktoy`
 >   EPIC-170 waits for it.
 > - **`bowery` `main` is on pkcore `0.27.1`.** Not released yet.
 > - **PR #195 is open** (Dependabot, `reedline` 0.54, a dev-dependency). All
@@ -48,7 +48,7 @@ Started work first, then bugs, then blockers, then planned EPICs.
    adds to it, and `0.27.1` changes no API.
    `bowery` `main` has the pin, but its last tag (`v0.4.0`) does not:
    publish it, then bump `bower`. Any order: `pkdealer`,
-   `pktui`, `pkarena0-web`, `pktoy-leduc`, `pkkuhn-mental`, `pkgto-web`,
+   `pktui`, `pkarena0-web`, `pktoy`, `pkkuhn-mental`, `pkgto-web`,
    `pkcore.js`.
 2. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
    criterion 3 (F1–F6 are not raised again).
@@ -59,7 +59,7 @@ Started work first, then bugs, then blockers, then planned EPICs.
    same issue as the 🤖 "sequential seat sampling is not uniform" finding.
 4. **[EPIC-141 — The Sampling Family](epics/EPIC-141_The_Sampling_Family.md)** —
    Planned. Builds on EPIC-127 and EPIC-128, which are done, so nothing
-   blocks it. `pktoy-leduc` EPIC-170 waits for it. Then
+   blocks it. `pktoy` EPIC-170 waits for it. Then
    **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)**,
    Planned, also not blocked. `LadderGame` should override EPIC-141's
    `public_outcomes`, so 141 first is the easier order.
@@ -119,8 +119,8 @@ Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
   `HUPResult`, `Connect`, `Sqlable`) and needs Rust 1.100.1. Consumers
   that use `store` must move to `rusqlite` 0.43 when they bump.
 - **Missing tags:** `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`, `v0.25.4`.
-- **Consumer pins** (read 2026-12-28): pkcore.py, bowery
-  `0.27.1`; pktoy-kuhn, pktoy-leduc `0.27.0`; pkdealer, pktui, pkarena0-web, bower
+- **Consumer pins** (read 2026-12-28): pkcore.py, bowery, pktoy
+  `0.27.1`; pkdealer, pktui, pkarena0-web, bower
   `0.25.1`; pkkuhn-mental `0.23`; pkgto-web, pkcore.js `0.11.0`. pkmental
   and pksrv follow the source. Paused: pkwasm, pkodds, pkrange.
 - **`0.21.0` changes results, not builds:** `act_*` now returns
