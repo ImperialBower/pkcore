@@ -1,21 +1,21 @@
 # Backlog
 
-> Refreshed by the `/backlog` skill on **2026-12-27** (second pass) against
-> `main` @ `7140b631`, pkcore **`0.27.1`** (CI green, tagged, Release workflow
-> green; crates.io itself not read this pass).
-> Working tree clean. `CHANGELOG.md` has no `[Unreleased]` section (house rule).
-> Items tagged 🤖 are machine-proposed — review before adopting. Tech-debt
-> detail lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
+> Refreshed by the `/backlog` skill on **2026-12-28** against `main` @
+> `29798db0`, pkcore **`0.27.1`** (CI green, tagged; crates.io itself not read
+> this pass). Working tree clean before this pass. `CHANGELOG.md` has no
+> `[Unreleased]` section (house rule). Items tagged 🤖 are machine-proposed —
+> review before adopting. Tech-debt detail lives in
+> [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 >
-> **What changed since the last pass (`2e7c0ae0`, earlier 2026-12-27):**
+> **What changed since the last pass (`7140b631`, 2026-12-27):**
 >
-> - **`0.27.1` is released** (PR #194, DEFECT_066). The only code change.
-> - **`pktoy-leduc` `v0.3.0` is live** with its math page, on pkcore
->   `0.27.0`.
-> - **`pkcore.py` `0.27.0` is on PyPI**, on pkcore `0.27.1`. All 71 native
->   classes are exported.
-> - `fn test_` 328, `#[deprecated]` 31, no new markers, issues unchanged
->   (#49, #51). No open PRs.
+> - **No code change.** Only docs.
+> - **EPIC-141, The Sampling Family, is drafted.** Planned. `pktoy-leduc`
+>   EPIC-170 waits for it.
+> - **`bowery` `main` is on pkcore `0.27.1`.** Not released yet.
+> - **PR #195 is open** (Dependabot, `reedline` 0.54, a dev-dependency). All
+>   checks pass.
+> - `fn test_` 328, `#[deprecated]` 31, issues unchanged (#49, #51).
 >
 > Older pass notes are in git history.
 
@@ -46,7 +46,8 @@ Started work first, then bugs, then blockers, then planned EPICs.
 1. **Bump the other consumer pins to `0.27.1`.** All passed `cargo check` on
    `0.26.0`; `0.26.1` to `0.26.3` change no API, `0.27.0` only
    adds to it, and `0.27.1` changes no API.
-   `bowery` first (and publish it), then `bower`. Any order: `pkdealer`,
+   `bowery` `main` has the pin, but its last tag (`v0.4.0`) does not:
+   publish it, then bump `bower`. Any order: `pkdealer`,
    `pktui`, `pkarena0-web`, `pktoy-leduc`, `pkkuhn-mental`, `pkgto-web`,
    `pkcore.js`.
 2. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
@@ -56,9 +57,12 @@ Started work first, then bugs, then blockers, then planned EPICs.
    [EPIC-121](epics/EPIC-121_Hand_Categories.md),
    [EPIC-122](epics/EPIC-122_Exact_Equity.md). EPIC-122 Phase 4 is the
    same issue as the 🤖 "sequential seat sampling is not uniform" finding.
-4. **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)** —
+4. **[EPIC-141 — The Sampling Family](epics/EPIC-141_The_Sampling_Family.md)** —
    Planned. Builds on EPIC-127 and EPIC-128, which are done, so nothing
-   blocks it.
+   blocks it. `pktoy-leduc` EPIC-170 waits for it. Then
+   **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)**,
+   Planned, also not blocked. `LadderGame` should override EPIC-141's
+   `public_outcomes`, so 141 first is the easier order.
 5. **pksolver block start: [EPIC-130 Reference Spot](epics/EPIC-130_Reference_Spot.md)** —
    needs the `pksolver` repo (Work Item 0a). EPIC-129 now supplies its items
    1b and 1d. [EPIC-125](epics/EPIC-125_Dioxus_Spike.md) can run beside it.
@@ -115,8 +119,8 @@ Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
   `HUPResult`, `Connect`, `Sqlable`) and needs Rust 1.100.1. Consumers
   that use `store` must move to `rusqlite` 0.43 when they bump.
 - **Missing tags:** `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`, `v0.25.4`.
-- **Consumer pins** (read 2026-12-27, second pass): pkcore.py
-  `0.27.1`; pktoy-kuhn, pktoy-leduc `0.27.0`; pkdealer, pktui, pkarena0-web, bowery (`0.4.0`), bower
+- **Consumer pins** (read 2026-12-28): pkcore.py, bowery
+  `0.27.1`; pktoy-kuhn, pktoy-leduc `0.27.0`; pkdealer, pktui, pkarena0-web, bower
   `0.25.1`; pkkuhn-mental `0.23`; pkgto-web, pkcore.js `0.11.0`. pkmental
   and pksrv follow the source. Paused: pkwasm, pkodds, pkrange.
 - **`0.21.0` changes results, not builds:** `act_*` now returns
@@ -149,6 +153,9 @@ Read each EPIC before trusting it as a plan.
   Planned, nothing built. A game with dials
   and a harness that compares small poker variants: size, cost to solve,
   and hands before a solver's edge shows over luck. Opens the fifth block.
+- **[EPIC-141 — The Sampling Family](epics/EPIC-141_The_Sampling_Family.md)** —
+  Planned, nothing built. Chance sampling, outcome sampling and public
+  chance sampling behind `tabular`, plus a count of public states.
 - **EPIC-125 — Dioxus Spike** — Planned, nothing built. Spike: example apps
   and a verdict, no pkcore API.
 - **EPIC-130–139 — the pksolver block** — Reference Spot, Vectorised
@@ -199,7 +206,7 @@ documentation. **EPIC-19a** is an exploratory note.
 
 Full detail in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md). ~~Remove the `RUSTSEC-2026-0543` (`chrono`) ignore in
 `deny.toml` by dropping the `clap-repl` dev-dependency~~ — done in `0.20.11`. No new
-markers (2026-12-27, second pass). **🤖 Review last re-run
+markers (2026-12-28). **🤖 Review last re-run
 2026-12-19:** of 73 open findings, 0 fixed, several partly fixed (rescoped
 in place); 6 new. The two confirmed by hand are fixed in `0.25.1`:
 ~~`PokerSession::begin_hand` is not atomic~~
@@ -232,7 +239,8 @@ The ones that read as more than cleanup:
   (`enhancement`, 2026-03-11).
 - [#49 — Client Event Shorthand Message](https://github.com/ImperialBower/pkcore/issues/49)
   (2026-02-25).
-- No open PRs. Dependabot PRs #176–#179 merged 2026-11-29.
+- [PR #195](https://github.com/ImperialBower/pkcore/pull/195) — Dependabot,
+  `reedline` 0.53 to 0.54 (dev-dependency). All checks pass.
 
 Neither issue is referenced by any EPIC. Confirm they are still wanted, or
 close them.
@@ -252,10 +260,9 @@ Not authored by the user. Keep, edit, or delete.
   in the same breaking release as the 25.
 - 🤖 **Rename `EPIC-93`, `EPIC-123`, `EPIC-124a`, `EPIC-127`, `EPIC-128` and
   `EPIC-129` with `-CLOSED`.**
-- 🤖 **Review the `0.26.0`, `0.27.0` and `0.27.1` code.** About 5,400 new
-  lines in `src/analysis/tabular/`, `src/analysis/gto/` and `src/games/`,
-  plus the DEFECT_066 change in `src/analysis/player_stats.rs` and
-  `src/hand_history.rs`. The last deep review (2026-12-19) did not see them.
+- 🤖 **Fix the six findings of the 2026-12-28 review** (`0.26.0` to `0.27.1`
+  code). Five are reproduced. Start with the ante that `Table::act()` takes
+  again in Stud and Razz. See [`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 - 🤖 **Tag the merge commit, not the branch commit, when a PR is squashed.**
   `v0.27.1` is off `main` (see **Release follow-through**). Leave that tag
   where it is: it is published.
@@ -263,7 +270,7 @@ Not authored by the user. Keep, edit, or delete.
   (`docs/epics/EPIC-81_Ckc_Rs_Dependency.md:15`). `ckc-rs` `0.2.0` has been
   on crates.io since 2026-09-19. Eighth pass open.
 - 🤖 **Add the missing rows to `ROADMAP.md`'s pkcore Epics table** — 81, 83,
-  84, 85, 88, 90, 91, 93, 94, 120–122, 124–129, and 130–140.
+  84, 85, 88, 90, 91, 93, 94, 120–122, 124–129, and 130–141.
 - 🤖 **Fix EPIC-85's stale npm row.**
 - 🤖 **Mark `EPIC-79b_Sealed_Deck.md` as superseded.**
 - 🤖 **`docs/sidequests/SQ_graphify_comments.md` looks like stray tool

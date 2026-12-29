@@ -7,7 +7,11 @@
 > Standards source: `CLAUDE.md` (no `unwrap()`/`expect()`/`panic!()` in library
 > code; every public fn needs a doc test + unit test).
 >
-> **Last refreshed 2026-12-27** (second pass) against `main` @ `7140b631`,
+> **Last refreshed 2026-12-28** against `main` @ `29798db0`, pkcore `0.27.1`.
+> No code change since `7140b631`. `fn test_` 328, 31 `#[deprecated]`. No new
+> items. Review run on the `0.26.0` to `0.27.1` code: six findings, below.
+>
+> **Refreshed 2026-12-27** (second pass) against `main` @ `7140b631`,
 > pkcore `0.27.1` (tagged). The only code change since `2e7c0ae0` is the
 > DEFECT_066 fix. `fn test_` 328, no new markers, 31 `#[deprecated]`. No new
 > items. Review not re-run (last: 2026-12-19), so it has not seen the
@@ -396,6 +400,18 @@ _Five passes: 2026-06-19, 2026-08-18, the six-reviewer pass of 2026-10-17,
 the two-reviewer pass of 2026-11-15, and the three-reviewer pass of
 2026-12-19. Newest first. Promote real ones into **Tracked debt**, delete the
 rest._
+
+### 🤖 2026-12-28 — review of the `0.26.0` to `0.27.1` code
+
+_Range `0dc19975^..29798db0`. The first five were reproduced with a throwaway
+program on 2026-12-28. The sixth was read only._
+
+- [ ] 🤖 **A river spot with `max_raises: 0` is solved with bets** — `Subgame::to_solver_config` refuses only `max_raises > 1`, so a no-bet game gets the tree `["c", "b200"]`. Suggested: refuse 0, or build a check-only tree. (`src/analysis/gto/subgame.rs:390`)
+- [ ] 🤖 **Extreme weights give a wrong exploitability with no error** — with every weight `1e-200` it is `NaN`; with one range at `1e308` it is `0`, which looks like a perfect solve. Only the ratio should matter. Suggested: divide each range by its largest weight. (`src/analysis/gto/solver.rs:989`)
+- [ ] 🤖 **A zero-weight hand fails the oracle cross-check** — `Subgame::validate` allows weight 0, `new_weighted` drops the hand, and `import_profile` then refuses the other solver's full hand list. Suggested: ignore the rows of weightless hands. (`src/analysis/gto/oracle.rs:272`)
+- [ ] 🤖 **A failed `Dealer::start_hand` skips a player's big blind** — the aborted `ForcedBetBigBlind` stays in the log and `last_big_blind` reads it. Same cause as "An aborted hand still moves the big blind" below, now proved. Suggested: skip hands that end in `HandAborted`. (`src/casino/table.rs:2406`, `src/casino/dealer.rs:354`)
+- [ ] 🤖 **`Table::act()` takes the ante again on every call in Stud and Razz** — older than this range. `have_posted_blinds` looks for a small blind, which these games never post: pot 30, 60, 90 after three calls. `PokerSession` has its own stud path. Suggested: count `BetAnteForced` for these games. (`src/casino/table.rs:1936`, `src/casino/table/actions.rs:28`)
+- [ ] 🤖 **A failed `make oracle-record` deletes a committed fixture** — the example removes the old dump before it runs the oracle, and `tests/oracle_river.rs` needs that file to compile. `git` can restore it. Suggested: write to the output folder first, then copy. (`examples/oracle_river.rs:144`)
 
 ### 🤖 2026-12-23 — found during the plasticity audit
 
