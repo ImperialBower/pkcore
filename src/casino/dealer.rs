@@ -1319,4 +1319,30 @@ mod casino__dealer_tests {
         assert_eq!(button, dealer.table.button);
         assert!(!dealer.is_hand_in_progress());
     }
+
+    /// `DEFECT_068`: the player who got the big blind back posts it in the next
+    /// hand.
+    #[test]
+    fn a_failed_start_hand_does_not_skip_a_big_blind() {
+        let mut dealer = Dealer::new(ForcedBets::new(50, 100), 4);
+        for name in ["Alice", "Bob", "Carol", "Dave"] {
+            dealer
+                .seat_player(Player::new_with_chips(name.to_string(), 10_000))
+                .unwrap();
+        }
+        dealer.start_hand().unwrap();
+        let first = dealer.table.determine_big_blind();
+        while !dealer.table.is_game_over() {
+            let seat = dealer.table.next_to_act();
+            dealer.table.act_fold(seat).unwrap();
+        }
+        dealer.end_hand().unwrap();
+
+        let deck = std::mem::take(&mut dealer.table.deck);
+        assert!(dealer.start_hand().is_err());
+        dealer.table.deck = deck;
+        dealer.start_hand().unwrap();
+
+        assert_eq!((first + 1) % 4, dealer.table.determine_big_blind());
+    }
 }

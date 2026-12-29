@@ -260,9 +260,6 @@ Not authored by the user. Keep, edit, or delete.
   in the same breaking release as the 25.
 - 🤖 **Rename `EPIC-93`, `EPIC-123`, `EPIC-124a`, `EPIC-127`, `EPIC-128` and
   `EPIC-129` with `-CLOSED`.**
-- 🤖 **Fix the six findings of the 2026-12-28 review** (`0.26.0` to `0.27.1`
-  code). Five are reproduced. Start with the ante that `Table::act()` takes
-  again in Stud and Razz. See [`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 - 🤖 **Tag the merge commit, not the branch commit, when a PR is squashed.**
   `v0.27.1` is off `main` (see **Release follow-through**). Leave that tag
   where it is: it is published.

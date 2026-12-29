@@ -5,6 +5,28 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.27.2] - 2026-12-29
+
+### Fixed
+
+- **`Table::act` takes the ante once per hand in Stud and Razz.** Every call
+  took it again, because `act` looked for a small blind, which these games do
+  not have
+  ([DEFECT_067](docs/defects/DEFECT_067_act_takes_the_ante_again.md)).
+- **An aborted hand no longer makes a player skip the big blind.** After a
+  failed `Dealer::start_hand`, or after `abort_hand`, the player who got the big
+  blind back still owes it, and `button_up` now leaves it there
+  ([DEFECT_068](docs/defects/DEFECT_068_aborted_hand_skips_a_big_blind.md)).
+- **`Solver::new_weighted` takes weights of any size.** Very small or very large
+  weights gave an exploitability of `NaN` or `0`. If the hands that can be dealt
+  together have too little weight to compare, it now returns
+  `SolverError::Range`
+  ([DEFECT_069](docs/defects/DEFECT_069_extreme_weights_break_the_solver.md)).
+- **`make oracle-record` keeps the old recording if the run fails.** It deleted
+  the old file first.
+- **The docs of `Subgame::max_raises` say that `0` acts like `1`**, as in
+  `poker_solver`. The behaviour is the same as before.
+
 ## [0.27.1] - 2026-12-27
 
 ### Fixed

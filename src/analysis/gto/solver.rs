@@ -339,6 +339,19 @@ impl WeightedHands {
         }
     }
 
+    /// The same range with 1 as its largest weight. The product of two raw
+    /// weights can be too small or too large for an `f64` (`DEFECT_069`).
+    fn scaled(&self) -> Self {
+        let largest = self.hands.iter().map(|(_, weight)| *weight).fold(0.0, f64::max);
+        WeightedHands {
+            hands: self
+                .hands
+                .iter()
+                .map(|(hand, weight)| (*hand, weight / largest))
+                .collect(),
+        }
+    }
+
     pub(super) fn twos(&self) -> Vec<Two> {
         self.hands.iter().map(|(hand, _)| *hand).collect()
     }
@@ -964,8 +977,9 @@ impl Solver {
     ///
     /// # Errors
     ///
-    /// [`SolverError::Range`] if a hand touches the board, or if no hand of one
-    /// player can be dealt together with a hand of the other.
+    /// [`SolverError::Range`] if a hand touches the board, if no hand of one
+    /// player can be dealt together with a hand of the other, or if the hands
+    /// that can have weights too small to compare.
     ///
     /// # Examples
     ///
@@ -995,9 +1009,14 @@ impl Solver {
         {
             return Err(SolverError::Range(format!("{hand} touches the board")));
         }
-        let (hand_pairs, pair_weights) = Solver::build_hand_pairs(&oop, &ip);
+        let (hand_pairs, pair_weights) = Solver::build_hand_pairs(&oop.scaled(), &ip.scaled());
         if hand_pairs.is_empty() {
             return Err(SolverError::Range("no two hands can be dealt together".to_string()));
+        }
+        if pair_weights.iter().all(|(oop, ip)| oop * ip == 0.0) {
+            return Err(SolverError::Range(
+                "the hands that can be dealt together have too little weight".to_string(),
+            ));
         }
         let tree = GameTree::build_river(&config);
         let (oop_hands, ip_hands) = (oop.twos(), ip.twos());
@@ -2847,6 +2866,31 @@ mod analysis__gto__solver__tests {
         let mut without = weighted(&[("AA", 1.0), ("QQ", 1.0)], &[("KK", 1.0)]).unwrap();
         assert_eq!(with.hand_pairs(), without.hand_pairs());
         assert_same_bits(&mut with, &mut without);
+    }
+
+    /// `DEFECT_069`: only the ratio of the weights matters, at any size.
+    #[test]
+    fn the_size_of_the_weights_does_not_matter() {
+        for (oop, ip) in [(1e-200, 1e-200), (1e308, 1e308), (1e308, 1e-300)] {
+            let mut plain = weighted(&[("AA", 1.0), ("QQ", 0.5)], &[("KK", 1.0)]).unwrap();
+            let mut scaled = weighted(&[("AA", oop), ("QQ", oop * 0.5)], &[("KK", ip)]).unwrap();
+            assert_same_bits(&mut plain, &mut scaled);
+        }
+    }
+
+    /// `DEFECT_069`: the likely hands share a card, and the rest are too small
+    /// to add up.
+    #[test]
+    fn weights_too_small_to_add_up_are_an_error() {
+        let range = |likely: &str, rare: &str| {
+            let hand = |text: &str| Two::from_str(text).unwrap();
+            WeightedHands::new(vec![(hand(likely), 1.0), (hand(rare), 1e-200)]).unwrap()
+        };
+        // Only Qs Jh against Kh Th can be dealt.
+        let clash = Solver::new_weighted(polarized_config(), range("As Kh", "Qs Jh"), range("As Qs", "Kh Th"));
+        assert!(matches!(clash, Err(SolverError::Range(_))));
+        // One rare hand is no problem.
+        assert!(Solver::new_weighted(polarized_config(), range("As Kh", "Qs Jh"), range("Ac Qc", "Kh Th")).is_ok());
     }
 
     #[test]
