@@ -1,102 +1,116 @@
 # Backlog
 
-> Refreshed by the `/backlog` skill on **2026-12-28** against `main` @
-> `29798db0`, pkcore **`0.27.1`** (CI green, tagged; crates.io itself not read
-> this pass). Working tree clean before this pass. `CHANGELOG.md` has no
-> `[Unreleased]` section (house rule). Items tagged 🤖 are machine-proposed —
+> Refreshed by the `/backlog` skill on **2026-12-29** against `main` @
+> `3d59acb6`, pkcore **`0.27.2`** (CI green, tagged on `main`; crates.io itself
+> not read this pass). Working tree clean before this pass. `CHANGELOG.md` has
+> no `[Unreleased]` section (house rule). Items tagged 🤖 are machine-proposed —
 > review before adopting. Tech-debt detail lives in
 > [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 >
-> **What changed since the last pass (`7140b631`, 2026-12-27):**
+> **What changed since the last pass (`29798db0`, 2026-12-28):**
 >
-> - **No code change.** Only docs.
-> - **EPIC-141, The Sampling Family, is drafted.** Planned. `pktoy`
->   EPIC-170 waits for it.
-> - **`bowery` `main` is on pkcore `0.27.1`.** Not released yet.
-> - **PR #195 is open** (Dependabot, `reedline` 0.54, a dev-dependency). All
->   checks pass.
+> - **`0.27.2` is out.** It fixes DEFECT_067, 068 and 069, and
+>   `make oracle-record`. The other two findings of the 2026-12-28 review are
+>   not bugs.
+> - **There is a new goal** (Goal 2, set 2026-12-28): the front door and the
+>   raise. It now orders this list and parks some items.
+> - **`pktoy-kuhn` and `pktoy-leduc` are now one repository, `pktoy`.**
+> - **PR #195 is merged** (`reedline` 0.54). No pull request is open.
 > - `fn test_` 328, `#[deprecated]` 31, issues unchanged (#49, #51).
 >
 > Older pass notes are in git history.
 
 ---
 
-## Current goal — met
+## Current goal
 
-[`GOALS.md`](epics/GOALS.md): Kuhn and Leduc solved by every textbook
-algorithm beside the reference numbers, and the river solver agrees with
-`noambrown/poker_solver` on five fixed spots.
+[`GOALS.md`](epics/GOALS.md), Goal 2: a stranger gets from pkcore's README to a
+live page in two minutes, and pkcore's river solver solves a spot with a raise,
+agrees with `noambrown/poker_solver` on it, and shows its speed beside it.
 
-- **D-1** Leduc to walk and measure — shown 2026-12-24
-- **D-2** One algorithm converges on Kuhn — shown 2026-12-24
-- **D-3** Every algorithm on Leduc beside the oracle — shown 2026-12-24
-- **D-4** River solver stops at its target — shown 2026-12-24
-- **D-5** Best response agrees with the oracle from files — shown 2026-12-24
-- **D-6** Live cross-check with one command — shown 2026-12-24
+- **D-7** The README leads to the toy pages and the solver commands — todo
+- **D-8** The README ends where the use ends — todo
+- **D-9** The root holds project files only — todo
+- **D-10** The security policy names the current version, and a check keeps it so — todo
+- **D-11** A person sees how fast each solver is on the recorded spots — todo
+- **D-12** pkcore's river tree has a raise, and the two solvers agree on it — todo
 
-All six are shown, so this goal no longer orders or parks any item. Set the
-next one with `/goal`.
+Goal 1 (D-1 to D-6) is met.
 
 ---
 
 ## Do next
 
-Started work first, then bugs, then blockers, then planned EPICs.
+The goal first, in `D-n` order. Then bugs, blockers and planned EPICs.
 
-1. **Bump the other consumer pins to `0.27.1`.** All passed `cargo check` on
-   `0.26.0`; `0.26.1` to `0.26.3` change no API, `0.27.0` only
-   adds to it, and `0.27.1` changes no API.
-   `bowery` `main` has the pin, but its last tag (`v0.4.0`) does not:
-   publish it, then bump `bower`. Any order: `pkdealer`,
-   `pktui`, `pkarena0-web`, `pktoy`, `pkkuhn-mental`, `pkgto-web`,
+1. **D-7 — Put the play links and the solver commands near the top of
+   `README.md`.** None of the four is in the first 60 lines now.
+2. **D-8 — Move the notes to self out of `README.md`.** 774 lines now.
+   🤖 The three sections the goal names (TODO, Potential Libraries, TMI) are
+   only 66 lines, which leaves 708. The limit is 600, so more must move.
+   `Resources` (`README.md:597`) is 102 lines; `Value Stories` and
+   `Dependencies` come next.
+3. **D-9 — Move the e-book and the two diaries to `docs/`.** 24 root files
+   now, 21 allowed. `make diary-links` (`Makefile:283`) must follow.
+4. **D-10 — Fix `SECURITY.md:9` and add `make check-docs`.** The file says
+   `0.15.x`; the crate is `0.27.2`.
+5. **D-11 — Add two time columns to `make oracle-river`**
+   (`examples/oracle_river.rs`).
+6. **D-12 — One raise on the river.**
+   - `Subgame::to_solver_config` refuses `max_raises > 1`
+     (`src/analysis/gto/subgame.rs:391`), and the tree has no re-raise
+     (`src/analysis/gto/game_tree.rs:833`).
+   - 🤖 **Decide first:** the test `raises_are_refused_by_name`
+     (`src/analysis/gto/subgame.rs:726`) says `max_raises = 2` is an error.
+     D-12 needs `2` to work. The goal also says not to change an existing
+     test. Both cannot hold.
+   - Needs a new recording, `tests/fixtures/oracle/river/6_*.json`.
+   - [EPIC-132](epics/EPIC-132_Trees.md) needs a note: this raise is in pkcore.
+7. **Bump the old consumer pins to `0.27.2`.** `bowery` `main` is on `0.27.1`,
+   but its last tag (`v0.4.0`) is not: publish it, then bump `bower`. Any
+   order: `pkdealer`, `pktui`, `pkarena0-web`, `pkkuhn-mental`, `pkgto-web`,
    `pkcore.js`.
-2. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
+8. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
    criterion 3 (F1–F6 are not raised again).
-3. **Fourth-block EPICs** — all still Planned, asked for by bowery:
+9. **Fourth-block EPICs** — all still Planned, asked for by bowery:
    [EPIC-120](epics/EPIC-120_Suit_Specific_Ranges.md),
    [EPIC-121](epics/EPIC-121_Hand_Categories.md),
    [EPIC-122](epics/EPIC-122_Exact_Equity.md). EPIC-122 Phase 4 is the
    same issue as the 🤖 "sequential seat sampling is not uniform" finding.
-4. **[EPIC-141 — The Sampling Family](epics/EPIC-141_The_Sampling_Family.md)** —
-   Planned. Builds on EPIC-127 and EPIC-128, which are done, so nothing
-   blocks it. `pktoy` EPIC-170 waits for it. Then
-   **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)**,
-   Planned, also not blocked. `LadderGame` should override EPIC-141's
-   `public_outcomes`, so 141 first is the easier order.
-5. **pksolver block start: [EPIC-130 Reference Spot](epics/EPIC-130_Reference_Spot.md)** —
-   needs the `pksolver` repo (Work Item 0a). EPIC-129 now supplies its items
-   1b and 1d. [EPIC-125](epics/EPIC-125_Dioxus_Spike.md) can run beside it.
-6. **[EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Phase 0 is a
-   toolchain spike. Independent of the rest.
-7. **EPIC-79d — Adversarial Kuhn** — decide Decision 5 (timing / group,
+10. **[EPIC-141 — The Sampling Family](epics/EPIC-141_The_Sampling_Family.md)** —
+    Planned, not blocked. `pktoy` EPIC-170 waits for it. Then
+    **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)**,
+    also not blocked. `LadderGame` should override EPIC-141's
+    `public_outcomes`, so 141 first is the easier order.
+11. **[EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Phase 0 is a
+    toolchain spike. Independent of the rest.
+    [EPIC-125](epics/EPIC-125_Dioxus_Spike.md) is also free to start.
+12. **EPIC-79d — Adversarial Kuhn** — decide Decision 5 (timing / group,
     with EPIC-79a) and Decision 10 (external review). Then Phase 1 in
     `pkkuhn-mental`. Work is outside pkcore, except one pkcore item:
     `KuhnState::new` (`src/games/kuhn.rs`) takes both cards up front, which
     no seat has before showdown (noted in EPIC-79).
-8. **EPIC-81 — ckc-rs** — 16 rows Planned; blocker row is stale.
-9. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
+13. **EPIC-81 — ckc-rs** — 16 rows Planned; blocker row is stale.
+14. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
     `src/` (25 from `0.16.0`, the rest older). Breaking; pair it with the
     next breaking release.
-10. **Kernel-purity fixes** #5, #6, #7, #13, and batch #9–#12
+15. **Kernel-purity fixes** #5, #6, #7, #13, and batch #9–#12
     ([`audits/KERNEL_PURITY_AUDIT.md`](audits/KERNEL_PURITY_AUDIT.md#ranked-fixes)).
-11. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
+16. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
     Phase 0, EPIC-86.
 
-Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
-(`pktoy-leduc` `v0.2.0`, live); ~~DEFECT_056~~
-(`0.25.4`); ~~`pktoy-kuhn` pin and lean features~~;
-~~DEFECT_057, 058, 059, 060~~ (`0.26.1`); ~~DEFECT_061, 062, 063~~ (`0.26.2`);
-~~DEFECT_064, 065~~ (`0.26.3`); ~~DEFECT_066~~ (`0.27.1`);
-~~release `0.27.1`~~ (tagged 2026-12-27);
-~~`pktoy-leduc` math page~~ (`v0.3.0`, live);
-~~`Ev` and the other missing classes in Python~~ (`pkcore.py` `0.27.0`, on PyPI).
+Done since last pass: ~~DEFECT_067, 068, 069~~, ~~`make oracle-record` keeps the
+old recording~~ and ~~release `0.27.2`~~ (tagged 2026-12-29).
 
 ---
 
 ## Release follow-through
 
-- **`0.27.1` is the latest release**, tagged; the Release workflow passed.
-  It changes stats by position, not builds.
+- **`0.27.2` is the latest release**, tagged on `main`; the Release workflow
+  passed. It changes results, not builds: the ante in Stud and Razz, the big
+  blind after an aborted hand, and solves with extreme weights. A `0.27.1` pin
+  takes it with `cargo update`.
+- **`0.27.1` changes stats by position, not builds.**
 - **`v0.27.1` is not on `main`.** The tag is on `0e294b78`, the PR branch
   commit. `main` has the squash commit `7140b631`. The two trees are the
   same, so the release is right, but `git describe` on `main` says
@@ -119,7 +133,7 @@ Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
   `HUPResult`, `Connect`, `Sqlable`) and needs Rust 1.100.1. Consumers
   that use `store` must move to `rusqlite` 0.43 when they bump.
 - **Missing tags:** `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`, `v0.25.4`.
-- **Consumer pins** (read 2026-12-28): pkcore.py, bowery, pktoy
+- **Consumer pins** (read 2026-12-29): pkcore.py, bowery, pktoy
   `0.27.1`; pkdealer, pktui, pkarena0-web, bower
   `0.25.1`; pkkuhn-mental `0.23`; pkgto-web, pkcore.js `0.11.0`. pkmental
   and pksrv follow the source. Paused: pkwasm, pkodds, pkrange.
@@ -142,7 +156,7 @@ Done since last pass: ~~EPIC-127, 128, 129~~ (`0.26.0`); ~~EPIC-127a~~
 
 Read each EPIC before trusting it as a plan.
 
-- **EPIC-120 / 121 / 122** — fourth block, see **Do next** #3.
+- **EPIC-120 / 121 / 122** — fourth block, see **Do next** #9.
 - **EPIC-126 — Lean Proofs** — Planned, nothing built. A Lean 4
   model of one hand's betting in `proofs/lean/`, outside the cargo build.
   Proves INV-1–4 and INV-50–52. Phase 7 (Aeneas) is gated on Phase 6.
@@ -158,11 +172,8 @@ Read each EPIC before trusting it as a plan.
   chance sampling behind `tabular`, plus a count of public states.
 - **EPIC-125 — Dioxus Spike** — Planned, nothing built. Spike: example apps
   and a verdict, no pkcore API.
-- **EPIC-130–139 — the pksolver block** — Reference Spot, Vectorised
-  Engine, Trees, Isomorphism and Memory, Solve API, Browser Facade, Threads
-  in the Browser, The App, Solve from a Hand, Bunching from Data. All
-  Planned. 130 gates the block; 139 waits on pkmine Phase 5. Docs move to
-  the `pksolver` repo when it exists.
+- **EPIC-130–139 — the pksolver block** — parked, see
+  [Parked by the current goal](#parked-by-the-current-goal).
 - **EPIC-81 — ckc-rs kernel** — 16 rows Planned, unblocked.
 - **EPIC-89 / 90 / 91** — LITE, PEEK, KEEP. 91 Phase 5 waits on 89 Phase 1;
   90 Phase 5 waits on EPIC-86.
@@ -182,7 +193,7 @@ Read each EPIC before trusting it as a plan.
 
 - **EPIC-79 — Mental Poker** — spike; work lands in `pkmental`.
 - **EPIC-79d — Adversarial Play-Money Kuhn** — design only (2026-12-13);
-  Decisions 2 and 9 made, 5 and 10 pending (see **Do next** #7). Work lands in `pkkuhn-mental`
+  Decisions 2 and 9 made, 5 and 10 pending (see **Do next** #12). Work lands in `pkkuhn-mental`
   (Phase 1), `pkmental` (Phase 2) and a new `pkkuhn` crate. **EPIC-79d-A**
   (real money) is parked, reference only.
 - **EPIC-82 — The Betting Kernel** — drafted on `origin/EPIC-79b`, never
@@ -206,7 +217,8 @@ documentation. **EPIC-19a** is an exploratory note.
 
 Full detail in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md). ~~Remove the `RUSTSEC-2026-0543` (`chrono`) ignore in
 `deny.toml` by dropping the `clap-repl` dev-dependency~~ — done in `0.20.11`. No new
-markers (2026-12-28). **🤖 Review last re-run
+markers (2026-12-29). The six
+findings of the 2026-12-28 review are closed. **🤖 Last full re-check
 2026-12-19:** of 73 open findings, 0 fixed, several partly fixed (rescoped
 in place); 6 new. The two confirmed by hand are fixed in `0.25.1`:
 ~~`PokerSession::begin_hand` is not atomic~~
@@ -239,8 +251,7 @@ The ones that read as more than cleanup:
   (`enhancement`, 2026-03-11).
 - [#49 — Client Event Shorthand Message](https://github.com/ImperialBower/pkcore/issues/49)
   (2026-02-25).
-- [PR #195](https://github.com/ImperialBower/pkcore/pull/195) — Dependabot,
-  `reedline` 0.53 to 0.54 (dev-dependency). All checks pass.
+- No open pull requests.
 
 Neither issue is referenced by any EPIC. Confirm they are still wanted, or
 close them.
@@ -278,3 +289,25 @@ Not authored by the user. Keep, edit, or delete.
   works around it. Would serve EPIC-79d Phase 2.
 - 🤖 **Check whether `src/cards.rs:125` ("pass in burn cards") is covered by
   EPIC-123's `dead` field.** If so, delete the marker.
+
+---
+
+## Parked by the current goal
+
+Not dropped. They come back when the goal changes. The quotes are from
+"Not goals" in [`GOALS.md`](epics/GOALS.md).
+
+- **EPIC-130–139 — the pksolver block.** "Do not build the fast loop … or any
+  other part of the pksolver block." The one raise of D-12 is the exception.
+  All Planned. [EPIC-130](epics/EPIC-130_Reference_Spot.md) gates the block and
+  needs the `pksolver` repo (Work Item 0a); EPIC-129 supplies its items 1b and
+  1d. 139 waits on pkmine Phase 5.
+- **The `Pile` trait.** "Do not fix the `Pile` trait." Four 🤖 debt items touch
+  it: `OmahaHigh`; `Board` and `HoleCards`; `Bard`; `Six` and `Seven`.
+  **One is a known bug:** `Bard::contains_blank()` is always true and
+  `is_dealt()` is always false. See [`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
+- **Split `src/games/razz/california.rs`** (17,601 lines). "Do not split large
+  files." From the
+  [pageant report](analysis/PAGEANT_PKCORE_VS_POKER_SOLVER.md).
+- **The pageant's advice for the toy pages** (changelog, Dependabot, deploy
+  after tests). "Do not change the toy repo (`pktoy`)."

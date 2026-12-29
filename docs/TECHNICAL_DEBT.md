@@ -7,7 +7,13 @@
 > Standards source: `CLAUDE.md` (no `unwrap()`/`expect()`/`panic!()` in library
 > code; every public fn needs a doc test + unit test).
 >
-> **Last refreshed 2026-12-28** against `main` @ `29798db0`, pkcore `0.27.1`.
+> **Last refreshed 2026-12-29** against `main` @ `3d59acb6`, pkcore `0.27.2`.
+> The six findings of the 2026-12-28 review are closed: four fixed, two not
+> bugs. `fn test_` 328, no new markers, 31 `#[deprecated]`. No new items.
+> `0.27.2` moved lines in `src/casino/table.rs` and `src/analysis/gto/solver.rs`,
+> so older line numbers there are a little off. Review not re-run.
+>
+> **Refreshed 2026-12-28** against `main` @ `29798db0`, pkcore `0.27.1`.
 > No code change since `7140b631`. `fn test_` 328, 31 `#[deprecated]`. No new
 > items. Review run on the `0.26.0` to `0.27.1` code: six findings, below.
 >
