@@ -1,8 +1,9 @@
 # Goals
 
-This file has two goals. **Work on Goal 2.** Goal 1 is done. It stays
-here so that its checks can be run again. Deliverable IDs do not repeat:
-Goal 1 has D-1 to D-6, and Goal 2 starts at D-7.
+This file has three goals. **Work on Goal 2, then on Goal 3.** Goal 1 is
+done. It stays here so that its checks can be run again. Deliverable IDs do
+not repeat: Goal 1 has D-1 to D-6, Goal 2 has D-7 to D-12, and Goal 3 starts
+at D-13.
 
 # Goal 2: the front door and the raise
 
@@ -48,6 +49,50 @@ Status is `todo`, `doing`, or `shown <YYYY-MM-DD> <short commit>`.
 - D-8 moves the TODO, libraries and TMI sections to `docs/`. The long Examples section stays in the README.
 - D-9 moves the two diaries and the e-book to `docs/`, and `make diary-links` follows them.
 - D-10's check is a new Makefile target, not a Rust test.
+
+# Goal 3: the fast river and the safe pile (after Goal 2)
+
+**pkcore solves the six recorded river spots in at most 10 times the seconds
+that `noambrown/poker_solver` needs, and no card type has a `Pile` method
+that panics because the type cannot do it.**
+
+Why: these are two of the largest faults in
+`docs/analysis/PAGEANT_PKCORE_VS_POKER_SOLVER.md`. The river solver walks the
+tree once for each pair of hands, and is about 65 to 2,600 times slower than
+`poker_solver` (`docs/EPIC-129_RESULTS.md`). The `Pile` trait asks every card
+type for methods that some cannot do, so `src/` has 46 `unimplemented!` calls.
+
+Set: 2026-12-29
+
+## Deliverables
+
+| ID | Deliverable | Show | Status |
+|---|---|---|---|
+| D-13 | pkcore has a second river solver that walks the tree once for a whole range, and it agrees with the oracle | Run: `make oracle-river`<br>See: each of the six rows has a new cell, the seconds for the fast solver. `Agrees` is `yes` in each row, and it now covers the fast solver too | todo |
+| D-14 | The fast solver is fast | Run: `make oracle-river`<br>See: in each of the six rows, the fast solver's seconds are at most 10 times the oracle's. Both go to 0.5% of the pot | todo |
+| D-15 | Every card type can give a card by its place, and can be cleaned | Run (new): `cargo run --example pile`<br>See: one line for each type that has `Pile`, with its first card from `card_at(0)` and its cards after `clean()`. No panic. Today `Seven` panics on both | todo |
+| D-16 | A type that cannot add, swap or find the nuts does not have the method | Run: `git grep -nE '^[^/]*unimplemented!' -- src`<br>See: no lines (46 today). Then run (new): `cargo test --doc Pile`<br>See: `test result: ok`, with a `compile fail` test that calls `add` on a `Five` | todo |
+
+Status is `todo`, `doing`, or `shown <YYYY-MM-DD> <short commit>`.
+
+## Not goals
+
+- Do not remove or change the solver that walks by pairs. It stays as the check on the fast one.
+- Do not start the `pksolver` repo. No flop, no fast turn solver, no threads and no GPU.
+- Do not add more raises here. That is a separate change.
+- Do not read or copy `poker_solver` code to write pkcore code. Run it as an oracle only.
+- Do not swap an `unimplemented!` for another panic, or for an empty or wrong answer.
+- Do not merge the card collection types, and do not split large files.
+- Do not add a dependency, and do not loosen a tolerance to make a check pass.
+
+## Assumptions
+
+- The fast solver goes into pkcore, for the river only. EPIC-131 plans it for `pksolver`, so EPIC-131 needs a note.
+- "At most 10 times" is a target, not a measurement. Nobody has timed such a solver in pkcore.
+- The two pkcore solvers are compared by score and game value, not by exact strategy. The pair solver changes its regrets between pairs, so the numbers differ.
+- `add`, `swap` and `the_nuts` (with `evals`) move from `Pile` to small new traits. This breaks the public API. The version and the changelog must say so.
+- `pkcore.py` and `pkcore.js` use `Pile`. They change after the release, not in this goal.
+- `docs/TECHNICAL_DEBT.md` says the `Pile` panics are on purpose. D-16 reverses that, so the note and the `#[should_panic]` tests for these methods change with it.
 
 # Goal 1: the toy bench and the river oracle (done 2026-12-24)
 

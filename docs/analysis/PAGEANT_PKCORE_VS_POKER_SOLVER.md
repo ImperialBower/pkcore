@@ -315,11 +315,11 @@ be written into two near-twin functions, one for a river tree and one
 for a river under a turn. Each now takes eight arguments and switches
 off the lint that says so (`src/analysis/gto/game_tree.rs:857-858`,
 `:1014-1015`). The public `Pile` trait (`src/lib.rs:923`) is too wide.
-`src/` has 52 `unimplemented!` calls, most of them in types that cannot
+`src/` has 46 `unimplemented!` calls, most of them in types that cannot
 do what the trait asks, and each is a panic in library code
 (`src/arrays/five.rs:347`, `src/arrays/seven.rs:228`,
-`src/play/board.rs:153`). The last report said 60; that count had `todo!`
-in it too, and neither count has moved. The README lists a dozen
+`src/play/board.rs:153`). The last report said 60; that count also had
+comments and `todo!` in it. The code has not changed. The README lists a dozen
 overlapping card collections to merge (`README.md:601-613`). One file is
 17,601 lines (`src/games/razz/california.rs:84`, `:6264`, `:7622`).
 
@@ -577,7 +577,7 @@ Minuses:
 - The river solver is about 65 to 2,600 times slower than
   poker_solver's on the recorded spots, because of its pair loop
   (`src/analysis/gto/solver.rs:1162`, `docs/EPIC-129_RESULTS.md:51-63`).
-- The `Pile` trait makes many types panic on methods they cannot do: 52
+- The `Pile` trait makes many types panic on methods they cannot do: 46
   `unimplemented!` calls in `src/` (`src/lib.rs:923`,
   `src/arrays/five.rs:347`).
 - A 798-line README that ends in notes to self (`README.md:597`,
