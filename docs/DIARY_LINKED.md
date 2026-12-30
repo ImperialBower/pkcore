@@ -1,4 +1,4 @@
-<!-- Generated from DIARY.md by scripts/link_diary.py (make diary-links). Each line links to the repo as it was when that line was written; a trailing `fudd` link opens the same idea in pkcore's predecessor. -->
+<!-- Generated from docs/DIARY.md by scripts/link_diary.py (make diary-links). Each line links to the repo as it was when that line was written; a trailing `fudd` link opens the same idea in pkcore's predecessor. -->
 
 # [Outline of work](https://github.com/ImperialBower/pkcore/tree/9186e6df381d280977a1d41b015c97d1b8117161 "2024-02-24 · 9186e6d")
 

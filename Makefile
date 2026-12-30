@@ -53,6 +53,7 @@ help:
 	@echo "  make oracle-build    - Build the outside river solver from ORACLE_SRC (needs cmake and a C++17 compiler)"
 	@echo "  make oracle-river    - Solve six river spots with it and with pkcore; print the table"
 	@echo "  make oracle-record   - The same, and write new recordings for tests/oracle_river.rs"
+	@echo "  make check-docs      - Check that SECURITY.md supports the version in Cargo.toml"
 	@echo "  make validate-okf    - Check .okf/ knowledge bundle conformance (OKF v0.1, strict)"
 	@echo "  make ontology        - Check pkcore.ontology.toml against the code and tests (needs DKSKILLS)"
 	@echo "  make ontology-report - The same check, with unpinned invariants as warnings"
@@ -60,7 +61,7 @@ help:
 	@echo "  make fuzz            - Fuzz a string parser (FUZZ_TARGET=card_strings|range_strings, nightly + cargo-fuzz)"
 	@echo "  make fuzz-check      - fmt + clippy the fuzz/ crate"
 	@echo "  make release-notes   - Preview release notes for TAG=vX.Y.Z"
-	@echo "  make diary-links     - Regenerate DIARY_LINKED.md (each DIARY.md line linked to its commit)"
+	@echo "  make diary-links     - Regenerate docs/DIARY_LINKED.md (each docs/DIARY.md line linked to its commit)"
 	@echo ""
 	@echo "WebAssembly:"
 	@echo "  make check-wasm         - Check the library compiles for wasm32-unknown-unknown"
@@ -208,6 +209,21 @@ audit:
 security-scan: ## secrets scan (betterleaks) + dependency vulnerability scan
 	./bin/security-scan
 
+# SECURITY.md must support the minor version in Cargo.toml, and no other. CI runs
+# this too.
+.PHONY: check-docs
+check-docs:
+	@minor=$$(sed -n 's/^version = "\([0-9]*\.[0-9]*\)\..*/\1/p' Cargo.toml | head -1); \
+	if [ -z "$$minor" ]; then echo "FAIL: no version in Cargo.toml"; exit 1; fi; \
+	yes=$$(sed -n 's/^| *\([^|]*[^| ]\) *| *Yes *|$$/\1/p' SECURITY.md); \
+	no=$$(sed -n 's/^| *\([^|]*[^| ]\) *| *No *|$$/\1/p' SECURITY.md); \
+	if [ "$$yes" != "$$minor.x" ] || [ "$$no" != "< $$minor" ]; then \
+		echo "FAIL: Cargo.toml is at $$minor. SECURITY.md supports '$$yes' and not '$$no'."; \
+		echo "It needs '$$minor.x' (Yes) and '< $$minor' (No)."; \
+		exit 1; \
+	fi; \
+	echo "OK: SECURITY.md supports $$minor.x"
+
 # Validate the .okf/ knowledge bundle against the OKF v0.1 spec (strict: warnings fail too).
 # scripts/okf_validate.py is vendored verbatim from the okf skill
 # (github.com/scaccogatto/okf-skills, plugin v0.4.0); it carries PEP 723
@@ -279,9 +295,9 @@ oracle-river: oracle-build
 oracle-record: oracle-build
 	@cargo run --quiet --release --features full --example oracle_river -- --bin $(ORACLE_BIN) --record
 
-# Regenerate DIARY_LINKED.md: every DIARY.md line linked to the commit that wrote it.
+# Regenerate docs/DIARY_LINKED.md: every docs/DIARY.md line linked to the commit that wrote it.
 diary-links:
-	@python3 scripts/link_diary.py DIARY.md DIARY_LINKED.md
+	@python3 scripts/link_diary.py docs/DIARY.md docs/DIARY_LINKED.md
 
 # Check for unused dependencies (requires nightly)
 unused-deps:
@@ -358,7 +374,7 @@ check-features:
 ayce: export RUSTFLAGS := -Dwarnings
 ayce: export CARGO_INCREMENTAL := 0
 ayce: DOC_ENV := RUSTDOCFLAGS=-Dwarnings
-ayce: fmt actionlint build_test test-kernel test-serial check-features check-purity check-wasm clippy create_docs ontology
+ayce: fmt actionlint build_test test-kernel test-serial check-features check-purity check-wasm clippy create_docs check-docs ontology
 
 # Install required tools
 install-tools:

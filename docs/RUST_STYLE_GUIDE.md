@@ -343,7 +343,7 @@ Working documents live in `docs/` with an uppercase `PREFIX_Title.md` scheme:
 
 Singletons: `ROADMAP.md` (long-term vision, read at session start),
 `docs/LESSONS_LEARNED.md` (dated entries anchored to defect docs),
-`docs/TECHNICAL_DEBT.md`, `DIARY.md` (chronological narrative log).
+`docs/TECHNICAL_DEBT.md`, `docs/DIARY.md` (chronological narrative log).
 
 ### CHANGELOG
 

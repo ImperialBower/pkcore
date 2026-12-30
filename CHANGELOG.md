@@ -29,6 +29,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `false`). Code that builds the struct by name must add it. `BetSizings::new` and
   `uniform` are unchanged.
 - `SolverCache` entries from before this version miss once and are solved again.
+- **The two diaries and the old e-book are in `docs/`** (D-9). `make diary-links`
+  follows them. `DIARY_LINKED.md` no longer ships in the published crate.
+
+### Fixed
+
+- **`SECURITY.md` names the current version.** It still said `0.15.x`. The new
+  `make check-docs` fails if it does not match `Cargo.toml`. CI and `make ayce`
+  run it (D-10).
 
 ## [0.27.3] - 2026-12-29
 

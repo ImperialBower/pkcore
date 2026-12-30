@@ -29,7 +29,7 @@ All substantial work starts as a numbered design document:
 | `BACKLOG.md` | Current inventory of outstanding work. |
 | `docs/TECHNICAL_DEBT.md` | Tracked debt items. |
 | `CHANGELOG.md` | Release history. |
-| `DIARY.md` | Running development diary. |
+| `docs/DIARY.md` | Running development diary. |
 
 # Why it matters for agents
 

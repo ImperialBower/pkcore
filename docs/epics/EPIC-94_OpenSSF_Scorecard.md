@@ -465,8 +465,8 @@ scores 5.
       `.okf/processes/supply-chain-security.md:42-46` to list only
       Code-Review and Contributors, and add the release-provenance and
       publish process. Run `/okf:validate .okf --strict`.
-- [ ] **19.** `SECURITY.md:7-8` still says `0.15.x`; make the supported row
-      `0.17.x`.
+- [x] **19.** `SECURITY.md` names the current minor version, and
+      `make check-docs` keeps it so (goal D-10, `0.28.0`).
 - [ ] **20.** Bump `Cargo.toml` version (patch: no public API change),
       `cargo build`, CHANGELOG entry under that version linking this EPIC.
 - [ ] **21.** After the next published Scorecard run, fill in
