@@ -38,7 +38,7 @@ Status is `todo`, `doing`, or `shown <YYYY-MM-DD> <short commit>`.
 - Do not change the toy repo (`pktoy`), and do not build a new page. This goal is for this repo.
 - Do not fix the `Pile` trait, and do not split large files such as `src/games/razz/california.rs`.
 - Do not add a dependency. The default build does not change.
-- Do not change an existing test or loosen a tolerance to make a check pass.
+- Do not change an existing test or loosen a tolerance to make a check pass. The one exception is `raises_are_refused_by_name`, for D-12.
 
 ## Assumptions
 

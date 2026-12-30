@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.27.3] - 2026-12-29
+
+### Changed
+
+- **The test that a river spot refuses raises now asks for `max_raises: 3`, not
+  `2`.** This makes room for one bet and one raise (D-12 in
+  [GOALS.md](docs/epics/GOALS.md)). The behaviour is the same as before: `2` is
+  still refused until that work lands.
+
 ## [0.27.2] - 2026-12-29
 
 ### Fixed

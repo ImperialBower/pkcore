@@ -60,10 +60,10 @@ The goal first, in `D-n` order. Then bugs, blockers and planned EPICs.
    - `Subgame::to_solver_config` refuses `max_raises > 1`
      (`src/analysis/gto/subgame.rs:391`), and the tree has no re-raise
      (`src/analysis/gto/game_tree.rs:833`).
-   - 🤖 **Decide first:** the test `raises_are_refused_by_name`
-     (`src/analysis/gto/subgame.rs:726`) says `max_raises = 2` is an error.
-     D-12 needs `2` to work. The goal also says not to change an existing
-     test. Both cannot hold.
+   - **Decided 2026-12-29:** the test `raises_are_refused_by_name`
+     (`src/analysis/gto/subgame.rs:726`) now asks for `3`, so D-12 can allow
+     `2`. This is the one exception to "do not change an existing test".
+     D-12 must refuse `3` and more.
    - Needs a new recording, `tests/fixtures/oracle/river/6_*.json`.
    - [EPIC-132](epics/EPIC-132_Trees.md) needs a note: this raise is in pkcore.
 7. **Bump the old consumer pins to `0.27.2`.** `bowery` `main` is on `0.27.1`,

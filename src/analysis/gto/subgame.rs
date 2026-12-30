@@ -724,7 +724,7 @@ mod analysis__gto__subgame_tests {
 
     #[test]
     fn raises_are_refused_by_name() {
-        assert_eq!(Fixture::refusal(|subgame| subgame.max_raises = 2), Unsupported::Raises);
+        assert_eq!(Fixture::refusal(|subgame| subgame.max_raises = 3), Unsupported::Raises);
     }
 
     /// `poker_solver` offers the first bet at 0 too. Measured, in
