@@ -199,11 +199,13 @@ pub enum Action {
     Call,
     /// Open aggression: place a bet of `BetSize` × pot.
     Bet(BetSize),
-    /// Re-raise over an outstanding bet: total wager is `BetSize` × pot.
+    /// Raise an outstanding bet by `BetSize` × the pot after a call. Only offered
+    /// on the river, with
+    /// [`BetSizings::river_raise`](crate::analysis::gto::solver_config::BetSizings::river_raise).
     Raise(BetSize),
-    /// Open aggression with every chip that is left. Only offered with
+    /// Bet or raise with every chip that is left. Only offered with
     /// [`BetSizings::all_in`](crate::analysis::gto::solver_config::BetSizings::all_in);
-    /// a listed size that caps to the stack keeps its `Bet`.
+    /// a listed size that caps to the stack keeps its `Bet` or `Raise`.
     AllIn,
 }
 
@@ -424,14 +426,30 @@ impl Node {
 struct Offer<'a> {
     sizes: &'a [BetSize],
     all_in: bool,
+    /// Offer one raise over a bet.
+    raise: bool,
 }
 
 impl<'a> Offer<'a> {
-    fn new(sizes: &'a [BetSize], sizings: &BetSizings) -> Self {
+    fn turn(sizings: &'a BetSizings) -> Self {
         Offer {
-            sizes,
+            sizes: &sizings.turn,
             all_in: sizings.all_in,
+            raise: false,
         }
+    }
+
+    fn river(sizings: &'a BetSizings) -> Self {
+        Offer {
+            sizes: &sizings.river,
+            all_in: sizings.all_in,
+            raise: sizings.river_raise,
+        }
+    }
+
+    /// What is left to offer after a raise.
+    fn after_raise(self) -> Self {
+        Offer { raise: false, ..self }
     }
 }
 
@@ -607,10 +625,11 @@ impl GameTree {
     /// Builds a river-only game tree from the solver configuration.
     ///
     /// The board is already fully run out (5 cards), so no chance nodes are
-    /// needed. The tree covers all check/bet/call/fold sequences without
-    /// re-raises — the standard starting point for solver validation.
+    /// needed. The tree covers all check/bet/call/fold sequences, and one raise
+    /// over each bet with
+    /// [`BetSizings::river_raise`](crate::analysis::gto::solver_config::BetSizings::river_raise).
     ///
-    /// OOP acts first. Tree shape for `n` bet sizes:
+    /// OOP acts first. Tree shape for `n` bet sizes, without the raise:
     ///
     /// ```text
     /// OOP: [Check, Bet(s1), ..., Bet(sn)]
@@ -660,7 +679,8 @@ impl GameTree {
     /// Every bet is capped at the chips the players have left
     /// (`effective_stack` less what earlier streets put in). A bet that comes
     /// to zero chips is dropped, and sizes that cap to the same all-in keep one
-    /// `Bet` action, labelled with the smallest size.
+    /// `Bet` action, labelled with the smallest size. Raises follow the same rules.
+    /// There is no minimum raise.
     #[must_use]
     pub fn build_river(config: &SolverConfig) -> Self {
         let mut nodes: Vec<Node> = Vec::new();
@@ -673,7 +693,7 @@ impl GameTree {
             Player::Oop,
             config.pot,
             config.effective_stack,
-            Offer::new(&config.bet_sizings.river, &config.bet_sizings),
+            Offer::river(&config.bet_sizings),
             false,
             None,
         );
@@ -742,12 +762,9 @@ impl GameTree {
             Player::Oop,
             config.pot,
             config.effective_stack,
-            Offer::new(&config.bet_sizings.turn, &config.bet_sizings),
+            Offer::turn(&config.bet_sizings),
             false,
-            Some((
-                &runout_cards,
-                Offer::new(&config.bet_sizings.river, &config.bet_sizings),
-            )),
+            Some((&runout_cards, Offer::river(&config.bet_sizings))),
         );
 
         Self::reverse_and_remap(nodes)
@@ -814,7 +831,7 @@ impl GameTree {
         for (action, bet_chips) in Self::capped_bets(pot, remaining, bets) {
             actions.push(action);
             let bet_child =
-                Self::build_facing_bet_node(nodes, player.other(), pot, remaining, bet_chips, player, runout);
+                Self::build_facing_bet_node(nodes, player.other(), pot, remaining, bet_chips, player, bets, runout);
             children.push(bet_child);
         }
 
@@ -830,11 +847,14 @@ impl GameTree {
 
     /// Builds a node where `player` faces an outstanding bet of `bet_chips`.
     ///
-    /// Available actions: Fold, Call (no re-raises in the initial tree).
+    /// Available actions: Fold, Call, and the raises if `bets` has them. A raise is
+    /// a bet into the pot after the call, so its subtree is this same node for
+    /// the other player, with no raises left.
     ///
     /// Call leads to a showdown continuation (river terminal or a river chance
     /// node, depending on `runout`). Fold always leads to an immediate fold
     /// terminal — no river card is dealt when a player folds.
+    #[allow(clippy::too_many_arguments)] // the state of the hand; no natural grouping
     fn build_facing_bet_node(
         nodes: &mut Vec<Node>,
         player: Player,
@@ -842,19 +862,36 @@ impl GameTree {
         remaining: u64,
         bet_chips: u64,
         aggressor: Player,
+        bets: Offer<'_>,
         runout: Option<(&[Card], Offer<'_>)>,
     ) -> NodeId {
         // DEFECT_029: the uncalled bet goes back, so the fold pot is `pot`.
         let call_pot = pot + 2 * bet_chips;
         let fold_id = Self::push_terminal(nodes, TerminalOutcome::Fold { winner: aggressor }, pot, None);
-        let call_id = Self::build_showdown_cont(nodes, call_pot, remaining.saturating_sub(bet_chips), runout);
+        let behind = remaining.saturating_sub(bet_chips);
+        let call_id = Self::build_showdown_cont(nodes, call_pot, behind, runout);
+        let mut actions = vec![Action::Fold, Action::Call];
+        let mut children = vec![fold_id, call_id];
+        for (action, raise_chips) in Self::capped_raises(call_pot, behind, bets) {
+            actions.push(action);
+            children.push(Self::build_facing_bet_node(
+                nodes,
+                aggressor,
+                call_pot,
+                behind,
+                raise_chips,
+                player,
+                bets.after_raise(),
+                runout,
+            ));
+        }
 
         let id = NodeId::new(nodes.len());
         nodes.push(Node::Action(ActionNode {
             player,
             pot: pot + bet_chips,
-            actions: vec![Action::Fold, Action::Call],
-            children: vec![fold_id, call_id],
+            actions,
+            children,
         }));
         id
     }
@@ -949,7 +986,16 @@ impl GameTree {
 
         for (action, bet_chips) in Self::capped_bets(pot, remaining, bets) {
             actions.push(action);
-            let bet_child = Self::build_facing_bet_node_with_card(nodes, player.other(), pot, bet_chips, player, card);
+            let bet_child = Self::build_facing_bet_node_with_card(
+                nodes,
+                player.other(),
+                pot,
+                remaining,
+                bet_chips,
+                player,
+                bets,
+                card,
+            );
             children.push(bet_child);
         }
 
@@ -965,24 +1011,43 @@ impl GameTree {
 
     /// Like `build_facing_bet_node` but records `runout_river = Some(card)` on
     /// the call (showdown) terminal.
+    #[allow(clippy::too_many_arguments)] // as `build_facing_bet_node`
     fn build_facing_bet_node_with_card(
         nodes: &mut Vec<Node>,
         player: Player,
         pot: u64,
+        remaining: u64,
         bet_chips: u64,
         aggressor: Player,
+        bets: Offer<'_>,
         card: Card,
     ) -> NodeId {
         let call_pot = pot + 2 * bet_chips;
         let fold_id = Self::push_terminal(nodes, TerminalOutcome::Fold { winner: aggressor }, pot, None);
         let call_id = Self::push_terminal(nodes, TerminalOutcome::Showdown, call_pot, Some(card));
+        let behind = remaining.saturating_sub(bet_chips);
+        let mut actions = vec![Action::Fold, Action::Call];
+        let mut children = vec![fold_id, call_id];
+        for (action, raise_chips) in Self::capped_raises(call_pot, behind, bets) {
+            actions.push(action);
+            children.push(Self::build_facing_bet_node_with_card(
+                nodes,
+                aggressor,
+                call_pot,
+                behind,
+                raise_chips,
+                player,
+                bets.after_raise(),
+                card,
+            ));
+        }
 
         let id = NodeId::new(nodes.len());
         nodes.push(Node::Action(ActionNode {
             player,
             pot: pot + bet_chips,
-            actions: vec![Action::Fold, Action::Call],
-            children: vec![fold_id, call_id],
+            actions,
+            children,
         }));
         id
     }
@@ -1008,6 +1073,21 @@ impl GameTree {
             .into_iter()
             .map(|(size, chips)| (Action::Bet(size), chips))
             .chain(shove.then_some((Action::AllIn, remaining)))
+            .collect()
+    }
+
+    /// The raises over a bet, in chips on top of the call. They are the bets into
+    /// `call_pot`, by name.
+    fn capped_raises(call_pot: u64, behind: u64, bets: Offer<'_>) -> Vec<(Action, u64)> {
+        if !bets.raise {
+            return vec![];
+        }
+        Self::capped_bets(call_pot, behind, bets)
+            .into_iter()
+            .map(|(action, chips)| match action {
+                Action::Bet(size) => (Action::Raise(size), chips),
+                other => (other, chips),
+            })
             .collect()
     }
 
@@ -1528,5 +1608,105 @@ mod tests {
                 );
             }
         }
+    }
+
+    // ── One raise on the river ───────────────────────────────────────────────
+
+    struct RaiseProbe;
+
+    impl RaiseProbe {
+        /// A half-pot tree with the raise, and pot 1,000.
+        fn tree(stack: u64, all_in: bool) -> GameTree {
+            let config = StackProbe::config(stack, 1_000, vec![BetSize::half_pot()]);
+            let sizings = config.bet_sizings.clone().with_all_in(all_in).with_river_raise(true);
+            GameTree::build_river(&config.with_bet_sizings(sizings))
+        }
+
+        /// IP facing the first listed bet.
+        fn facing_bet(tree: &GameTree) -> &ActionNode {
+            let root = StackProbe::action(tree, tree.root_id());
+            StackProbe::action(tree, root.children[1])
+        }
+    }
+
+    #[test]
+    fn a_raise_is_a_part_of_the_pot_after_the_call() {
+        let tree = RaiseProbe::tree(10_000, false);
+        let bet = RaiseProbe::facing_bet(&tree);
+        assert_eq!((bet.player, bet.pot), (Player::Ip, 1_500));
+        assert_eq!(
+            bet.actions,
+            [Action::Fold, Action::Call, Action::Raise(BetSize::half_pot())]
+        );
+        // The pot after a call of 500 is 2,000, so the raise is 1,000 more.
+        let raise = StackProbe::action(&tree, bet.children[2]);
+        assert_eq!((raise.player, raise.pot), (Player::Oop, 3_000));
+        // One raise, and no more.
+        assert_eq!(raise.actions, [Action::Fold, Action::Call]);
+        let fold = StackProbe::terminal(&tree, raise.children[0]);
+        assert_eq!(fold.outcome, TerminalOutcome::Fold { winner: Player::Ip });
+        // The bet was called, and the uncalled raise goes back.
+        assert_eq!(fold.pot, 2_000);
+        let call = StackProbe::terminal(&tree, raise.children[1]);
+        assert_eq!((call.outcome, call.pot), (TerminalOutcome::Showdown, 4_000));
+    }
+
+    #[test]
+    fn oop_can_raise_after_a_check() {
+        let tree = RaiseProbe::tree(10_000, false);
+        let root = StackProbe::action(&tree, tree.root_id());
+        let checked = StackProbe::action(&tree, root.children[0]);
+        let bet = StackProbe::action(&tree, checked.children[1]);
+        assert_eq!((bet.player, bet.actions.len()), (Player::Oop, 3));
+        assert_eq!(StackProbe::action(&tree, bet.children[2]).player, Player::Ip);
+    }
+
+    #[test]
+    fn a_raise_is_capped_at_the_chips_left() {
+        let tree = RaiseProbe::tree(700, false);
+        let bet = RaiseProbe::facing_bet(&tree);
+        assert_eq!(StackProbe::action(&tree, bet.children[2]).pot, 2_200);
+        assert_eq!(StackProbe::max_terminal_pot(&tree), 1_000 + 2 * 700);
+        // A bet of the whole stack leaves nothing to raise with.
+        let tree = RaiseProbe::tree(500, true);
+        assert_eq!(RaiseProbe::facing_bet(&tree).actions, [Action::Fold, Action::Call]);
+    }
+
+    #[test]
+    fn an_all_in_raise_is_offered_once() {
+        let half = Action::Raise(BetSize::half_pot());
+        let tree = RaiseProbe::tree(3_000, true);
+        let bet = RaiseProbe::facing_bet(&tree);
+        assert_eq!(bet.actions, [Action::Fold, Action::Call, half, Action::AllIn]);
+        assert_eq!(StackProbe::action(&tree, bet.children[3]).pot, 2_000 + 2_500);
+        // The half-pot raise caps to the same all-in.
+        let tree = RaiseProbe::tree(600, true);
+        assert_eq!(
+            RaiseProbe::facing_bet(&tree).actions,
+            [Action::Fold, Action::Call, half]
+        );
+    }
+
+    #[test]
+    fn a_turn_tree_raises_on_the_river_only() {
+        let config = StackProbe::config(10_000, 1_000, vec![BetSize::half_pot()]);
+        let plain = GameTree::build_turn(&config);
+        let sizings = config.bet_sizings.clone().with_river_raise(true);
+        let tree = GameTree::build_turn(&config.with_bet_sizings(sizings));
+        // On the turn: fold or call.
+        let bet = RaiseProbe::facing_bet(&tree);
+        assert_eq!(bet.actions, [Action::Fold, Action::Call]);
+        // Three ways to the river, 48 cards, two bets each, three nodes a raise.
+        assert_eq!(tree.len() - plain.len(), 3 * 48 * 2 * 3);
+        let Some(Node::Chance(chance)) = tree.get(bet.children[1]) else {
+            panic!("expected a chance node");
+        };
+        let river = StackProbe::action(&tree, chance.children[0].1);
+        let bet = StackProbe::action(&tree, river.children[1]);
+        assert_eq!(bet.actions.len(), 3);
+        let raise = StackProbe::action(&tree, bet.children[2]);
+        assert_eq!(StackProbe::terminal(&tree, raise.children[0]).runout_river, None);
+        let call = StackProbe::terminal(&tree, raise.children[1]);
+        assert_eq!((call.pot, call.runout_river), (8_000, Some(chance.children[0].0)));
     }
 }

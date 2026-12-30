@@ -1,4 +1,4 @@
-//! pkcore's river solver against `noambrown/poker_solver`, on five recorded
+//! pkcore's river solver against `noambrown/poker_solver`, on six recorded
 //! spots. The other solver is not needed: its answers are in
 //! `tests/fixtures/oracle/river/`. See the README there, and
 //! `docs/epics/EPIC-129_The_River_Oracle.md`.
@@ -81,6 +81,19 @@ fn weighted_ranges_agree() {
 #[test]
 fn an_all_in_size_agrees() {
     spot!("5_wet_all_in").check();
+}
+
+/// One bet and one raise.
+#[test]
+fn one_raise_agrees() {
+    let spot = spot!("6_wet_one_raise");
+    assert_eq!(Subgame::from_json_str(spot.subgame).unwrap().max_raises, 2);
+    // The raise matters: the other solver uses it often with some hand.
+    let theirs = OracleProfile::from_json_str(spot.dump).unwrap();
+    let node = &theirs.players[1].profile["b500"];
+    let raise = node.actions.iter().position(|action| action == "r1000").unwrap();
+    assert!(node.strategy.iter().any(|row| row[raise] > 0.5));
+    spot.check();
 }
 
 /// Proof that the check can fail: the same strategy, scored with every weight at

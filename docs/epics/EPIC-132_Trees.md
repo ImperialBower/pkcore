@@ -12,6 +12,12 @@
 > with a Work Item (1a, 1b). Reuse and Dependencies point at pkcore
 > EPIC-129. No Status changed. Nothing has landed.
 
+> **Note 2026-12-29** (pkcore `0.28.0`). pkcore's own tree now has one raise,
+> on the river only: `BetSizings::river_raise`, for goal D-12. The size is a part
+> of the pot after the call, and there is no minimum raise. So "bet, fold and
+> call only" below is no longer exact. Everything else here is still for
+> `pksolver`: more raises, raises on other streets, and separate raise sizes.
+
 ## Summary
 
 - **Builds:** `TreeConfig` and an editable `ActionTree`: per-street,

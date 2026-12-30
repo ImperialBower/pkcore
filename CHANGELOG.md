@@ -5,15 +5,30 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.27.4] - 2026-12-29
+## [0.28.0] - 2026-12-29
 
 ### Added
 
+- **The river solver can have one raise over each bet.** Turn it on with
+  `BetSizings::with_river_raise(true)`. It is off by default. The raise sizes are
+  the river bet sizes, each a part of the pot after the call, and capped at the
+  chips left. There is no minimum raise, as in `poker_solver`. In a turn solve,
+  only the river has the raise (D-12 in [GOALS.md](docs/epics/GOALS.md)).
+- **`Subgame::to_solver_config` takes `max_raises: 2`**, which is one bet and one
+  raise. It still refuses 3 and more. It also refuses a raise that is not a whole
+  number of chips.
+- **A sixth recorded river spot, with a raise.** pkcore and `poker_solver` agree on
+  it ([results](docs/EPIC-129_RESULTS.md)).
 - **`make oracle-river` shows how fast each solver is.** Each row has two new
   cells: the seconds pkcore and `poker_solver` iterate to get to 0.5% of the pot
-  (D-11 in [GOALS.md](docs/epics/GOALS.md)). Set-up and exploitability checks are
-  not counted. The numbers, and how they are measured, are in
-  [EPIC-129_RESULTS.md](docs/EPIC-129_RESULTS.md).
+  (D-11). Set-up and exploitability checks are not counted.
+
+### Changed
+
+- **Breaking: `BetSizings` has a new public field, `river_raise`** (default
+  `false`). Code that builds the struct by name must add it. `BetSizings::new` and
+  `uniform` are unchanged.
+- `SolverCache` entries from before this version miss once and are solved again.
 
 ## [0.27.3] - 2026-12-29
 

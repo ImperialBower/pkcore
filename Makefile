@@ -51,7 +51,7 @@ help:
 	@echo "  make betterleaks     - Secrets scan only; dated report under docs/betterleaks/"
 	@echo "  make open            - Open the repo's GitHub page in the browser"
 	@echo "  make oracle-build    - Build the outside river solver from ORACLE_SRC (needs cmake and a C++17 compiler)"
-	@echo "  make oracle-river    - Solve five river spots with it and with pkcore; print the table"
+	@echo "  make oracle-river    - Solve six river spots with it and with pkcore; print the table"
 	@echo "  make oracle-record   - The same, and write new recordings for tests/oracle_river.rs"
 	@echo "  make validate-okf    - Check .okf/ knowledge bundle conformance (OKF v0.1, strict)"
 	@echo "  make ontology        - Check pkcore.ontology.toml against the code and tests (needs DKSKILLS)"

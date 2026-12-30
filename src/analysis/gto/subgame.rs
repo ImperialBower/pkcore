@@ -237,7 +237,7 @@ impl From<serde_json::Error> for SubgameError {
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Unsupported {
-    /// `max_raises` is more than 1.
+    /// `max_raises` is more than 2: more than one bet and one raise.
     Raises,
     /// A size list for one player or situation is not equal to `bet_sizes`.
     PerPlayerSizes,
@@ -388,7 +388,7 @@ impl Subgame {
     /// ```
     pub fn to_solver_config(&self) -> Result<(SolverConfig, WeightedHands, WeightedHands), SubgameError> {
         self.validate()?;
-        if self.max_raises > 1 {
+        if self.max_raises > 2 {
             return Err(SubgameError::Unsupported(Unsupported::Raises));
         }
         let lists = [
@@ -407,6 +407,10 @@ impl Subgame {
             .iter()
             .map(|size| self.bet_size(*size).map_err(SubgameError::Unsupported))
             .collect::<Result<Vec<BetSize>, SubgameError>>()?;
+        let river_raise = self.max_raises == 2;
+        if river_raise && !self.raises_are_whole_chips(&sizes) {
+            return Err(SubgameError::Unsupported(Unsupported::InexactChips));
+        }
 
         let cards: [Card; 5] = self
             .board
@@ -415,8 +419,28 @@ impl Subgame {
             .map_err(|_| SubgameError::Board("it needs five different cards".to_string()))?;
         let [oop, ip] = &self.players;
         let config = SolverConfig::new(oop.classes(), ip.classes(), Board::from(cards), self.stack, self.pot)
-            .with_bet_sizings(BetSizings::uniform(sizes).with_all_in(self.include_all_in));
+            .with_bet_sizings(
+                BetSizings::uniform(sizes)
+                    .with_all_in(self.include_all_in)
+                    .with_river_raise(river_raise),
+            );
         Ok((config, oop.weighted(0)?, ip.weighted(1)?))
+    }
+
+    /// Whether every raise over every bet is a whole number of chips. A raise that
+    /// is capped at the stack is whole.
+    fn raises_are_whole_chips(&self, sizes: &[BetSize]) -> bool {
+        let (pot, stack) = (u128::from(self.pot), u128::from(self.stack));
+        sizes.iter().all(|bet| {
+            let (numerator, denominator) = bet.as_fraction();
+            let bet_chips = (pot * u128::from(numerator) / u128::from(denominator)).min(stack);
+            let call_pot = pot + 2 * bet_chips;
+            sizes.iter().all(|raise| {
+                let (numerator, denominator) = raise.as_fraction();
+                let (wanted, denominator) = (call_pot * u128::from(numerator), u128::from(denominator));
+                wanted % denominator == 0 || wanted / denominator >= stack - bet_chips
+            })
+        })
     }
 
     /// The exact fraction for a decimal size, if it gives whole chips.
@@ -491,7 +515,7 @@ impl Subgame {
                 })
                 .collect(),
             include_all_in: config.bet_sizings.all_in,
-            max_raises: 1,
+            max_raises: if config.bet_sizings.river_raise { 2 } else { 1 },
             sizes: SubgameSizes::default(),
             players: [player(&config.hero_range), player(&config.villain_range)],
             extra: BTreeMap::new(),
@@ -606,6 +630,7 @@ mod analysis__gto__subgame_tests {
             include_str!("../../../tests/fixtures/oracle/river/3_wet_uniform.subgame.json"),
             include_str!("../../../tests/fixtures/oracle/river/4_wet_weighted.subgame.json"),
             include_str!("../../../tests/fixtures/oracle/river/5_wet_all_in.subgame.json"),
+            include_str!("../../../tests/fixtures/oracle/river/6_wet_one_raise.subgame.json"),
         ] {
             let subgame = Subgame::from_json_str(json).unwrap();
             let again = Subgame::from_json_str(&subgame.to_json_string().unwrap()).unwrap();
@@ -725,6 +750,33 @@ mod analysis__gto__subgame_tests {
     #[test]
     fn raises_are_refused_by_name() {
         assert_eq!(Fixture::refusal(|subgame| subgame.max_raises = 3), Unsupported::Raises);
+    }
+
+    #[test]
+    fn two_raises_is_one_bet_and_one_raise() {
+        let mut subgame = Fixture::subgame();
+        subgame.max_raises = 2;
+        let (config, _, _) = subgame.to_solver_config().unwrap();
+        assert!(config.bet_sizings.river_raise);
+        assert_eq!(Subgame::from_solver_config(&config).unwrap().max_raises, 2);
+        subgame.max_raises = 1;
+        assert!(!subgame.to_solver_config().unwrap().0.bet_sizings.river_raise);
+    }
+
+    #[test]
+    fn a_raise_of_inexact_chips_is_refused_by_name() {
+        // A bet of 0.33 is 66. The pot after the call is 332, and 0.33 of it is
+        // not whole.
+        let thirds = |subgame: &mut Subgame| {
+            subgame.bet_sizes = vec![0.33];
+            subgame.max_raises = 2;
+        };
+        assert_eq!(Fixture::refusal(thirds), Unsupported::InexactChips);
+        // With 100 chips left after the bet, the raise of 109.56 is all-in.
+        let mut subgame = Fixture::subgame();
+        thirds(&mut subgame);
+        subgame.stack = 166;
+        assert!(subgame.to_solver_config().is_ok());
     }
 
     /// `poker_solver` offers the first bet at 0 too. Measured, in

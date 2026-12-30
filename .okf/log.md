@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-29
+* **Update**: The [analysis](/modules/analysis.md) concept names the one river raise, `BetSizings::river_raise`.
+
 ## 2026-12-28
 * **Update**: `pktoy` replaces `pktoy-kuhn` and `pktoy-leduc` in [downstream repos](/ecosystem/downstream-repos.md); the toy-game pages were moved into one repository.
 

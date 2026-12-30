@@ -350,6 +350,9 @@ pub struct BetSizings {
     pub river: Vec<BetSize>,
     /// Also offer a bet of the whole remaining stack, on every street.
     pub all_in: bool,
+    /// Also offer one raise over each river bet, with the sizes in `river`. A
+    /// raise is a part of the pot after the call.
+    pub river_raise: bool,
 }
 
 impl BetSizings {
@@ -375,6 +378,7 @@ impl BetSizings {
             turn,
             river,
             all_in: false,
+            river_raise: false,
         }
     }
 
@@ -396,6 +400,7 @@ impl BetSizings {
             turn: sizes.clone(),
             river: sizes,
             all_in: false,
+            river_raise: false,
         }
     }
 
@@ -412,6 +417,22 @@ impl BetSizings {
     #[must_use]
     pub fn with_all_in(mut self, all_in: bool) -> Self {
         self.all_in = all_in;
+        self
+    }
+
+    /// Returns a copy that also offers one raise over each river bet, or does not.
+    ///
+    /// # Examples
+    /// ```
+    /// use pkcore::analysis::gto::solver_config::{BetSize, BetSizings};
+    ///
+    /// let sizings = BetSizings::uniform(vec![BetSize::half_pot()]);
+    /// assert!(!sizings.river_raise);
+    /// assert!(sizings.with_river_raise(true).river_raise);
+    /// ```
+    #[must_use]
+    pub fn with_river_raise(mut self, river_raise: bool) -> Self {
+        self.river_raise = river_raise;
         self
     }
 }
