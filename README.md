@@ -17,6 +17,30 @@ Supports No-Limit and Fixed-Limit [Hold'em](https://en.wikipedia.org/wiki/Texas_
 [Pot-Limit Omaha](https://en.wikipedia.org/wiki/Omaha_hold_%27em), Seven-Card Stud Hi, and
 [Razz](https://en.wikipedia.org/wiki/Razz_(poker)), with more variants planned.
 
+## See it work
+
+Play a small poker game against the solver in your browser. There is nothing to
+install:
+
+* **[Play Kuhn poker](https://imperialbower.github.io/pktoy/kuhn/)** - three cards, one bet
+* **[Play Leduc poker](https://imperialbower.github.io/pktoy/leduc/)** - six cards, two rounds
+
+Or run the solvers from a clone of this repo:
+
+```shell
+# How fast each textbook algorithm solves Kuhn poker
+cargo run --features full --example toy_bench -- --game kuhn
+
+# pkcore's river solver beside noambrown/poker_solver
+make oracle-river
+```
+
+`make oracle-river` needs a checkout of
+[poker_solver](https://github.com/noambrown/poker_solver), `cmake` and a C++17
+compiler. If the checkout is missing, it tells you what to do.
+
+## About
+
 This code is a complete rewrite from scratch of my [Fudd](https://github.com/ImperialBower/fudd) crate. Changes:
 
 * Folded [ckc-rs](https://github.com/ContractBridge/ckc-rs) crate into the repo.

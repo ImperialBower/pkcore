@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `2`.** This makes room for one bet and one raise (D-12 in
   [GOALS.md](docs/epics/GOALS.md)). The behaviour is the same as before: `2` is
   still refused until that work lands.
+- **The README starts with things to try.** The two toy pages (Kuhn and Leduc)
+  and the two solver commands are now near the top.
 
 ## [0.27.2] - 2026-12-29
 

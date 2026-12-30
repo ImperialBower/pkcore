@@ -44,11 +44,12 @@ Goal 1 (D-1 to D-6) is met.
 The goal first, in `D-n` order. Then bugs, blockers and planned EPICs.
 
 1. **D-7 — Put the play links and the solver commands near the top of
-   `README.md`.** None of the four is in the first 60 lines now.
-2. **D-8 — Move the notes to self out of `README.md`.** 774 lines now.
+   `README.md`.** Written 2026-12-29; `/goal check` marks it
+   as shown.
+2. **D-8 — Move the notes to self out of `README.md`.** 798 lines now.
    🤖 The three sections the goal names (TODO, Potential Libraries, TMI) are
-   only 66 lines, which leaves 708. The limit is 600, so more must move.
-   `Resources` (`README.md:597`) is 102 lines; `Value Stories` and
+   only 66 lines, which leaves 732. The limit is 600, so more must move.
+   `Resources` (`README.md:621`) is 102 lines; `Value Stories` and
    `Dependencies` come next.
 3. **D-9 — Move the e-book and the two diaries to `docs/`.** 24 root files
    now, 21 allowed. `make diary-links` (`Makefile:283`) must follow.
