@@ -45,3 +45,32 @@ hand. Run `make oracle-river` for a live table, or
 - **The strategies do not agree**, by up to 0.97 for one probability. That is
   not a fault. A spot can have many good strategies, and pkcore stops earlier.
 - No disagreement is left to explain.
+
+## Speed
+
+Measured 2026-12-29 on an Apple M1, with `make oracle-river`. Both solvers go to
+0.5% of the pot.
+
+| Spot | Seconds, pkcore | Seconds, oracle | pkcore / oracle |
+|---|---|---|---|
+| Dry board, 12 hands | 0.035904 | 0.000035 | about 1,000 |
+| Polarised river | 0.003649 | 0.000056 | about 65 |
+| Wet board, 40 hands | 0.328479 | 0.000258 | about 1,300 |
+| The same, with weights | 0.163500 | 0.000258 | about 630 |
+| The same, with all-in | 0.586624 | 0.000363 | about 1,600 |
+
+How to read them:
+
+- **Only iterations are counted.** Set-up, reading files and exploitability
+  checks are not, for both solvers.
+- **pkcore's time is measured directly.** A new solver does as many iterations
+  as the solve needed.
+- **The oracle's time is calculated.** It prints whole milliseconds, and it
+  needs less than one. So the table takes its mean time for one iteration, from
+  a run of 100,000, times the iterations it needed.
+- **The two do not check equally often.** pkcore checks every 25 iterations. The
+  oracle checks at 5, 10, 20, 40 and so on. Each can do more iterations than it
+  needs.
+- **pkcore walks the tree once for each pair of hands.** The oracle walks it once
+  for a whole range. [EPIC-131](epics/EPIC-131_Vectorised_Engine.md) plans that
+  for `pksolver`.
