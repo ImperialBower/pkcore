@@ -16,9 +16,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   also false now for a card with frequency bits, as `to_vec` never gives one
   ([DEFECT_071](docs/defects/DEFECT_071_bard_always_holds_a_blank.md)).
 - **The `preflop` example saves the suit twins of a matchup.** It looked for each
-  twin, but then saved the first matchup again, so the database got one row. It
-  skips the twins from `HUPResult::shifts` that are another matchup, with other
-  odds.
+  twin, but then saved the first matchup again, so the database got one row.
+- **The heads-up preflop chart gives the right odds.** 39,395 of its 812,175 rows
+  were wrong: it said that A♠ 9♠ loses to A♥ 5♠. Every row is now checked
+  against an exact count. This changes `HUPResult::lookup`,
+  `SortedHeadsUp::hup_result`, `Versus::hups_at_deal` and the bots with
+  `preflop_charts: hup`. The bots' starting-hand order also comes from the
+  chart, so all bots that use it can play a little differently
+  ([DEFECT_072](docs/defects/DEFECT_072_preflop_chart_wrong_rows.md)).
+- **`shifts` gives only the same matchup in other suits, and all of them.** On
+  `Masked`, `SortedHeadsUp` and `HUPResult`, some shifts were another matchup and
+  some were missing. This was the cause of the wrong chart.
 
 ## [0.28.0] - 2026-12-30
 

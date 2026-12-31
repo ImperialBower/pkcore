@@ -31,10 +31,8 @@ one with `/goal`.
 
 Bugs first, then blockers, then planned EPICs, then debt.
 
-1. **Fix the wrong rows in the heads-up preflop chart** (`generated/hups.bin`).
-   It says that A♠ 9♠ loses to A♥ 5♠. At least 9,359 of 812,175 rows are wrong,
-   and bots with `preflop_charts: hup` read them. Fix `Masked::shifts` first, then
-   make the chart again. See [`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
+1. **Make `data/csv/shus/distinct_masked_shus.csv` again.** It misses 3,003 of the
+   47,008 matchups. See [`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 2. **Audit the consumers for `0.28.0`, then bump their pins.** It breaks code
    that uses `Pile::add`, `swap` or `the_nuts`, or builds `BetSizings` by name.
    Run `/audit-release`. The pins are under
@@ -78,6 +76,7 @@ Bugs first, then blockers, then planned EPICs, then debt.
 
 Done since last pass: ~~`Bard::contains_blank()`~~ (DEFECT_071, `0.28.1`),
 ~~the `preflop` example does not save suit twins~~ (`0.28.1`),
+~~wrong rows in the preflop chart~~ (DEFECT_072, `0.28.1`),
 ~~D-7, D-9 to D-17~~ and ~~release `0.28.0`~~ (tagged
 2026-12-30).
 

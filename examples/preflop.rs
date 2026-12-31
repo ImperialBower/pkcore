@@ -1,17 +1,11 @@
 use csv::Reader;
-use itertools::Itertools;
-use pkcore::analysis::gto::odds::WinLoseDraw;
+use pkcore::Shifty;
 use pkcore::analysis::store::db::hup::HUPResult;
 use pkcore::analysis::store::db::sqlite::Sqlable;
 use pkcore::arrays::matchups::sorted_heads_up::SortedHeadsUp;
-use pkcore::bard::Bard;
-use pkcore::card::Card;
-use pkcore::suit::Suit;
 use pkcore::util::terminal::Terminal;
-use pkcore::{Pile, Shifty};
 use rusqlite::Connection;
 use std::fs::File;
-use strum::IntoEnumIterator;
 
 /// Incremental generator of HUPResult records from distinct SortedHeadsUp combinations.
 ///
@@ -213,7 +207,7 @@ fn reader() -> Reader<File> {
 /// UPDATE: We're still seeing some dupes when we run hup_wash. The problem has to be here.
 /// Not sure if it matters right now. Thinking we need to tighten up our insert sql function.
 fn store(conn: &Connection, hup: &HUPResult) {
-    for s in hup.shifts().into_iter().filter(|s| Twins::are(hup, s)) {
+    for s in hup.shifts() {
         // There was a flaw in this earlier which was using
         // `match HUPResult::select(conn, &shu.get_sorted_heads_up().unwrap()) {`
         match HUPResult::select(conn, &s.get_sorted_heads_up().unwrap()) {
@@ -249,46 +243,12 @@ fn _insert_shifts(conn: &Connection, shu: &SortedHeadsUp) {
     }
 }
 
-struct Twins;
-
-impl Twins {
-    /// True if a change of suits turns `hup` into `other`, with the odds on the
-    /// same hands. `HUPResult::shifts` also gives some matchups where it does not,
-    /// such as A♠ 5♠ - A♥ 9♠ for A♠ 9♠ - A♥ 5♠.
-    fn are(hup: &HUPResult, other: &HUPResult) -> bool {
-        let swapped = WinLoseDraw {
-            wins: other.odds.losses,
-            losses: other.odds.wins,
-            draws: other.odds.draws,
-        };
-
-        Suit::iter()
-            .filter(|suit| *suit != Suit::BLANK)
-            .permutations(4)
-            .any(|suits| {
-                let higher = Self::with_suits(hup.higher, &suits);
-                let lower = Self::with_suits(hup.lower, &suits);
-
-                (higher == other.higher && lower == other.lower && hup.odds == other.odds)
-                    || (higher == other.lower && lower == other.higher && hup.odds == swapped)
-            })
-    }
-
-    /// The same ranks, with the suit numbered `n` changed to `suits[n - 1]`.
-    fn with_suits(hand: Bard, suits: &[Suit]) -> Bard {
-        let cards: Vec<Card> = hand
-            .to_vec()
-            .iter()
-            .map(|card| Card::new(card.get_rank(), suits[card.get_suit() as usize - 1]))
-            .collect();
-        Bard::from(cards)
-    }
-}
-
 #[cfg(test)]
 #[allow(non_snake_case)]
 mod preflop_tests {
     use super::*;
+    use pkcore::Pile;
+    use pkcore::analysis::gto::odds::WinLoseDraw;
     use pkcore::arrays::two::Two;
     use pkcore::rank::Rank;
     use std::str::FromStr;
@@ -349,14 +309,11 @@ mod preflop_tests {
         }
     }
 
-    /// `HUPResult::shifts` also gives A♠ 5♠ - A♥ 9♠ here, where the nine is not
-    /// suited. That is another matchup, with other odds.
+    /// A♠ 5♠ - A♥ 9♠, where the nine is not suited, is another matchup with other
+    /// odds.
     #[test]
-    fn store_skips_a_shift_that_is_another_matchup() {
-        let (conn, hup) = Fixture::stored("A♠ 9♠", "A♥ 5♠");
-        let another = Two::from_str("A♠ 5♠").unwrap();
-
-        assert!(hup.shifts().iter().any(|shift| shift.higher == another.bard()));
+    fn store_saves_only_the_same_matchup() {
+        let (conn, _) = Fixture::stored("A♠ 9♠", "A♥ 5♠");
 
         let rows = HUPResult::select_all(&conn);
         assert!(rows.len() > 1);

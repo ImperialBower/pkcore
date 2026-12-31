@@ -330,37 +330,6 @@ impl HUPResult {
             Err(_) => Err(PKError::Fubar),
         }
     }
-
-    // region private methods
-
-    fn fold(&self, masked: &Masked) -> Self {
-        let mymask = Masked::from(self);
-        if mymask.rank_mask == masked.rank_mask {
-            HUPResult {
-                higher: masked.shu.higher_as_bard(),
-                lower: masked.shu.lower_as_bard(),
-                odds: WinLoseDraw {
-                    wins: self.odds.wins,
-                    losses: self.odds.losses,
-                    draws: self.odds.draws,
-                },
-            }
-        } else if mymask.rank_mask == masked.rank_mask.invert() {
-            HUPResult {
-                higher: masked.shu.higher_as_bard(),
-                lower: masked.shu.lower_as_bard(),
-                odds: WinLoseDraw {
-                    wins: self.odds.losses,
-                    losses: self.odds.wins,
-                    draws: self.odds.draws,
-                },
-            }
-        } else {
-            HUPResult::default()
-        }
-    }
-
-    // endregion
 }
 
 impl Display for HUPResult {
@@ -723,16 +692,20 @@ impl SuitShift for HUPResult {
 }
 
 impl Shifty for HUPResult {
-    fn shifts(&self) -> HashSet<Self>
-    where
-        Self: Sized,
-    {
-        let masks = Masked::from(self).other_shifts();
-        let mut shifts: HashSet<Self> = HashSet::new();
-        shifts.insert(*self);
+    /// The odds stay with the hand: when a shift changes which hand is higher,
+    /// the wins and the losses change places.
+    fn shifts(&self) -> HashSet<Self> {
+        let mut shifts = HashSet::from([*self]);
 
-        for mask in masks {
-            shifts.insert(self.fold(&mask));
+        if let Some(shu) = self.get_sorted_heads_up() {
+            shifts.extend(shu.in_other_suits().into_iter().map(|(first, second)| {
+                let shift = HUPResult {
+                    higher: first.bard(),
+                    lower: second.bard(),
+                    odds: self.odds,
+                };
+                if second > first { shift.flip_mode() } else { shift }
+            }));
         }
         shifts
     }
@@ -745,6 +718,7 @@ mod analysis__store__db__hupresult_tests {
     #[cfg(all(feature = "store", not(target_arch = "wasm32")))]
     use crate::analysis::store::db::sqlite::Connect;
     use crate::arrays::two::Two;
+    use crate::rank::Rank;
     use crate::util::data::TestData;
     use std::str::FromStr;
 
@@ -853,50 +827,6 @@ mod analysis__store__db__hupresult_tests {
     // T♠ 2♦ - T♥ T♦ Type1223d 1010,0110 0000100000001,0000100000000
     // T♠ 2♣ - T♦ T♣ Type1223d 1001,0011 0000100000001,0000100000000
     // T♥ 2♣ - T♦ T♣ Type1223d 0101,0011 0000100000001,0000100000000
-    #[test]
-    fn fold() {
-        let base = HUPResult {
-            higher: Two::HAND_TS_2H.bard(),
-            lower: Two::HAND_TH_TD.bard(),
-            odds: WinLoseDraw {
-                wins: 73_828,
-                losses: 1_580_550,
-                draws: 57_926,
-            },
-        };
-        let masked = Masked::from_str("T♠ 2♣ T♥ T♣").unwrap();
-
-        let folded = base.fold(&masked);
-
-        assert_eq!(folded.higher, Two::HAND_TS_2C.bard());
-        assert_eq!(folded.lower, Two::HAND_TH_TC.bard());
-        assert_eq!(folded.odds.wins, 73_828);
-        assert_eq!(folded.odds.losses, 1_580_550);
-        assert_eq!(folded.odds.draws, 57_926);
-    }
-
-    #[test]
-    fn fold_inverted() {
-        let base = HUPResult {
-            higher: Two::HAND_TS_2H.bard(),
-            lower: Two::HAND_TH_TD.bard(),
-            odds: WinLoseDraw {
-                wins: 73_828,
-                losses: 1_580_550,
-                draws: 57_926,
-            },
-        };
-        let masked = Masked::from_str("T♠ T♥ T♣ 2♥").unwrap();
-
-        let folded = base.fold(&masked);
-
-        assert_eq!(folded.higher, Two::HAND_TS_TH.bard());
-        assert_eq!(folded.lower, Two::HAND_TC_2H.bard());
-        assert_eq!(folded.odds.wins, 1_580_550);
-        assert_eq!(folded.odds.losses, 73_828);
-        assert_eq!(folded.odds.draws, 57_926);
-    }
-
     /// I'm test driving this one backwards. I do that some time.
     #[test]
     fn display() {
@@ -1078,6 +1008,85 @@ mod analysis__store__db__hupresult_tests {
 
         assert_eq!(actual.len(), 6);
         assert_eq!(hs(), actual);
+    }
+
+    /// The nine is suited and has the most wins in every shift, also when it is
+    /// the lower hand.
+    #[test]
+    fn shifty__shifts__keep_the_odds_with_the_hand() {
+        for (nine, other) in [("A♠ 9♠", "A♥ 5♠"), ("A♠ 9♠", "A♥ 9♦")] {
+            let base = HUPResult {
+                higher: Two::from_str(nine).unwrap().bard(),
+                lower: Two::from_str(other).unwrap().bard(),
+                odds: WinLoseDraw {
+                    wins: 3,
+                    losses: 2,
+                    draws: 1,
+                },
+            };
+
+            let shifts = base.shifts();
+
+            assert!(shifts.iter().any(|shift| shift.odds.wins == 2), "{nine} is never lower");
+            for shift in shifts {
+                let (higher, lower) = (
+                    Two::try_from(shift.higher).unwrap(),
+                    Two::try_from(shift.lower).unwrap(),
+                );
+                let (suited, wins) = if higher.is_suited() {
+                    (higher, shift.odds.wins)
+                } else {
+                    (lower, shift.odds.losses)
+                };
+                assert!(suited.is_suited(), "{shift}");
+                assert_eq!(Rank::NINE, suited.second().get_rank(), "{shift}");
+                assert_eq!(3, wins, "{shift}");
+            }
+        }
+    }
+
+    /// Exact counts over the 1,712,304 boards.
+    #[cfg(feature = "hup-charts")]
+    #[test]
+    fn lookup__exact_counts() {
+        for (first, second, wins, losses, draws) in [
+            ("A♠ 9♠", "A♥ 5♠", 1_044_491, 410_011, 257_802),
+            ("A♥ 9♠", "A♠ 5♠", 970_762, 483_740, 257_802),
+            ("A♦ 9♦", "A♥ 5♠", 1_054_817, 403_992, 253_495),
+            ("A♠ K♠", "Q♠ 9♥", 1_147_468, 556_205, 8_631),
+            ("K♥ 4♥", "J♥ 6♦", 1_046_338, 653_490, 12_476),
+        ] {
+            let (first, second) = (Two::from_str(first).unwrap(), Two::from_str(second).unwrap());
+            let hup = HUPResult::lookup(&first, &second).unwrap();
+            let expected = WinLoseDraw { wins, losses, draws };
+            let actual = if hup.higher == first.bard() {
+                hup
+            } else {
+                hup.flip_mode()
+            };
+
+            assert_eq!(expected, actual.odds, "{first} - {second}");
+        }
+    }
+
+    /// A change of suits does not change the odds. One row in 97 keeps this fast.
+    #[cfg(feature = "hup-charts")]
+    #[test]
+    fn lookup__shifts_have_the_same_odds() {
+        use crate::analysis::store::embedded::hup_cache::HUP_CACHE;
+
+        assert_eq!(812_175, HUP_CACHE.len());
+        for (&(higher, lower), &odds) in HUP_CACHE.iter().step_by(97) {
+            let hup = HUPResult {
+                higher: Bard::from(higher),
+                lower: Bard::from(lower),
+                odds,
+            };
+            for shift in hup.shifts() {
+                let found = HUP_CACHE.get(&(shift.higher.as_u64(), shift.lower.as_u64()));
+                assert_eq!(Some(&shift.odds), found, "{hup} -> {shift}");
+            }
+        }
     }
 
     fn hup1() -> HUPResult {
