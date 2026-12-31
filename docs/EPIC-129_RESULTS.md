@@ -26,7 +26,7 @@ What its files mean, checked by running it:
 | What does it do to the weights? | It scales them to add up to 1, and leaves out hands of weight 0. |
 | Does it print the value of the game? | No. pkcore computes that value from the oracle's strategy. |
 
-## The six spots
+## The seven spots
 
 pkcore stops at 0.5% of the pot, the oracle at 0.1%. All numbers are chips a
 hand. Run `make oracle-river` for a live table, or
@@ -40,6 +40,7 @@ hand. Run `make oracle-river` for a live table, or
 | The same, with weights | 1000 | 0.468825 | 0.468825 | 4.782695 | -6.926 | -6.830 |
 | The same, with all-in | 1000 | 0.391464 | 0.391464 | 4.780313 | -6.940 | -7.576 |
 | Wet board, 20 hands, one raise | 1000 | 0.470931 | 0.470931 | 4.939033 | -40.638 | -41.603 |
+| Wet board, 10 hands, three raises | 1000 | 0.648735 | 0.648735 | 4.942980 | 64.300 | 63.885 |
 
 - **The two best responses agree** to all six decimals that the oracle prints.
   The tolerance was `1e-6` of the pot.
@@ -61,6 +62,7 @@ Measured 2026-12-29 on an Apple M1, with `make oracle-river`. Both solvers go to
 | The same, with weights | 0.163500 | 0.000258 | about 630 |
 | The same, with all-in | 0.586624 | 0.000363 | about 1,600 |
 | Wet board, 20 hands, one raise | 2.297966 | 0.000875 | about 2,600 |
+| Wet board, 10 hands, three raises | 0.388449 | 0.000442 | about 880 |
 
 How to read them:
 

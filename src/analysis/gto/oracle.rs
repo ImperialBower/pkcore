@@ -558,7 +558,7 @@ mod analysis__gto__oracle_tests {
     fn export_labels_a_raise_by_its_chips_over_the_call() {
         let (mut config, oop, ip) = Fixture::config();
         config.bet_sizings.all_in = true;
-        config.bet_sizings.river_raise = true;
+        config.bet_sizings.max_raises = 2;
         let solver = Solver::new_weighted(config, oop, ip).unwrap();
         let profile = solver.export_profile().unwrap();
         assert_eq!(profile.players[1].profile["b200"].actions, ["f", "c", "r600", "r800"]);

@@ -166,8 +166,8 @@ percent of pot (`ps:cpp/src/main.cpp:451-455`). It solves the river only.
 pkcore's tree can build the same game. Each reason to refuse is one named
 case:
 
-- `max_raises` greater than 2 (pkcore has one raise since `0.28.0`; before that,
-  greater than 1).
+- A raise that is not a whole number of chips. (Until `0.28.0`, any `max_raises`
+  greater than 1 was refused.)
 - Any of the six per-situation lists differs from `bet_sizes` (pkcore
   shares one list per street between both players,
   `src/analysis/gto/solver_config.rs:321-328`).

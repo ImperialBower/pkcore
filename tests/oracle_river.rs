@@ -1,4 +1,4 @@
-//! pkcore's river solver against `noambrown/poker_solver`, on six recorded
+//! pkcore's river solver against `noambrown/poker_solver`, on seven recorded
 //! spots. The other solver is not needed: its answers are in
 //! `tests/fixtures/oracle/river/`. See the README there, and
 //! `docs/epics/EPIC-129_The_River_Oracle.md`.
@@ -93,6 +93,21 @@ fn one_raise_agrees() {
     let node = &theirs.players[1].profile["b500"];
     let raise = node.actions.iter().position(|action| action == "r1000").unwrap();
     assert!(node.strategy.iter().any(|row| row[raise] > 0.5));
+    spot.check();
+}
+
+/// One bet and three raises.
+#[test]
+fn three_raises_agree() {
+    let spot = spot!("7_wet_three_raises");
+    assert_eq!(Subgame::from_json_str(spot.subgame).unwrap().max_raises, 4);
+    // The other solver makes the third raise with some hand.
+    let theirs = OracleProfile::from_json_str(spot.dump).unwrap();
+    let node = &theirs.players[1].profile["b500/r1000/r2000"];
+    let raise = node.actions.iter().position(|action| action == "r4000").unwrap();
+    assert!(node.strategy.iter().any(|row| row[raise] > 0.1));
+    let last = &theirs.players[0].profile["b500/r1000/r2000/r4000"];
+    assert_eq!(last.actions, ["c", "f"]);
     spot.check();
 }
 

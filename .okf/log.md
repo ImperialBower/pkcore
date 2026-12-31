@@ -1,7 +1,7 @@
 # Update Log
 
 ## 2026-12-29
-* **Update**: The [analysis](/modules/analysis.md) concept names the one river raise, `BetSizings::river_raise`.
+* **Update**: The [analysis](/modules/analysis.md) concept names the raises, `BetSizings::max_raises`.
 * **Update**: `DIARY.md` is now `docs/DIARY.md` in the [EPIC workflow](/processes/epic-workflow.md).
 
 ## 2026-12-28

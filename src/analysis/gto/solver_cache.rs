@@ -370,7 +370,7 @@ impl SolverCache {
         config.bet_sizings.turn.hash(&mut hasher);
         config.bet_sizings.river.hash(&mut hasher);
         config.bet_sizings.all_in.hash(&mut hasher);
-        config.bet_sizings.river_raise.hash(&mut hasher);
+        config.bet_sizings.max_raises.hash(&mut hasher);
 
         config.effective_stack.hash(&mut hasher);
         config.pot.hash(&mut hasher);
@@ -638,9 +638,9 @@ mod analysis__gto__solver_cache_tests {
     }
 
     #[test]
-    fn cache_key_different_river_raise_differs() {
+    fn cache_key_different_max_raises_differs() {
         let config1 = Fixture::river_config();
-        let config2 = Fixture::river_config().with_bet_sizings(BetSizings::default().with_river_raise(true));
+        let config2 = Fixture::river_config().with_bet_sizings(BetSizings::default().with_max_raises(2));
         assert_ne!(SolverCache::cache_key(&config1), SolverCache::cache_key(&config2));
     }
 
