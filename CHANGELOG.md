@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.28.1] - 2026-12-30
+
+### Fixed
+
+- **A `Bard` no longer says that it holds a blank card.** `contains(&Card::BLANK)`
+  and `contains_blank` were always true, so `is_dealt` was always false. A `Bard`
+  has no bit for a blank card, so the first two are now always false and
+  `is_dealt` is always true, also when it is empty, as for `Cards`. `contains` is
+  also false now for a card with frequency bits, as `to_vec` never gives one
+  ([DEFECT_071](docs/defects/DEFECT_071_bard_always_holds_a_blank.md)).
+
 ## [0.28.0] - 2026-12-30
 
 ### Added

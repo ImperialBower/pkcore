@@ -553,9 +553,9 @@ impl Pile for Bard {
         *self
     }
 
+    /// `false` for a blank card: a `Bard` has no bit for one.
     fn contains(&self, card: &Card) -> bool {
-        let card_bard = Bard::from(card);
-        (*self & card_bard) == card_bard
+        (*self & Bard::from(card)) != Bard::BLANK
     }
 
     fn to_vec(&self) -> Vec<Card> {
@@ -926,6 +926,40 @@ mod bard_tests {
         assert_eq!(Some(Card::ACE_SPADES), bard.card_at(0));
         assert_eq!(Some(Card::KING_SPADES), bard.card_at(1));
         assert_eq!(None, bard.card_at(2));
+    }
+
+    #[test]
+    fn pile__contains_no_blank() {
+        for bard in [Bard::BLANK, Bard::ACE_SPADES, Bard::ACES, Bard::ALL] {
+            assert!(!bard.contains(&Card::BLANK), "{bard}");
+            assert!(!bard.contains_blank(), "{bard}");
+        }
+    }
+
+    /// Same as `Cards`: an empty pile has no blank in it, so it counts as dealt.
+    #[test]
+    fn pile__is_dealt() {
+        for bard in [Bard::BLANK, Bard::ACE_SPADES, Bard::ACES, Bard::ALL] {
+            assert!(bard.is_dealt(), "{bard}");
+            assert_eq!(bard.is_dealt(), bard.cards().is_dealt(), "{bard}");
+        }
+    }
+
+    /// A card with frequency bits has no bit of its own in a `Bard`.
+    #[test]
+    fn pile__contains_agrees_with_to_vec() {
+        let marked = Card::ACE_SPADES.frequency_paired();
+        let candidates = [Card::BLANK, Card::ACE_SPADES, Card::KING_SPADES, marked];
+
+        for bard in [Bard::BLANK, Bard::ACE_SPADES, Bard::ACES, Bard::ALL] {
+            for card in candidates {
+                assert_eq!(
+                    bard.contains(&card),
+                    bard.to_vec().contains(&card),
+                    "{card:?} in {bard}"
+                );
+            }
+        }
     }
 
     #[test]
