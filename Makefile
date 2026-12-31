@@ -1,4 +1,4 @@
-.PHONY: lint check-purity-fs test-serial clean build test build_test fmt clippy actionlint create_docs ayce default help docs test-nightly clippy-nightly nightly tree tree-duplicates deny audit unused-deps install-tools doctor watch install-watch check-wasm check-purity generate-hups-bin test-debug-json nextest heavy marathon mutants mutants-diff coverage coverage-open ci ci-fresh pokerbench-data validate-okf release-notes diary-links perf-build perf-native perf-report perf-profile perf-check perf-build-all perf-native-all perf-sweep perf-bench ontology ontology-report ontology-ledger ontology-checker
+.PHONY: lint check-purity-fs test-serial clean build test build_test fmt clippy actionlint create_docs ayce default help docs test-nightly clippy-nightly nightly tree tree-duplicates deny audit unused-deps install-tools doctor watch install-watch check-wasm check-purity generate-hups-bin audit-hups test-debug-json nextest heavy marathon mutants mutants-diff coverage coverage-open ci ci-fresh pokerbench-data validate-okf release-notes diary-links perf-build perf-native perf-report perf-profile perf-check perf-build-all perf-native-all perf-sweep perf-bench ontology ontology-report ontology-ledger ontology-checker
 
 # Default target
 default: ayce
@@ -68,6 +68,7 @@ help:
 	@echo "  make check-purity       - Fail on rusqlite/zstd/termion/dotenvy/serde_yaml_bw/rayon/clap/csv/serde_json in the default and --no-default-features builds; warn on the rest"
 	@echo "  make check-purity-fs    - Fail on std::fs calls in the default and --no-default-features builds (run by check-purity)"
 	@echo "  make generate-hups-bin  - Generate generated/hups.bin for WASM embedded store"
+	@echo "  make audit-hups         - Count the preflop chart again without pkcore code; OLD=<file> also checks what changed"
 	@echo ""
 	@echo "Datasets:"
 	@echo "  make pokerbench-data    - Download the full PokerBench dataset (EPIC-43, ~720MB)"
@@ -530,6 +531,12 @@ check-purity: check-purity-fs
 # Generate the embedded HUP binary store for WASM builds
 generate-hups-bin:
 	cargo run --features store --example export_hups_bin
+
+# Count every heads-up matchup again, with no pkcore code, and compare it with
+# generated/hups.bin and hups.db. Run it each time the chart changes. OLD is the
+# chart from before, to check that only wrong rows changed.
+audit-hups:
+	cargo run --release --features store --example audit_hups -- $(if $(OLD),--old "$(OLD)")
 
 # Download the full PokerBench dataset (EPIC-43) — both the test and train
 # splits, CSV + JSON (~720 MB total) — into POKERBENCH_DATA_DIR (default

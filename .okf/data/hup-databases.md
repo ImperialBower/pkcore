@@ -53,6 +53,8 @@ claims with verification, not assumption.
 * `examples/calc.rs` — computes matchup results.
 * `examples/insert_distinct.rs` — inserts distinct matchups.
 * `examples/hup_dump.rs` — dumps database contents.
+* `examples/audit_hups.rs` (`make audit-hups`) — counts every matchup again
+  without pkcore code and compares `generated/hups.bin` and `hups.db`.
 * `examples/export_hups_bin.rs` — exports the binary form
   (`generated/hups.bin`, plus the zstd-compressed `bcm.zst` via
   `generate_bcm`).

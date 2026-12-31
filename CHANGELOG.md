@@ -5,7 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.28.1] - 2026-12-30
+## [0.28.1] - 2026-12-31
+
+### Added
+
+- **`make audit-hups` checks the heads-up preflop chart.** It counts all matchups
+  again in about a minute, with its own hand ranker and no pkcore code, and fails
+  if a row is wrong or missing. `OLD=<file>` also checks that only wrong rows
+  changed ([RCA_072](docs/defects/RCA_072_preflop_chart_wrong_rows.md)).
 
 ### Fixed
 

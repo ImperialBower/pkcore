@@ -94,4 +94,5 @@ so it could fail by chance. It now looks for all of them.
 ## Prevention
 
 One chart row in 97 is now checked against its shifts, and five rows against exact
-counts. The RCA lists what is still open.
+counts. `make audit-hups` counts the whole chart again without pkcore code; run it
+each time the chart changes. The RCA lists what is still open.
