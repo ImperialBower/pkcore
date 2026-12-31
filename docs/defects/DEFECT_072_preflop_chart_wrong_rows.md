@@ -80,7 +80,7 @@ The count agrees exactly with the 772,780 rows that were not changed.
 | `shifty__shifts__keep_the_odds_with_the_hand` | the odds follow the hand |
 | `lookup__exact_counts` | five rows that were wrong, or near one, against exact counts |
 | `lookup__shifts_have_the_same_odds` | one chart row in 97 agrees with all its shifts |
-| `distinct__count` (ignored, slow) | there are 47,008 different matchups |
+| `distinct__count` (ignored until `0.28.3`) | there are 47,008 different matchups |
 
 `distinct` in `sorted_heads_up.rs` (ignored, slow) looked for 4 of the 6 shifts,
 so it could fail by chance. It now looks for all of them.

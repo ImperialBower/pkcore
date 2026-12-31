@@ -1081,7 +1081,6 @@ mod arrays__matchups__masked_tests {
 
     /// 47,008 is the known number of different heads-up matchups before the flop.
     #[test]
-    #[ignore = "walks all 812k matchups; run explicitly with -- --ignored"]
     fn distinct__count() {
         assert_eq!(47_008, Masked::distinct().len());
     }
