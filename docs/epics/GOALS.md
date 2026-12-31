@@ -1,9 +1,8 @@
 # Goals
 
-This file has three goals. **Work on Goal 2, then on Goal 3.** Goal 1 is
-done. It stays here so that its checks can be run again. Deliverable IDs do
-not repeat: Goal 1 has D-1 to D-6, Goal 2 has D-7 to D-12, and Goal 3 starts
-at D-13.
+This file has three goals. **All three are done.** They stay here so that
+their checks can be run again. Deliverable IDs do not repeat: Goal 1 has D-1
+to D-6, Goal 2 has D-7 to D-12, and Goal 3 starts at D-13.
 
 # Goal 2: the front door and the raise
 
@@ -66,11 +65,11 @@ Set: 2026-12-29
 
 | ID | Deliverable | Show | Status |
 |---|---|---|---|
-| D-17 | pkcore's trees take any number of raises, on the turn and on the river, and the two solvers agree on a river spot with three raises | Run: `make oracle-river`<br>See: a seventh row, for a spot with `"max_raises": 4` (one bet and three raises), and `yes` in its last cell | shown 2026-12-30 uncommitted |
-| D-13 | pkcore has a second river solver that walks the tree once for a whole range, and it agrees with the oracle | Run: `make oracle-river`<br>See: each row has a new cell, the seconds for the fast solver. `Agrees` is `yes` in each row, and it now covers the fast solver too | shown 2026-12-30 uncommitted |
-| D-14 | The fast solver is fast | Run: `make oracle-river`<br>See: in each row, the fast solver's seconds are at most 10 times the oracle's. Both go to 0.5% of the pot | shown 2026-12-30 uncommitted |
-| D-15 | Every card type can give a card by its place, and can be cleaned | Run (new): `cargo run --example pile`<br>See: one line for each type that has `Pile`, with its first card from `card_at(0)` and its cards after `clean()`. No panic. Today `Seven` panics on both | shown 2026-12-30 uncommitted |
-| D-16 | A type that cannot add, swap or find the nuts does not have the method | Run: `git grep -nE '^[^/]*unimplemented!' -- src`<br>See: no lines (46 today). Then run (new): `cargo test --doc Pile`<br>See: `test result: ok`, with a `compile fail` test that calls `add` on a `Five` | shown 2026-12-30 uncommitted |
+| D-17 | pkcore's trees take any number of raises, on the turn and on the river, and the two solvers agree on a river spot with three raises | Run: `make oracle-river`<br>See: a seventh row, for a spot with `"max_raises": 4` (one bet and three raises), and `yes` in its last cell | shown 2026-12-30 afc82802 |
+| D-13 | pkcore has a second river solver that walks the tree once for a whole range, and it agrees with the oracle | Run: `make oracle-river`<br>See: each row has a new cell, the seconds for the fast solver. `Agrees` is `yes` in each row, and it now covers the fast solver too | shown 2026-12-30 d9902881 |
+| D-14 | The fast solver is fast | Run: `make oracle-river`<br>See: in each row, the fast solver's seconds are at most 10 times the oracle's. Both go to 0.5% of the pot | shown 2026-12-30 d9902881 |
+| D-15 | Every card type can give a card by its place, and can be cleaned | Run (new): `cargo run --example pile`<br>See: one line for each type that has `Pile`, with its first card from `card_at(0)` and its cards after `clean()`. No panic. Today `Seven` panics on both | shown 2026-12-30 c83ed9e2 |
+| D-16 | A type that cannot add, swap or find the nuts does not have the method | Run: `git grep -nE '^[^/]*unimplemented!' -- src`<br>See: no lines (46 today). Then run (new): `cargo test --doc Pile`<br>See: `test result: ok`, with a `compile fail` test that calls `add` on a `Five` | shown 2026-12-30 c83ed9e2 |
 
 Status is `todo`, `doing`, or `shown <YYYY-MM-DD> <short commit>`.
 
@@ -144,16 +143,3 @@ D-12 adds a sixth spot. After it, D-5 and D-6 show six rows, not five.
 - "The epics" are EPIC-127, EPIC-128 and EPIC-129. The amended EPIC-130, 131, 132 and 137 are not part of this goal.
 - D-4 shows through `examples/gto_solver.rs`. The example gets a target it can reach.
 - D-3 uses the half-bet Leduc rules, because the oracle's numbers are for that game.
-
-# For agents
-
-1. Before you start a task, name the deliverable it serves (`D-n`). If it
-   serves none, say so and ask before you do it.
-2. Unless told otherwise, work on the first deliverable that is not `shown`.
-   Today that is in Goal 2.
-3. A deliverable is done only when its Run step gives its See result. Check
-   it with `/showme D-n`. Passing tests are not enough.
-4. Do not do things in the "Not goals" of the goal you work on. If one of
-   them blocks you, stop and say so.
-5. Do not edit a Goal, the Deliverables text, or Not goals. Propose the
-   change to the developer.
