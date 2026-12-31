@@ -206,15 +206,13 @@ fn reader() -> Reader<File> {
 ///
 /// UPDATE: We're still seeing some dupes when we run hup_wash. The problem has to be here.
 /// Not sure if it matters right now. Thinking we need to tighten up our insert sql function.
-///
-/// TODO TD DEFECT: Still doing double inserts.
 fn store(conn: &Connection, hup: &HUPResult) {
     for s in hup.shifts() {
         // There was a flaw in this earlier which was using
         // `match HUPResult::select(conn, &shu.get_sorted_heads_up().unwrap()) {`
         match HUPResult::select(conn, &s.get_sorted_heads_up().unwrap()) {
             None => {
-                HUPResult::insert(conn, hup).unwrap();
+                HUPResult::insert(conn, &s).unwrap();
                 println!(">>>>> {s} shift inserted!");
             }
             Some(_) => {
@@ -241,6 +239,93 @@ fn _insert_shifts(conn: &Connection, shu: &SortedHeadsUp) {
         } else {
             HUPResult::insert(conn, &hup).unwrap();
             println!(">>>>> {hup} shift inserted!");
+        }
+    }
+}
+
+#[cfg(test)]
+#[allow(non_snake_case)]
+mod preflop_tests {
+    use super::*;
+    use pkcore::Pile;
+    use pkcore::analysis::gto::odds::WinLoseDraw;
+    use pkcore::arrays::two::Two;
+    use pkcore::rank::Rank;
+    use std::str::FromStr;
+
+    struct Fixture;
+
+    impl Fixture {
+        /// A database in memory with one stored result, and that result.
+        fn stored(higher: &str, lower: &str) -> (Connection, HUPResult) {
+            let conn = Connection::open_in_memory().unwrap();
+            HUPResult::create_table(&conn).unwrap();
+            let hup = HUPResult {
+                higher: Two::from_str(higher).unwrap().bard(),
+                lower: Two::from_str(lower).unwrap().bard(),
+                odds: WinLoseDraw {
+                    wins: 300,
+                    losses: 200,
+                    draws: 100,
+                },
+            };
+            store(&conn, &hup);
+            (conn, hup)
+        }
+    }
+
+    #[test]
+    fn store_saves_every_shift_once() {
+        let (conn, hup) = Fixture::stored("7♦ 7♣", "6♠ 6♥");
+
+        assert_eq!(6, hup.shifts().len());
+        assert_eq!(6, HUPResult::select_all(&conn).len());
+        for shift in hup.shifts() {
+            assert!(
+                HUPResult::exists(&conn, &shift.get_sorted_heads_up().unwrap()),
+                "{shift}"
+            );
+        }
+
+        store(&conn, &hup);
+        assert_eq!(6, HUPResult::select_all(&conn).len());
+    }
+
+    /// The suited hand has the 300 wins, and keeps them in every shift.
+    #[test]
+    fn store_keeps_the_odds_with_the_hand() {
+        let (conn, _) = Fixture::stored("A♠ 9♠", "A♥ 9♦");
+
+        let rows = HUPResult::select_all(&conn);
+        assert!(rows.len() > 1);
+        for row in rows {
+            let higher = Two::try_from(row.higher).unwrap();
+            let suited_wins = if higher.is_suited() {
+                row.odds.wins
+            } else {
+                row.odds.losses
+            };
+            assert_eq!(300, suited_wins, "{row}");
+        }
+    }
+
+    /// A♠ 5♠ - A♥ 9♠, where the nine is not suited, is another matchup with other
+    /// odds.
+    #[test]
+    fn store_saves_only_the_same_matchup() {
+        let (conn, _) = Fixture::stored("A♠ 9♠", "A♥ 5♠");
+
+        let rows = HUPResult::select_all(&conn);
+        assert!(rows.len() > 1);
+        for row in rows {
+            let (higher, lower) = (Two::try_from(row.higher).unwrap(), Two::try_from(row.lower).unwrap());
+            let (suited, wins) = if higher.is_suited() {
+                (higher, row.odds.wins)
+            } else {
+                (lower, row.odds.losses)
+            };
+            assert!(suited.is_suited() && suited.contains_rank(Rank::NINE), "{row}");
+            assert_eq!(300, wins, "{row}");
         }
     }
 }

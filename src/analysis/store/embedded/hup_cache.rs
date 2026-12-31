@@ -87,6 +87,22 @@ pub fn lookup_odds(higher: u64, lower: u64) -> Option<WinLoseDraw> {
 mod analysis__store__embedded__hup_cache_tests {
     use super::*;
 
+    /// FNV-1a of the last `generated/hups.bin` that passed `make audit-hups`.
+    const AUDITED: u64 = 0xd9da_255f_b37d_1d78;
+
+    /// A new chart fails here until the audit has passed (RCA_072).
+    #[test]
+    fn chart_is_the_audited_one() {
+        let checksum = HUPS_BIN.iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+            (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3)
+        });
+
+        assert!(
+            checksum == AUDITED,
+            "generated/hups.bin has changed. Run `make audit-hups`. If it passes, set AUDITED to the checksum that it prints."
+        );
+    }
+
     #[test]
     fn hup_cache_is_a_stateless_unit_struct() {
         assert_eq!(HupCache, HupCache::default());

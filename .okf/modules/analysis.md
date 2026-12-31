@@ -4,7 +4,7 @@ title: Analysis
 description: Hand evaluation, nut calculation, preflop and multi-way equity, GTO combos, outs, and player statistics.
 resource: https://github.com/ImperialBower/pkcore/tree/main/src/analysis
 tags: [evaluation, equity, gto, player-stats]
-timestamp: '2026-12-24T00:00:00Z'
+timestamp: '2026-12-31T00:00:00Z'
 ---
 
 # Overview
@@ -26,9 +26,10 @@ reasons about hands lives here.
 # Equity
 
 * `analysis::store::db::hup::HUPResult` — precomputed heads-up preflop
-  matchups persisted in SQLite (path configurable via `HUPS_DB_PATH`),
-  with split-pot support and bulk insertion. See
-  [HUP equity databases](/data/hup-databases.md).
+  odds. `lookup` reads the embedded chart (feature `hup-charts`); with `store`
+  it can also use SQLite (path in `HUPS_DB_PATH`). See
+  [HUP equity databases](/data/hup-databases.md) and the
+  [suit-twin pitfall](/pitfalls/preflop-chart-suit-twins.md).
 * `analysis::equity` (behind the `equity` feature) — pure-compute
   multi-way equity engine: exact enumeration plus seeded Monte Carlo,
   parallelized with rayon.

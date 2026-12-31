@@ -4,7 +4,7 @@ title: Cards and decks
 description: Card, Cards, Deck, Rank, and Suit primitives with u32 bit representations and the Pile trait.
 resource: https://github.com/ImperialBower/pkcore/blob/main/src/card.rs
 tags: [cards, primitives, bit-representation]
-timestamp: '2026-07-22T00:00:00Z'
+timestamp: '2026-12-31T00:00:00Z'
 ---
 
 # Overview
@@ -20,7 +20,8 @@ The card primitives are the foundation every other layer builds on:
 * `deck::Deck` — a shuffleable 52-card deck supporting draws and
   remaining-inventory checks.
 * `rank::Rank` / `suit::Suit` — card components. `Suit` carries shift
-  operations used by suit-shift "distinct hand" pattern analysis.
+  operations used by suit-shift "distinct hand" pattern analysis. See the
+  [suit-twin pitfall](/pitfalls/preflop-chart-suit-twins.md).
 
 # Key trait
 

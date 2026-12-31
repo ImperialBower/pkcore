@@ -5,7 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.28.1] - 2026-12-30
+## [0.28.1] - 2026-12-31
+
+### Added
+
+- **`make audit-hups` checks the heads-up preflop chart.** It counts all matchups
+  again in about a minute, with its own hand ranker and no pkcore code, and fails
+  if a row is wrong or missing. `OLD=<file>` also checks that only wrong rows
+  changed ([RCA_072](docs/defects/RCA_072_preflop_chart_wrong_rows.md)). A test
+  fails if `generated/hups.bin` changes, until the audit has passed and its new
+  checksum is in the test.
 
 ### Fixed
 
@@ -15,6 +24,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `is_dealt` is always true, also when it is empty, as for `Cards`. `contains` is
   also false now for a card with frequency bits, as `to_vec` never gives one
   ([DEFECT_071](docs/defects/DEFECT_071_bard_always_holds_a_blank.md)).
+- **The `preflop` example saves the suit twins of a matchup.** It looked for each
+  twin, but then saved the first matchup again, so the database got one row.
+- **The heads-up preflop chart gives the right odds.** 39,395 of its 812,175 rows
+  were wrong: it said that A♠ 9♠ loses to A♥ 5♠. Every row is now checked
+  against an exact count. This changes `HUPResult::lookup`,
+  `SortedHeadsUp::hup_result`, `Versus::hups_at_deal` and the bots with
+  `preflop_charts: hup`. The bots' starting-hand order also comes from the
+  chart, so all bots that use it can play a little differently
+  ([DEFECT_072](docs/defects/DEFECT_072_preflop_chart_wrong_rows.md)).
+- **`shifts` gives only the same matchup in other suits, and all of them.** On
+  `Masked`, `SortedHeadsUp` and `HUPResult`, some shifts were another matchup and
+  some were missing. This was the cause of the wrong chart.
+- **`Masked::distinct_from_csv` gives all 47,008 different matchups, one time
+  each.** The file it reads, `data/csv/shus/distinct_masked_shus.csv`, missed 3,003
+  of them. `examples/export_distinct_shus.rs` makes the file.
+- **`data/sample_hups.db` has the right odds.** 99 of its 3,506 rows were wrong. A
+  test now compares it with the chart.
+
+### Removed
+
+- Five old, unused databases in `data/` with wrong rows: `hups.db`, `last_hups.db`,
+  `clean_hups.db`, `old_clean_hups.db` and `dhups.db`. `generated/hups.db` has all
+  their matchups. They were not in the published crate.
 
 ## [0.28.0] - 2026-12-30
 

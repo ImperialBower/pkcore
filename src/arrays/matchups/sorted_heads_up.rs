@@ -8,9 +8,11 @@ use crate::arrays::two::Two;
 use crate::bard::Bard;
 use crate::card::Card;
 use crate::cards::Cards;
+use crate::suit::Suit;
 use crate::{PKError, Pile, Shifty, SuitShift};
 #[cfg(feature = "csv")]
 use csv::{Reader, WriterBuilder};
+use itertools::Itertools;
 #[cfg(all(feature = "store", not(target_arch = "wasm32")))]
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
@@ -103,6 +105,31 @@ impl SortedHeadsUp {
     #[must_use]
     pub fn contains(&self, two: &Two) -> bool {
         self.is_higher(two) || self.is_lower(two)
+    }
+
+    /// The matchup in each of the 24 orders of the four suits, as what `higher`
+    /// and `lower` turn into. The first of the two can be the lower hand.
+    /// Empty if a card is blank.
+    pub(crate) fn in_other_suits(&self) -> Vec<(Two, Two)> {
+        if self.higher.contains_blank() || self.lower.contains_blank() {
+            return Vec::new();
+        }
+
+        let from = [Suit::SPADES, Suit::HEARTS, Suit::DIAMONDS, Suit::CLUBS];
+        from.into_iter()
+            .permutations(from.len())
+            .map(|to| {
+                let change = |card: Card| {
+                    let suit = from
+                        .iter()
+                        .zip(&to)
+                        .find_map(|(old, new)| (*old == card.get_suit()).then_some(*new));
+                    Card::new(card.get_rank(), suit.unwrap_or(Suit::BLANK))
+                };
+                let hand = |two: Two| Two::from([change(two.first()), change(two.second())]);
+                (hand(self.higher), hand(self.lower))
+            })
+            .collect()
     }
 
     /// # Errors
@@ -1011,22 +1038,11 @@ mod arrays__matchups__sorted_heads_up_tests {
     #[ignore = "too slow"]
     fn distinct() {
         let distinct = SortedHeadsUp::distinct().unwrap();
-        let mut holding = HashSet::new();
+        let shifts = HANDS_7D_7C_V_6S_6H.shifts();
 
-        if distinct.contains(&HANDS_7D_7C_V_6S_6H) {
-            holding.insert(HANDS_7D_7C_V_6S_6H);
-        }
-        if distinct.contains(&SortedHeadsUp::new(Two::HAND_7S_7C, Two::HAND_6H_6D)) {
-            holding.insert(SortedHeadsUp::new(Two::HAND_7S_7C, Two::HAND_6H_6D));
-        }
-        if distinct.contains(&SortedHeadsUp::new(Two::HAND_7S_7H, Two::HAND_6D_6C)) {
-            holding.insert(SortedHeadsUp::new(Two::HAND_7S_7H, Two::HAND_6D_6C));
-        }
-        if distinct.contains(&SortedHeadsUp::new(Two::HAND_7H_7D, Two::HAND_6S_6C)) {
-            holding.insert(SortedHeadsUp::new(Two::HAND_7H_7D, Two::HAND_6S_6C));
-        }
-
-        assert_eq!(holding.len(), 1);
+        assert_eq!(47_008, distinct.len());
+        assert_eq!(6, shifts.len());
+        assert_eq!(1, distinct.intersection(&shifts).count());
     }
 
     #[test]

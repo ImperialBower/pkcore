@@ -258,6 +258,14 @@ name = "audit"
 required-features = ["store", "terminal"]
 
 [[example]]
+name = "audit_hups"
+required-features = ["store"]
+
+[[example]]
+name = "export_distinct_shus"
+required-features = ["csv"]
+
+[[example]]
 name = "export_hups_bin"
 required-features = ["store"]
 

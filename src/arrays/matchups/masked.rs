@@ -66,8 +66,8 @@ impl From<Masked> for RankMasked {
 
 /// A [`SortedHeadsUp`] matchup together with the three masks that describe
 /// its shape: the [`SuitTexture`] class, the [`SuitMask`] and the [`RankMask`].
-/// Two matchups with equal masks are suit-shifts of each other and share one
-/// equity, which is what lets the heads-up tables collapse 812k matchups to
+/// Two matchups that are suit-shifts of each other share one equity, which is
+/// what lets the heads-up tables collapse 812k matchups to
 /// their distinct representatives.
 ///
 /// This struct carried a bare defect marker (a `TODO` with no text) from 2023-09-15 and no
@@ -577,27 +577,15 @@ impl SuitShift for Masked {
 }
 
 impl Shifty for Masked {
-    fn shifts(&self) -> HashSet<Self>
-    where
-        Self: Sized,
-        Self: Eq,
-        Self: Hash,
-        Self: Display,
-    {
-        let mut shifts: HashSet<Self> = self
-            .my_types()
+    /// The same matchup in every other order of the suits. It does not use the
+    /// [`SuitTexture`]: that depends on which hand is higher, and a shift can
+    /// change this.
+    fn shifts(&self) -> HashSet<Self> {
+        self.shu
+            .in_other_suits()
             .into_iter()
-            .filter(|x| x.rank_mask == self.rank_mask)
-            .collect();
-
-        let opposites: HashSet<Self> = self
-            .my_types()
-            .into_iter()
-            .filter(|x| x.rank_mask == self.rank_mask.invert())
-            .collect();
-
-        shifts.extend(&opposites);
-        shifts
+            .map(|(first, second)| Masked::from(SortedHeadsUp::new(first, second)))
+            .collect()
     }
 }
 
@@ -617,6 +605,22 @@ mod arrays__matchups__masked_tests {
 
         assert!(!distinct.is_empty());
         assert_eq!(distinct, expected);
+    }
+
+    /// Each row is the highest of its shifts, so no two rows are the same matchup.
+    /// With 47,008 of them, none is missing.
+    #[test]
+    #[cfg(feature = "csv")]
+    fn distinct_from_csv_has_every_matchup_once() {
+        let distinct = Masked::distinct_from_csv();
+
+        for masked in &distinct {
+            let shifts = masked.shu.in_other_suits();
+            let highest = shifts.into_iter().map(|(one, two)| SortedHeadsUp::new(one, two)).max();
+            assert_eq!(Some(masked.shu), highest);
+        }
+        assert_eq!(47_008, distinct.len());
+        assert_eq!(47_008, distinct.iter().collect::<HashSet<_>>().len());
     }
     use crate::arrays::two::Two;
     use crate::util::data::TestData;
@@ -1045,6 +1049,41 @@ mod arrays__matchups__masked_tests {
         assert!(all.contains(&original));
         assert!(!all.contains(&Masked::from_str("A♠ A♦ A♥ A♣").unwrap()));
         assert!(!all.contains(&Masked::from_str("A♠ A♣ A♥ A♦").unwrap()));
+    }
+
+    /// The same matchup in other suits, and nothing else. In A♠ 5♠ - A♥ 9♠ the
+    /// five is suited, not the nine.
+    #[test]
+    fn shifts__only_the_same_matchup() {
+        let original = Masked::from_str("A♠ 9♠ A♥ 5♠").unwrap();
+
+        let shifts = original.shifts();
+
+        assert_eq!(12, shifts.len());
+        assert!(shifts.contains(&original));
+        assert!(shifts.contains(&Masked::from_str("A♠ 5♣ A♣ 9♣").unwrap()));
+        assert!(!shifts.contains(&Masked::from_str("A♠ 5♠ A♥ 9♠").unwrap()));
+    }
+
+    /// The hand with the higher ranks can be the lower hand after a shift.
+    #[test]
+    fn shifts__same_ranks() {
+        let shifts = Masked::from_str("A♠ 9♠ A♥ 9♦").unwrap().shifts();
+
+        assert_eq!(24, shifts.len());
+        assert!(shifts.contains(&Masked::from_str("A♠ 9♦ A♥ 9♥").unwrap()));
+    }
+
+    #[test]
+    fn shifts__blank_has_none() {
+        assert!(Masked::default().shifts().is_empty());
+    }
+
+    /// 47,008 is the known number of different heads-up matchups before the flop.
+    #[test]
+    #[ignore = "walks all 812k matchups; run explicitly with -- --ignored"]
+    fn distinct__count() {
+        assert_eq!(47_008, Masked::distinct().len());
     }
 
     #[test]

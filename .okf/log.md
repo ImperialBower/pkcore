@@ -1,5 +1,12 @@
 # Update Log
 
+## 2026-12-31
+* **Creation**: Added the [preflop chart and suit twins](/pitfalls/preflop-chart-suit-twins.md) pitfall, from DEFECT_072 and its RCA.
+* **Update**: [HUP equity databases](/data/hup-databases.md) says what the library reads, and has the steps to change and audit the chart.
+* **Deprecation**: Five old databases in `data/` are deleted: `hups.db`, `last_hups.db`, `clean_hups.db`, `old_clean_hups.db` and `dhups.db`. They had wrong rows and were not used.
+* **Update**: [pkcore crate](/crate.md) has the right feature lists and no version number, which was old. The [analysis](/modules/analysis.md) and [cards](/modules/cards.md) concepts link to the new pitfall.
+* **Update**: The [EPIC workflow](/processes/epic-workflow.md) has the right names for defect and RCA files, and the right path for the backlog.
+
 ## 2026-12-30
 * **Update**: The [analysis](/modules/analysis.md) concept has the fast river solver, `RiverSolver`.
 * **Update**: The [cards](/modules/cards.md) concept has the three traits split from `Pile`.
