@@ -4,12 +4,12 @@ title: pkcore
 description: Core poker library — cards, hand evaluation, equity, GTO analysis, bots, and full game simulation.
 resource: https://github.com/ImperialBower/pkcore
 tags: [rust, poker, library, core]
-timestamp: '2026-07-22T00:00:00Z'
+timestamp: '2026-12-31T00:00:00Z'
 ---
 
 # Overview
 
-`pkcore` (v0.3.2, Rust edition 2024) is the core poker engine of the
+`pkcore` (Rust edition 2024) is the core poker engine of the
 ImperialBower poker ecosystem. It provides:
 
 * Card and deck manipulation with efficient `u32` bit representations —
@@ -30,14 +30,14 @@ features.
 # Feature flags
 
 Since 0.15.0 the crate is pure by default: the default set is `equity`,
-`player-stats` and `hup-charts`, with no format crate, file helper or
+`player-stats`, `hup-charts` and `entropy`, with no format crate, file helper or
 thread pool. `full` turns on the 0.14.0 default set — use it for
 `cargo test`, the examples, or to keep the old behaviour downstream.
 `make check-purity` asserts the default tree stays pure.
 
 | Feature | Purpose |
 |---|---|
-| `full` | Umbrella: every feature below except `store`, `pokerbench`, `bot-training`, `debug-json`, `generators`. |
+| `full` | Umbrella: every feature except `debug-json` and `generators`. |
 | `store` | On-disk storage layer (`rusqlite`, `zstd`, `csv`). |
 | `terminal` | Console helpers for the REPL examples: `Terminal::receive_*` (stdin/stdout) and `Terminal::pause` (`termion`). |
 | `entropy` | OS randomness and the wall clock, for the conveniences that pick an id or seed for you (`Player::new`, `*_from_seats`, `start_hand`, `decide`, `casino::dealer`). Default. Each has a seeded or id-taking twin; the `--no-default-features` build has no OS entropy. |
