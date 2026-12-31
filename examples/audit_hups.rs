@@ -349,7 +349,7 @@ struct Audit;
 
 impl Audit {
     fn read(path: &str) -> Result<Vec<Row>, Box<dyn Error>> {
-        if Path::new(path).extension().is_some_and(|kind| kind == "bin") {
+        if Self::is_bin(path) {
             let rows: Vec<(u64, u64, u64, u64, u64)> = postcard::from_bytes(&std::fs::read(path)?)?;
             return Ok(rows
                 .into_iter()
@@ -362,6 +362,17 @@ impl Audit {
             Ok(((row.get(0)?, row.get(1)?), [row.get(2)?, row.get(3)?, row.get(4)?]))
         })?;
         Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// FNV-1a, as in the test `chart_is_the_audited_one` in `hup_cache.rs`.
+    fn checksum(bytes: &[u8]) -> u64 {
+        bytes.iter().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+            (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3)
+        })
+    }
+
+    fn is_bin(path: &str) -> bool {
+        Path::new(path).extension().is_some_and(|kind| kind == "bin")
     }
 
     fn name((higher, lower): Key) -> String {
@@ -441,7 +452,14 @@ impl Audit {
 
         let mut clean = true;
         for (path, rows) in paths.iter().zip(&charts) {
-            clean &= Self::print(path, &exact, rows);
+            let right = Self::print(path, &exact, rows);
+            if right && Self::is_bin(path) {
+                println!(
+                    "     checksum {:#018x}, for AUDITED in src/analysis/store/embedded/hup_cache.rs",
+                    Self::checksum(&std::fs::read(path)?)
+                );
+            }
+            clean &= right;
         }
         if let (Some(path), Some(before)) = (old, before) {
             let before: Chart = before.into_iter().collect();
@@ -635,6 +653,12 @@ mod audit_hups_tests {
 
         assert_eq!((1, 0), Audit::changes(&exact, &old, &exact));
         assert_eq!((2, 1), Audit::changes(&exact, &old, &broken));
+    }
+
+    /// The published FNV-1a value for "a".
+    #[test]
+    fn checksum() {
+        assert_eq!(0xaf63_dc4c_8601_ec8c, Audit::checksum(b"a"));
     }
 
     #[test]

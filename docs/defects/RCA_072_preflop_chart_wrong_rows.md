@@ -127,7 +127,7 @@ the causes:
 | Find twins from the cards (`in_other_suits`) | Wrong twin rule | code | done, `ad5747ec` |
 | Check one chart row in 97 against its twins | No outside check | test | done, `ad5747ec` |
 | `make audit-hups`: counts one matchup from each of the 47,008 groups, with its own hand ranker, and compares the chart | No outside check | tool, run when the chart changes | done 2026-12-31, `examples/audit_hups.rs` |
-| Pin a checksum of `generated/hups.bin` in a test, so that a new chart fails until the tool above has passed | Old rows, no outside check | test | open |
+| Pin a checksum of `generated/hups.bin` in a test, so that a new chart fails until the tool above has passed | Old rows, no outside check | test | done 2026-12-31, `chart_is_the_audited_one` |
 | Run the 47,008 count in CI | No outside check | CI | open |
 | Make `distinct_masked_shus.csv` again | Audit cannot pick 3,003 matchups | data | open, in `docs/BACKLOG.md` |
 | Delete or correct the six databases in `data/` | Old rows copied again | data | open |

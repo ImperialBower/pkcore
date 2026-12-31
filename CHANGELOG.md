@@ -12,7 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`make audit-hups` checks the heads-up preflop chart.** It counts all matchups
   again in about a minute, with its own hand ranker and no pkcore code, and fails
   if a row is wrong or missing. `OLD=<file>` also checks that only wrong rows
-  changed ([RCA_072](docs/defects/RCA_072_preflop_chart_wrong_rows.md)).
+  changed ([RCA_072](docs/defects/RCA_072_preflop_chart_wrong_rows.md)). A test
+  fails if `generated/hups.bin` changes, until the audit has passed and its new
+  checksum is in the test.
 
 ### Fixed
 
