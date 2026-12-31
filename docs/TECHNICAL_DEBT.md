@@ -7,7 +7,12 @@
 > Standards source: `CLAUDE.md` (no `unwrap()`/`expect()`/`panic!()` in library
 > code; every public fn needs a doc test + unit test).
 >
-> **Last refreshed 2026-12-30** against `main` @ `8adf3841`, pkcore `0.28.0`.
+> **Last refreshed 2026-12-31** against `main` @ `e2b50071`, pkcore `0.28.1`
+> (not released). `fn test_` 328, no new markers, 31 `#[deprecated]`. One new
+> tracked item (the 47,008 count in CI) and two new 🤖 items, all from
+> DEFECT_072. Review not re-run: it has not seen the `0.28.0` or `0.28.1` code.
+>
+> **Refreshed 2026-12-30** against `main` @ `8adf3841`, pkcore `0.28.0`.
 > `fn test_` 328, no new markers, 31 `#[deprecated]`. No new items. `0.28.0`
 > closed the `Pile` panics (D-15, D-16) and moved lines in `src/arrays/`,
 > `src/bard.rs`, `src/cards.rs` and `src/analysis/gto/`, so older line numbers
@@ -300,6 +305,7 @@ _Sourced from `TODO TD` / `TODO DEFECT` comments in the codebase, and from open
 - [x] ~~**`distinct_masked_shus.csv` misses matchups**~~ — **FIXED** in `0.28.1`. It has all 47,008 matchups, one row each. `examples/export_distinct_shus.rs` makes it.
 - [x] ~~**The old databases in `data/` have wrong rows**~~ — **FIXED** 2026-12-31. Five were not used and are deleted. `data/sample_hups.db` is corrected, and a test compares it with the chart. ([RCA_072](defects/RCA_072_preflop_chart_wrong_rows.md))
 - [x] ~~**`preflop` example double-inserts**~~ — **FIXED** in `0.28.1`. It did not save rows two times: it did not save the suit twins.
+- [ ] **The count of 47,008 matchups does not run in CI** — the open action in [RCA_072](defects/RCA_072_preflop_chart_wrong_rows.md#prevention). `distinct__count` is `#[ignore]`d as slow, but takes 10 seconds in a debug build (measured 2026-12-31). (`src/arrays/matchups/masked.rs:1084`)
 - [ ] **`preflop` example: no easy cast into our error** — `TODO TD`. (`examples/preflop.rs`, in `main`)
 - [x] ~~**`PokerSession::next_actor` swallows a failed deal**~~ — **FIXED in `0.7.0`** (2026-08-21); returns `Result<Option<u8>, PKError>`. Original note: — the `DEFECT_019` leftover. `advance_street().is_err()` collapses to `None`, the same silence `next_step` used to have before it grew `SessionStep::Failed`. A caller cannot tell "hand over" from "deal failed". Suggested: return `Result<Option<u8>, PKError>`, or route through `next_step`. (`src/casino/session.rs:458`, [`DEFECT_019`](defects/DEFECT_019_next_step_swallows_advance_street_error.md))
 - [x] ~~**Two empty defect EPIC stubs**~~ — **DELETED 2026-08-21.** Original note: — `EPIC-DEFECT-Minraise.md` is a bare title (rule now covered by `DEFECT_007`/`010`/`015`/`023`); `EPIC-DEFECT-A_Preflop_Perf.md` is zero bytes. Delete or close both so `ls docs/epics | grep -v CLOSED` stops listing them as open. (`docs/epics/`)
@@ -416,6 +422,11 @@ _Five passes: 2026-06-19, 2026-08-18, the six-reviewer pass of 2026-10-17,
 the two-reviewer pass of 2026-11-15, and the three-reviewer pass of
 2026-12-19. Newest first. Promote real ones into **Tracked debt**, delete the
 rest._
+
+### 🤖 2026-12-31 — found while closing DEFECT_072
+
+- [ ] 🤖 **Suit-shift tests are ignored for a reason that is no longer true** — about 15 tests in `masked.rs`, `shift.rs` and `suit_texture.rs` say that `shifts()` "iterates 812k matchups". Since `0.28.1` it does not. All 18 ignored tests in `masked.rs` pass in 15 seconds together, debug build. RCA_072 names ignored tests as a contributing factor. Suggested: remove `#[ignore]` where the test is now fast.
+- [ ] 🤖 **`Masked::my_shifts` can miss suit twins** — it still filters by `SuitTexture`, the rule that DEFECT_072 removed from `shifts`. RCA_072 says that it gives no false twins but can miss those that trade places. It is public, and nothing in `src/` or `examples/` calls it. Suggested: deprecate it in favour of `shifts`. (`src/arrays/matchups/masked.rs:171`)
 
 ### 🤖 2026-12-28 — review of the `0.26.0` to `0.27.1` code
 
@@ -587,7 +598,7 @@ _The 2026-08-18 line "the whole bot / decision layer returned zero findings" is 
 - [ ] 🤖 **`Six`/`Seven` do not guard `is_dealt()`** (duplicate cards rank as a straight) — _2026-11-15: partly fixed in `0.20.4` (`DEFECT_048`): `hand_rank_value*` now guard; `Six::razz_hand_rank_and_hand` (`six.rs:107`) still does not_; six copy-pasted `(best == 0) || hrv != 0 && hrv < best` loops. (`src/arrays/six.rs:106-151`, `src/arrays/seven.rs:161-206`)
 - [ ] 🤖 **`rank.rs`** — `rank_bit_flags_pretty_format` uses `{bits:13}` (decimal) not `{bits:013b}`; `Rank::BLANK` shares `bits()`/`number()` with `DEUCE`, so a blank card sets the deuce bit in `Two::rank_mask`. (`src/rank.rs:48-69`, `:193-205`)
 - [ ] 🤖 **House-rule panics beyond the deliberate list** — `SortedHeadsUp::try_from(hup).unwrap()` with an `allow`; unchecked caller indices in `HandRanker::five_from_permutation`, `Four::two_from_permutation`, `Cards::as_chunks(0)`, `Cards::by_x(0)` (`0/0`); `StartingHands::bcm_mpsc_case_evals` spawns a thread per 5-card board (~1.7M). (`src/arrays/matchups/masked.rs:480-485`, `src/arrays/mod.rs:12-19`, `src/arrays/four.rs:99-101`, `src/cards.rs:119`, `:223-237`, `src/arrays/hole_cards/twos.rs:86-107`) _2026-12-19: `Cards::by_x(0)` now returns `Misaligned` for non-empty cards (`cards.rs:236-241`); only an empty `Cards` with 0 still divides by zero. The rest is still open._
-- [ ] 🤖 **Clone-heavy**: `Masked::my_types()` clones an 8k–90k bucket per call, `shifts()` calls it twice, `distinct()` calls it hundreds of thousands of times. (`src/arrays/matchups/masked.rs:171-199`, `:545-568`)
+- [ ] 🤖 **Clone-heavy** _(2026-12-31: mostly fixed in `0.28.1`: `shifts()` no longer calls `my_types()`; only `my_shifts()` does)_: `Masked::my_types()` clones an 8k–90k bucket per call, `shifts()` calls it twice, `distinct()` calls it hundreds of thousands of times. (`src/arrays/matchups/masked.rs:171-199`, `:545-568`)
 
 #### Test and trait hygiene (all slices)
 

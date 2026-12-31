@@ -2,6 +2,10 @@
 
 > **Renamed 2026-12-26.** `pkleduc-web` is now `pktoy-leduc`, and `pkkuhn-web`
 > is now `pktoy-kuhn`. The text below keeps the old names.
+>
+> **Moved 2026-12-28.** Both were moved into
+> [`pktoy`](https://github.com/ImperialBower/pktoy), and the old repositories
+> are archived. The Leduc code is in `games/leduc/`, its pages in `www/leduc/`.
 
 > **Provenance.** Drafted 2026-12-24 against pkcore branch `EPIC-127` @
 > `baeccdf2` (`0.26.0`) and `pkkuhn-web` @ `c853b72`. `kw:` marks a path
@@ -26,8 +30,8 @@
   that pkcore trains in a Web Worker.
 - **Proves it:** a Playwright suite plays hands to every kind of ending, and a
   check that the page's scores equal the numbers pkcore pins in its own tests.
-- **Status:** Complete (2026-12-24, on pkcore `0.26.0`). Live as `v0.2.0` at
-  <https://imperialbower.github.io/pktoy-leduc/>.
+- **Status:** Complete (2026-12-24, on pkcore `0.26.0`), released as `v0.2.0`. Now
+  live in `pktoy` at <https://imperialbower.github.io/pktoy/leduc/>.
 
 ---
 
