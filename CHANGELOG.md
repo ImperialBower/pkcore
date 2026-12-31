@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.28.2] - 2026-12-31
+
+### Security
+
+- The standalone `perf/` crate now locks `smallvec` 1.16.7. It was on 1.16.6,
+  which Aikido flags as AIKIDO-2026-547362 and AIKIDO-2026-594894 (both medium).
+
 ## [0.28.1] - 2026-12-31
 
 ### Added
