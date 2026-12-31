@@ -4,7 +4,8 @@
 **Date:** 2026-12-30  
 **Severity:** High — wrong odds from the public API, and bots play from them  
 **Status:** Fixed in `0.28.1`  
-**Fixed in:** `0.28.1` (not yet committed)  
+**Fixed in:** `0.28.1` (`ad5747ec`)  
+**RCA:** [RCA_072](RCA_072_preflop_chart_wrong_rows.md)  
 **Found by:** a check of the suit twins in `examples/preflop.rs`
 
 ---
@@ -34,7 +35,18 @@ round. But the texture depends on which hand is higher. With the hands turned
 round, the same texture can be another matchup: A♠ 5♠ - A♥ 9♠ for A♠ 9♠ - A♥ 5♠.
 
 The chart was made with one count for each group, copied to the whole group. So
-some matchups got the odds of another one.
+some matchups got the odds of another one. This fault made 14,882 of the wrong
+rows (38%).
+
+The other 24,513 (62%) have odds that were already wrong in `data/hups.db` in
+August 2023, and were copied into the chart later:
+
+- 23,141 rows: `SuitTexture` had only seven kinds then, so different matchups
+  looked the same.
+- 1,372 rows: the wins and losses did not change places when the hands did.
+
+Both faults were corrected in the code by 2023-09-15 (`4db372e4`), but the saved
+rows were not made again.
 
 `HUPResult::shifts` had a second fault: it kept the wins and losses in place if
 the two hands have the same ranks. No shift showed it, because `Masked::shifts`
@@ -75,10 +87,11 @@ so it could fail by chance. It now looks for all of them.
 
 - `data/csv/shus/distinct_masked_shus.csv` was made with the old shifts. It has
   47,125 rows but only 44,005 of the 47,008 matchups.
-- The old databases in `data/` were not checked.
+- All six old databases in `data/` have wrong rows. The RCA has the counts.
 
 ---
 
 ## Prevention
 
-A chart row is now checked against its shifts and against exact counts.
+One chart row in 97 is now checked against its shifts, and five rows against exact
+counts. The RCA lists what is still open.
