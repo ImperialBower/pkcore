@@ -1,20 +1,18 @@
 # Backlog
 
-> Refreshed by the `/backlog` skill on **2026-12-31** against `main` @
-> `e2b50071`, pkcore **`0.28.1`** (merged in PR #198, **not tagged and not on
-> crates.io**; the latest release is `0.28.0`). `CHANGELOG.md` has no
-> `[Unreleased]` section (house rule). Items tagged 🤖 are machine-proposed —
-> review before adopting. Tech-debt detail lives in
-> [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
+> Refreshed by the `/backlog` skill on **2026-12-31** (second pass) against
+> `76e4bfa3`, pkcore **`0.28.2`** (merged in PR #199, **not tagged**; the latest
+> release is `0.28.1`). `CHANGELOG.md` has no `[Unreleased]` section (house
+> rule). Items tagged 🤖 are machine-proposed — review before adopting.
+> Tech-debt detail lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 >
-> **What changed since the last pass (`8adf3841`, 2026-12-30):**
+> **What changed since the first pass today (`e2b50071`):**
 >
-> - **`0.28.1` corrects the preflop chart.** 39,395 of 812,175 rows were wrong
->   ([DEFECT_072](defects/DEFECT_072_preflop_chart_wrong_rows.md)). Each release
->   up to `0.28.0` still has them, so releasing `0.28.1` is now first.
-> - `Bard` no longer says that it holds a blank card
->   ([DEFECT_071](defects/DEFECT_071_bard_always_holds_a_blank.md)).
-> - **One RCA_072 action is open:** the count of 47,008 matchups in CI.
+> - **`0.28.1` is released**, on GitHub and crates.io. The preflop chart fix
+>   ([DEFECT_072](defects/DEFECT_072_preflop_chart_wrong_rows.md)) is out, so
+>   the consumer audit is now first.
+> - **`0.28.2` changes only `perf/Cargo.lock`:** `smallvec` 1.16.7, for two
+>   medium Aikido findings. No library code changed.
 > - `fn test_` 328, `#[deprecated]` 31, no new code markers, issues unchanged
 >   (#49, #51). No pull request is open.
 >
@@ -33,56 +31,53 @@ one with `/goal`.
 
 Bugs first, then blockers, then planned EPICs, then debt.
 
-1. **Release `0.28.1`.** Tag the merge commit `e2b50071` on `main`. Until then,
-   crates.io gives wrong odds: `0.28.0` says that A♠ 9♠ loses to A♥ 5♠. The
-   chart is on by default (`hup-charts`), and the bots' hand order comes from it.
-2. **Audit the consumers for `0.28.1`, then bump their pins.** It has the chart
+1. **Audit the consumers for `0.28.1`, then bump their pins.** It has the chart
    fix, but `0.28.0` came first, and that breaks code
    that uses `Pile::add`, `swap` or `the_nuts`, or builds `BetSizings` by name.
    Run `/audit-release`. The pins are under
    [Release follow-through](#release-follow-through). `bowery` `main` is on
    `0.27.1`, but its last tag (`v0.4.0`) is not: publish it, then bump `bower`.
-3. **Run the 47,008 count in CI** — the last open action of
+2. **Run the 47,008 count in CI** — the last open action of
    [RCA_072](defects/RCA_072_preflop_chart_wrong_rows.md#prevention).
    `distinct__count` (`src/arrays/matchups/masked.rs`) takes 10 seconds in a
    debug build (measured 2026-12-31), so it can lose its `#[ignore]`.
-4. **[EPIC-141 — The Sampling Family](epics/EPIC-141_The_Sampling_Family.md)** —
+3. **[EPIC-141 — The Sampling Family](epics/EPIC-141_The_Sampling_Family.md)** —
    Planned, not blocked. `pktoy` EPIC-170 waits for it. Then
    **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)**,
    also not blocked. `LadderGame` should override EPIC-141's
    `public_outcomes`, so 141 first is the easier order.
-5. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
+4. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
    criterion 3 (F1–F6 are not raised again).
-6. **Fourth-block EPICs** — all still Planned, asked for by bowery:
+5. **Fourth-block EPICs** — all still Planned, asked for by bowery:
    [EPIC-120](epics/EPIC-120_Suit_Specific_Ranges.md),
    [EPIC-121](epics/EPIC-121_Hand_Categories.md),
    [EPIC-122](epics/EPIC-122_Exact_Equity.md). EPIC-122 Phase 4 is the
    same issue as the 🤖 "sequential seat sampling is not uniform" finding.
-7. **[EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Phase 0 is a
+6. **[EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Phase 0 is a
    toolchain spike. Independent of the rest.
    [EPIC-125](epics/EPIC-125_Dioxus_Spike.md) is also free to start.
-8. **[EPIC-130 — Reference Spot](epics/EPIC-130_Reference_Spot.md)** — opens the
+7. **[EPIC-130 — Reference Spot](epics/EPIC-130_Reference_Spot.md)** — opens the
    pksolver block (EPIC-130 to 139), which no goal parks now. It needs the
    `pksolver` repo (Work Item 0a), which is not made.
-9. **EPIC-79d — Adversarial Kuhn** — decide Decision 5 (timing / group,
+8. **EPIC-79d — Adversarial Kuhn** — decide Decision 5 (timing / group,
    with EPIC-79a) and Decision 10 (external review). Then Phase 1 in
    `pkkuhn-mental`. Work is outside pkcore, except one pkcore item:
    `KuhnState::new` (`src/games/kuhn.rs`) takes both cards up front, which
    no seat has before showdown (noted in EPIC-79).
-10. **EPIC-81 — ckc-rs** — 16 rows Planned; blocker row is stale.
-11. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
+9. **EPIC-81 — ckc-rs** — 16 rows Planned; blocker row is stale.
+10. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
     `src/` (25 from `0.16.0`, the rest older). Breaking; `0.28.0` did not take
     them, so pair it with the next breaking release.
-12. **Kernel-purity fixes** #5, #6, #7, #13, and batch #9–#12
+11. **Kernel-purity fixes** #5, #6, #7, #13, and batch #9–#12
     ([`audits/KERNEL_PURITY_AUDIT.md`](audits/KERNEL_PURITY_AUDIT.md#ranked-fixes)).
-13. **Advice from the
+12. **Advice from the
     [pageant report](analysis/PAGEANT_PKCORE_VS_POKER_SOLVER.md)**, no longer
     parked: split `src/games/razz/california.rs` (17,601 lines); give `pktoy` a
     changelog, Dependabot, and a deploy that waits for the tests.
-14. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
+13. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
     Phase 0, EPIC-86.
 
-Done since last pass: ~~`Bard::contains_blank()`~~ (DEFECT_071),
+Done since last pass: ~~release `0.28.1`~~. Earlier today: ~~`Bard::contains_blank()`~~ (DEFECT_071),
 ~~the `preflop` example does not save suit twins~~,
 ~~wrong rows in the preflop chart~~ (DEFECT_072),
 ~~`distinct_masked_shus.csv` misses matchups~~ and
@@ -92,13 +87,14 @@ Done since last pass: ~~`Bard::contains_blank()`~~ (DEFECT_071),
 
 ## Release follow-through
 
-- **`0.28.1` is merged but not released.** It changes results, not builds:
+- **`0.28.2` is merged but not released.** It has no library change, so no
+  consumer needs it. It can go out with the next release.
+- **`0.28.1` is the latest release**, on GitHub and crates.io. It changes results, not builds:
   preflop odds, `shifts`, bots that use the chart, and `Bard::contains`. A
   `0.28.0` pin takes it with `cargo update`. An older pin does not: it must take
   the breaking `0.28.0` changes first. pkcore.py, pktui and pkdealer use the
   default features, so they have the wrong chart now.
-- **`0.28.0` is the latest release**, tagged on `main`; the Release workflow
-  passed. **It breaks `Pile` users** (`add`, `swap`, `the_nuts` and `evals` moved
+- **`0.28.0`** is tagged on `main`. **It breaks `Pile` users** (`add`, `swap`, `the_nuts` and `evals` moved
   to `PileAdd`, `PileSwap` and `PileNuts`), code that builds `BetSizings` by name,
   and code that names `Unsupported::Raises`. `SolverCache` entries miss once.
 - **`0.27.2` changes results, not builds:** the ante in Stud and Razz, the big
@@ -151,7 +147,7 @@ Done since last pass: ~~`Bard::contains_blank()`~~ (DEFECT_071),
 
 Read each EPIC before trusting it as a plan.
 
-- **EPIC-120 / 121 / 122** — fourth block, see **Do next** #6.
+- **EPIC-120 / 121 / 122** — fourth block, see **Do next** #5.
 - **EPIC-126 — Lean Proofs** — Planned, nothing built. A Lean 4
   model of one hand's betting in `proofs/lean/`, outside the cargo build.
   Proves INV-1–4 and INV-50–52. Phase 7 (Aeneas) is gated on Phase 6.
@@ -167,7 +163,7 @@ Read each EPIC before trusting it as a plan.
   chance sampling behind `tabular`, plus a count of public states.
 - **EPIC-125 — Dioxus Spike** — Planned, nothing built. Spike: example apps
   and a verdict, no pkcore API.
-- **EPIC-130–139 — the pksolver block** — Planned, see **Do next** #8. EPIC-130
+- **EPIC-130–139 — the pksolver block** — Planned, see **Do next** #7. EPIC-130
   gates it; EPIC-129 supplies its items 1b and 1d. EPIC-131 and EPIC-132 have
   notes on what pkcore `0.28.0` already does. 139 waits on pkmine Phase 5.
 - **EPIC-81 — ckc-rs kernel** — 16 rows Planned, unblocked.
@@ -189,7 +185,7 @@ Read each EPIC before trusting it as a plan.
 
 - **EPIC-79 — Mental Poker** — spike; work lands in `pkmental`.
 - **EPIC-79d — Adversarial Play-Money Kuhn** — design only (2026-12-13);
-  Decisions 2 and 9 made, 5 and 10 pending (see **Do next** #9). Work lands in `pkkuhn-mental`
+  Decisions 2 and 9 made, 5 and 10 pending (see **Do next** #8). Work lands in `pkkuhn-mental`
   (Phase 1), `pkmental` (Phase 2) and a new `pkkuhn` crate. **EPIC-79d-A**
   (real money) is parked, reference only.
 - **EPIC-82 — The Betting Kernel** — drafted on `origin/EPIC-79b`, never
