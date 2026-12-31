@@ -32,8 +32,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   seconds that `Solver`, `RiverSolver` and `poker_solver` iterate to get to 0.5% of
   the pot (D-11, D-13). Set-up and exploitability checks are not counted.
 
+- **`card_at` works on every `Pile`.** It panicked on 11 types, such as `Two`,
+  `Five` and `Board`. `Six` and `Seven` also have `clean` now. See them all with
+  `cargo run --example pile` (D-15).
+
 ### Changed
 
+- **Breaking: `Pile` is split, and has no method that panics because the type
+  cannot do it.** `add` is now in `PileAdd`, `swap` in `PileSwap`, and `the_nuts`
+  and `evals` in `PileNuts`. A type has one of these only if it can do the job, so
+  `add` on a `Five` no longer compiles. Before, it panicked. `use
+  pkcore::prelude::*` has all of them. With `use pkcore::Pile`, add the trait you
+  need. If you implement `Pile`, move these methods to the new traits; `card_at`
+  is now provided (D-16).
 - **Breaking: `Unsupported::Raises` is gone.** pkcore no longer refuses raises.
 - **Breaking: `BetSizings` has a new public field, `max_raises`** (default
   `1`). Code that builds the struct by name must add it. `BetSizings::new` and
@@ -44,6 +55,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`Pile::clean` keeps the cards on `Bard`, `StartingHands` and `BoxedCards`.**
+  `Bard` lost its 23 highest cards, and the other two came back empty or blank
+  ([DEFECT_070](docs/defects/DEFECT_070_clean_loses_cards.md)).
 - **`SECURITY.md` names the current version.** It still said `0.15.x`. The new
   `make check-docs` fails if it does not match `Cargo.toml`. CI and `make ayce`
   run it (D-10).

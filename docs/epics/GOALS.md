@@ -71,8 +71,8 @@ Set: 2026-12-29
 | D-17 | pkcore's trees take any number of raises, on the turn and on the river, and the two solvers agree on a river spot with three raises | Run: `make oracle-river`<br>See: a seventh row, for a spot with `"max_raises": 4` (one bet and three raises), and `yes` in its last cell | shown 2026-12-30 uncommitted |
 | D-13 | pkcore has a second river solver that walks the tree once for a whole range, and it agrees with the oracle | Run: `make oracle-river`<br>See: each row has a new cell, the seconds for the fast solver. `Agrees` is `yes` in each row, and it now covers the fast solver too | shown 2026-12-30 uncommitted |
 | D-14 | The fast solver is fast | Run: `make oracle-river`<br>See: in each row, the fast solver's seconds are at most 10 times the oracle's. Both go to 0.5% of the pot | shown 2026-12-30 uncommitted |
-| D-15 | Every card type can give a card by its place, and can be cleaned | Run (new): `cargo run --example pile`<br>See: one line for each type that has `Pile`, with its first card from `card_at(0)` and its cards after `clean()`. No panic. Today `Seven` panics on both | todo |
-| D-16 | A type that cannot add, swap or find the nuts does not have the method | Run: `git grep -nE '^[^/]*unimplemented!' -- src`<br>See: no lines (46 today). Then run (new): `cargo test --doc Pile`<br>See: `test result: ok`, with a `compile fail` test that calls `add` on a `Five` | todo |
+| D-15 | Every card type can give a card by its place, and can be cleaned | Run (new): `cargo run --example pile`<br>See: one line for each type that has `Pile`, with its first card from `card_at(0)` and its cards after `clean()`. No panic. Today `Seven` panics on both | shown 2026-12-30 uncommitted |
+| D-16 | A type that cannot add, swap or find the nuts does not have the method | Run: `git grep -nE '^[^/]*unimplemented!' -- src`<br>See: no lines (46 today). Then run (new): `cargo test --doc Pile`<br>See: `test result: ok`, with a `compile fail` test that calls `add` on a `Five` | shown 2026-12-30 uncommitted |
 
 Status is `todo`, `doing`, or `shown <YYYY-MM-DD> <short commit>`.
 

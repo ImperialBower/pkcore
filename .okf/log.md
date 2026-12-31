@@ -2,6 +2,7 @@
 
 ## 2026-12-30
 * **Update**: The [analysis](/modules/analysis.md) concept has the fast river solver, `RiverSolver`.
+* **Update**: The [cards](/modules/cards.md) concept has the three traits split from `Pile`.
 
 ## 2026-12-29
 * **Update**: The [analysis](/modules/analysis.md) concept names the raises, `BetSizings::max_raises`.

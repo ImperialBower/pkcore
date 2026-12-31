@@ -2,13 +2,12 @@ use crate::analysis::case_eval::CaseEval;
 #[cfg(all(feature = "store", not(target_arch = "wasm32")))]
 use crate::analysis::case_evals::CaseEvals;
 use crate::analysis::eval::Eval;
-use crate::analysis::the_nuts::TheNuts;
 use crate::arrays::five::Five;
 use crate::arrays::seven::Seven;
 use crate::arrays::two::Two;
 use crate::card::Card;
 use crate::cards::Cards;
-use crate::{PKError, Pile};
+use crate::{PKError, Pile, PileAdd};
 use std::fmt;
 use std::fmt::Formatter;
 use std::str::FromStr;
@@ -334,6 +333,21 @@ impl FromStr for StartingHands {
 }
 
 impl Pile for StartingHands {
+    fn clean(&self) -> Self {
+        StartingHands(self.0.map(|two| two.clean()))
+    }
+
+    fn to_vec(&self) -> Vec<Card> {
+        let mut v = Vec::new();
+        for two in self.vec() {
+            v.push(two.first());
+            v.push(two.second());
+        }
+        v
+    }
+}
+
+impl PileAdd for StartingHands {
     /// Pure `CoPilot` hippy code. Don't have time don't care that much; thought it would be fun
     /// to see what it would do. YOLO. (It f'ed up the `Two::new()`, forgetting that it returns a
     /// `Result`.
@@ -358,31 +372,6 @@ impl Pile for StartingHands {
         }
 
         StartingHands(combined)
-    }
-
-    fn card_at(self, _index: usize) -> Option<Card> {
-        unimplemented!("StartingHands holds hole-card pairs, not a flat card sequence; iterate with `.vec()` instead")
-    }
-
-    fn clean(&self) -> Self {
-        StartingHands::default()
-    }
-
-    fn swap(&mut self, _index: usize, _card: Card) -> Option<Card> {
-        unimplemented!("StartingHands is not positionally mutable; rebuild the collection instead")
-    }
-
-    fn the_nuts(&self) -> TheNuts {
-        unimplemented!("the_nuts is undefined for a StartingHands collection; evaluate individual hands")
-    }
-
-    fn to_vec(&self) -> Vec<Card> {
-        let mut v = Vec::new();
-        for two in self.vec() {
-            v.push(two.first());
-            v.push(two.second());
-        }
-        v
     }
 }
 

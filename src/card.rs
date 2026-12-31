@@ -2,7 +2,7 @@ use crate::bard::Bard;
 use crate::card_number::CardNumber;
 use crate::rank::Rank;
 use crate::suit::Suit;
-use crate::{PKError, Pile, SuitShift, TheNuts, Unumable};
+use crate::{PKError, Pile, PileSwap, SuitShift, Unumable};
 use serde::de::Deserializer;
 
 use serde::Deserialize;
@@ -347,13 +347,6 @@ impl FromStr for Card {
 // }
 
 impl Pile for Card {
-    fn add<P: Pile>(&self, _other: P) -> Self
-    where
-        Self: Sized,
-    {
-        unimplemented!("Card cannot be added; they represent a fixed length collection.")
-    }
-
     fn card_at(self, _index: usize) -> Option<Card> {
         Some(self)
     }
@@ -366,18 +359,16 @@ impl Pile for Card {
         self.0 == Card::BLANK_NUMBER
     }
 
+    fn to_vec(&self) -> Vec<Card> {
+        vec![*self]
+    }
+}
+
+impl PileSwap for Card {
     fn swap(&mut self, _index: usize, card: Card) -> Option<Card> {
         let old = *self;
         *self = card;
         Some(old)
-    }
-
-    fn the_nuts(&self) -> TheNuts {
-        unimplemented!("the_nuts is undefined for a single Card; evaluate a complete hand instead")
-    }
-
-    fn to_vec(&self) -> Vec<Card> {
-        vec![*self]
     }
 }
 
@@ -953,18 +944,6 @@ mod card_tests {
         let old = card.swap(0, Card::TREY_CLUBS);
         assert_eq!(Some(Card::ACE_SPADES), old);
         assert_eq!(Card::TREY_CLUBS, card);
-    }
-
-    #[test]
-    #[should_panic]
-    fn pile__add__panics() {
-        let _ = Card::TREY_CLUBS.add(Card::ACE_SPADES);
-    }
-
-    #[test]
-    #[should_panic]
-    fn pile__the_nuts__panics() {
-        let _ = Card::TREY_CLUBS.the_nuts();
     }
 
     #[test]

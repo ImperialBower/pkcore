@@ -17,14 +17,13 @@ disallowed-types = [
 # Unfinished-work macros must not ship (AUDIT_Fable_5.md P4). `todo!()` is the
 # bare "I'll do it later" marker — the same class of latent panic the `unwrap`
 # cleanup gated with `#![warn(clippy::unwrap_used)]`. Under CI's `-Dclippy::all`
-# this makes any `todo!()` in lib/bin code a hard error. `unimplemented!("...")`
-# is intentionally NOT gated: it is the sanctioned way to mark an operation that
-# is structurally undefined for a type (e.g. `Pile::swap` on a fixed-size hand)
-# or a deliberately-deferred method — the message documents *why* it is absent.
-# The rule, then, is: no unfinished spot may be a *silent* `todo!()`; it must be
-# a messaged `unimplemented!("...")` or a returned `PKError::NotImplemented`.
+# this makes any `todo!()` in lib/bin code a hard error. `unimplemented!`
+# is refused too: `Pile` had 46 of them, for methods that a type could not do. If
+# a type cannot do something, do not give it the method (see `PileAdd`,
+# `PileSwap` and `PileNuts`), or return `PKError::NotImplemented`.
 disallowed-macros = [
-    { path = "std::todo", reason = "no unfinished todo!() may ship; use a messaged unimplemented!(\"...\") or return PKError::NotImplemented" },
+    { path = "std::todo", reason = "no unfinished todo!() may ship; return PKError::NotImplemented" },
+    { path = "std::unimplemented", reason = "leave the method out of the type, or return PKError::NotImplemented" },
 ]
 
 # Tests are allowed to panic. `#![warn(clippy::unwrap_used)]`/`expect_used` is a

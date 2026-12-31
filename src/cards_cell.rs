@@ -1,10 +1,9 @@
 use crate::analysis::nubibus::Pluribus;
-use crate::analysis::the_nuts::TheNuts;
 use crate::bard::Bard;
 use crate::card::Card;
 use crate::cards::Cards;
 use crate::prelude::{BoxedCards, HoleCards};
-use crate::{PKError, Pile};
+use crate::{PKError, Pile, PileAdd, PileSwap};
 use std::cell::RefCell;
 use std::fmt::{Debug, Display};
 use std::hash::Hash;
@@ -415,15 +414,6 @@ impl FromStr for CardsCell {
 }
 
 impl Pile for CardsCell {
-    fn add<P: Pile>(&self, other: P) -> Self
-    where
-        Self: Sized,
-    {
-        let combined = self.clone();
-        combined.insert_all(Cards::from(other.to_vec()));
-        combined
-    }
-
     fn card_at(self, index: usize) -> Option<Card> {
         self.0.borrow().clone().card_at(index)
     }
@@ -439,17 +429,26 @@ impl Pile for CardsCell {
         internal.contains(card)
     }
 
-    fn swap(&mut self, index: usize, card: Card) -> Option<Card> {
-        CardsCell::swap(self, index, card)
-    }
-
-    fn the_nuts(&self) -> TheNuts {
-        unimplemented!("the_nuts is undefined for a bare CardsCell; evaluate through a hand ranker")
-    }
-
     fn to_vec(&self) -> Vec<Card> {
         let internal = self.0.borrow();
         internal.to_vec()
+    }
+}
+
+impl PileAdd for CardsCell {
+    fn add<P: Pile>(&self, other: P) -> Self
+    where
+        Self: Sized,
+    {
+        let combined = self.clone();
+        combined.insert_all(Cards::from(other.to_vec()));
+        combined
+    }
+}
+
+impl PileSwap for CardsCell {
+    fn swap(&mut self, index: usize, card: Card) -> Option<Card> {
+        CardsCell::swap(self, index, card)
     }
 }
 
@@ -604,7 +603,7 @@ mod cards_cell_tests {
     #[test]
     fn pile__swap() {
         let mut cards = cc!("A♠ K♠");
-        let old = Pile::swap(&mut cards, 0, Card::QUEEN_SPADES);
+        let old = PileSwap::swap(&mut cards, 0, Card::QUEEN_SPADES);
         assert_eq!(Some(Card::ACE_SPADES), old);
         assert_eq!("Q♠ K♠", cards.to_string());
     }

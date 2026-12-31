@@ -8,7 +8,7 @@ use crate::prelude::{BoxedCards, Boxes};
 use crate::rank::Rank;
 use crate::suit::Suit;
 use crate::util::terminal::Terminal;
-use crate::{Forgiving, PKError, Pile, SuitShift, TheNuts};
+use crate::{Forgiving, PKError, Pile, PileAdd, PileSwap, SuitShift};
 use indexmap::IndexSet;
 use indexmap::set::{IntoIter, Iter};
 use itertools::Itertools;
@@ -981,15 +981,6 @@ impl IntoIterator for Cards {
 }
 
 impl Pile for Cards {
-    fn add<P: Pile>(&self, other: P) -> Self
-    where
-        Self: Sized,
-    {
-        let mut combined = self.clone();
-        combined.insert_all(&Cards::from(other.to_vec()));
-        combined
-    }
-
     /// `IndexSet` types can't have dupes.
     fn are_unique(&self) -> bool {
         true
@@ -1020,27 +1011,6 @@ impl Pile for Cards {
         !self.contains_blank()
     }
 
-    /// ```
-    /// use pkcore::prelude::*;
-    ///
-    /// let mut cards = Cards::forgiving_from_str("A♠ K♠ Q♠ J♠ T♠");
-    /// let old_card = cards.swap(2, Card::from_str("9♠").unwrap());
-    /// assert_eq!(old_card.unwrap().to_string(), "Q♠");
-    /// assert_eq!(cards.to_string(), "A♠ K♠ 9♠ J♠ T♠");
-    /// ```
-    fn swap(&mut self, index: usize, card: Card) -> Option<Card> {
-        if index >= self.len() {
-            return None;
-        }
-        self.0.replace_index(index, card).ok()
-    }
-
-    fn the_nuts(&self) -> TheNuts {
-        unimplemented!(
-            "the_nuts is undefined for a bare Cards set: the nuts depends on board context — evaluate through a hand ranker instead"
-        )
-    }
-
     /// The idea to implement the `Pile` trait came to me when I was looking through the code for
     /// my old [Fudd spike](https://github.com/ContractBridge/fudd/blob/c4172eaac0f3821e9c144562ca912c8c185b7522/src/types/arrays/mod.rs#L39).
     ///
@@ -1067,6 +1037,34 @@ impl Pile for Cards {
     /// _Be water, my friend._
     fn to_vec(&self) -> Vec<Card> {
         self.clone().into_iter().collect()
+    }
+}
+
+impl PileAdd for Cards {
+    fn add<P: Pile>(&self, other: P) -> Self
+    where
+        Self: Sized,
+    {
+        let mut combined = self.clone();
+        combined.insert_all(&Cards::from(other.to_vec()));
+        combined
+    }
+}
+
+impl PileSwap for Cards {
+    /// ```
+    /// use pkcore::prelude::*;
+    ///
+    /// let mut cards = Cards::forgiving_from_str("A♠ K♠ Q♠ J♠ T♠");
+    /// let old_card = cards.swap(2, Card::from_str("9♠").unwrap());
+    /// assert_eq!(old_card.unwrap().to_string(), "Q♠");
+    /// assert_eq!(cards.to_string(), "A♠ K♠ 9♠ J♠ T♠");
+    /// ```
+    fn swap(&mut self, index: usize, card: Card) -> Option<Card> {
+        if index >= self.len() {
+            return None;
+        }
+        self.0.replace_index(index, card).ok()
     }
 }
 
@@ -1991,12 +1989,6 @@ mod cards_tests {
         let mut cards = Cards::forgiving_from_str("A♠ K♠");
         assert_eq!(None, cards.swap(2, Card::QUEEN_SPADES));
         assert_eq!("A♠ K♠", cards.to_string());
-    }
-
-    #[test]
-    #[should_panic]
-    fn pile__the_nuts__panics() {
-        let _ = wheel().the_nuts();
     }
 
     #[test]

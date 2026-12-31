@@ -11,7 +11,7 @@ use crate::cards::Cards;
 use crate::play::board::Board;
 use crate::prelude::Seats;
 use crate::util::Util;
-use crate::{Card, PKError, Pile, Plurable, TheNuts, Unumable};
+use crate::{Card, PKError, Pile, PileAdd, Plurable, Unumable};
 use itertools::Itertools;
 use log::error;
 #[cfg(feature = "parallel")]
@@ -340,6 +340,21 @@ impl Unumable for HoleCards {
     }
 }
 impl Pile for HoleCards {
+    fn clean(&self) -> Self {
+        HoleCards(self.0.iter().map(Pile::clean).collect())
+    }
+
+    fn to_vec(&self) -> Vec<Card> {
+        let mut v: Vec<Card> = Vec::default();
+        for two in &self.0 {
+            v.push(two.first());
+            v.push(two.second());
+        }
+        v
+    }
+}
+
+impl PileAdd for HoleCards {
     fn add<P: Pile>(&self, other: P) -> Self
     where
         Self: Sized,
@@ -354,31 +369,6 @@ impl Pile for HoleCards {
         }
 
         combined
-    }
-
-    fn card_at(self, _index: usize) -> Option<Card> {
-        unimplemented!("HoleCards is a fixed holding; use `.cards().card_at(index)` for positional access")
-    }
-
-    fn clean(&self) -> Self {
-        HoleCards(self.0.iter().map(Pile::clean).collect())
-    }
-
-    fn swap(&mut self, _index: usize, _card: Card) -> Option<Card> {
-        unimplemented!("HoleCards is a fixed holding; use `.cards()` for a swappable set")
-    }
-
-    fn the_nuts(&self) -> TheNuts {
-        unimplemented!("the_nuts is undefined for HoleCards alone; evaluate against a board")
-    }
-
-    fn to_vec(&self) -> Vec<Card> {
-        let mut v: Vec<Card> = Vec::default();
-        for two in &self.0 {
-            v.push(two.first());
-            v.push(two.second());
-        }
-        v
     }
 }
 

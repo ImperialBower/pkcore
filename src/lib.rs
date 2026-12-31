@@ -917,15 +917,32 @@ pub trait GTO {
 
 /// A collection of cards.
 ///
+/// Every type that has this trait can do all of it. What only some types can do
+/// is in [`PileAdd`], [`PileSwap`] and [`PileNuts`].
+///
 /// # Domain
 ///
 /// - **Role:** value object
+///
+/// # Examples
+///
+/// ```
+/// use pkcore::prelude::*;
+///
+/// let five = Five::from_str("A♠ K♠ Q♠ J♠ T♠").unwrap();
+/// assert_eq!(five.card_at(1), Some(Card::KING_SPADES));
+/// assert_eq!(five.cards().add(Card::NINE_SPADES).len(), 6);
+/// ```
+///
+/// A hand of five has no room for one more card, so this does not compile:
+///
+/// ```compile_fail,E0599
+/// use pkcore::prelude::*;
+///
+/// let five = Five::from_str("A♠ K♠ Q♠ J♠ T♠").unwrap();
+/// let six = five.add(Card::NINE_SPADES);
+/// ```
 pub trait Pile {
-    #[must_use]
-    fn add<P: Pile>(&self, other: P) -> Self
-    where
-        Self: Sized;
-
     /// This code is cribbed from [`oli_obk`](https://stackoverflow.com/a/46766782/1245251).
     fn are_unique(&self) -> bool {
         let v = self.to_vec();
@@ -936,12 +953,20 @@ pub trait Pile {
         Bard::from(self.to_vec())
     }
 
-    fn card_at(self, index: usize) -> Option<Card>;
+    /// The card at `index`, in the order of [`Pile::to_vec`].
+    fn card_at(self, index: usize) -> Option<Card>
+    where
+        Self: Sized,
+    {
+        self.to_vec().get(index).copied()
+    }
 
     fn cards(&self) -> Cards {
         Cards::from(self.to_vec())
     }
 
+    /// The same cards, without their frequency bits.
+    ///
     /// Will this work? Can I create a self-referential clean? Only one way to find out...
     ///
     /// *NARRATOR:* _The answer is yes._
@@ -1088,21 +1113,82 @@ pub trait Pile {
         self.to_vec().iter().map(Card::get_suit).collect::<HashSet<Suit>>()
     }
 
-    fn swap(&mut self, index: usize, card: Card) -> Option<Card>;
-
-    fn the_nuts(&self) -> TheNuts;
-
     fn to_eight_or_better_bits(&self) -> u8 {
         self.cards()
             .iter()
             .fold(0, |acc, card| acc | card.get_rank().to_eight_or_better_lo_bit())
     }
 
+    fn to_vec(&self) -> Vec<Card>;
+}
+
+/// A [`Pile`] with room for more cards.
+///
+/// # Domain
+///
+/// - **Role:** value object
+///
+/// # Examples
+///
+/// ```
+/// use pkcore::prelude::*;
+///
+/// let cards = Cards::from_str("A♠ K♠").unwrap();
+/// assert_eq!(cards.add(Card::QUEEN_SPADES).to_string(), "A♠ K♠ Q♠");
+/// ```
+pub trait PileAdd: Pile {
+    /// These cards and the cards of `other`.
+    #[must_use]
+    fn add<P: Pile>(&self, other: P) -> Self
+    where
+        Self: Sized;
+}
+
+/// A [`Pile`] that can change one card for another in place.
+///
+/// # Domain
+///
+/// - **Role:** value object
+///
+/// # Examples
+///
+/// ```
+/// use pkcore::prelude::*;
+///
+/// let mut cards = Cards::from_str("A♠ K♠").unwrap();
+/// assert_eq!(cards.swap(1, Card::QUEEN_SPADES), Some(Card::KING_SPADES));
+/// assert_eq!(cards.swap(2, Card::JACK_SPADES), None);
+/// assert_eq!(cards.to_string(), "A♠ Q♠");
+/// ```
+pub trait PileSwap: Pile {
+    /// Puts `card` at `index` and gives back the card that was there. `None`, and
+    /// no change, if there is no such place.
+    fn swap(&mut self, index: usize, card: Card) -> Option<Card>;
+}
+
+/// A [`Pile`] with a list of the best hands that it can become.
+///
+/// # Domain
+///
+/// - **Role:** specification
+///
+/// # Examples
+///
+/// ```
+/// use pkcore::prelude::*;
+///
+/// let flop = Three::from_str("A♠ K♠ Q♠").unwrap();
+/// assert_eq!(flop.evals().to_vec().first(), flop.the_nuts().to_evals().to_vec().first());
+/// ```
+pub trait PileNuts: Pile {
+    /// The hands that more cards can make from this pile, the best one first. It
+    /// is empty if a card is blank or there twice.
+    fn the_nuts(&self) -> TheNuts;
+
+    /// [`PileNuts::the_nuts`], as a list.
     fn evals(&self) -> Evals {
         self.the_nuts().to_evals()
     }
-
-    fn to_vec(&self) -> Vec<Card>;
 }
 
 /// The name of this trait is a pun on pluribus, which is the name of the poker AI group.
@@ -1628,5 +1714,88 @@ mod lib_tests {
             "Replay amount mismatch: seat 4 records 26000, the engine's amount is 18000",
             error.to_string()
         );
+    }
+}
+
+#[cfg(test)]
+#[allow(non_snake_case)]
+mod lib__pile_tests {
+    use super::*;
+    use crate::arrays::hole_cards::twos::StartingHands;
+    use crate::arrays::matchups::sorted_heads_up::SortedHeadsUp;
+    use crate::arrays::sliced::BoxedCards;
+    use crate::arrays::{five::Five, four::Four, seven::Seven, six::Six, three::Three, two::Two};
+    use crate::cards_cell::CardsCell;
+    use crate::games::omaha::OmahaHigh;
+    use crate::play::{board::Board, hole_cards::HoleCards};
+
+    struct Fixture;
+
+    impl Fixture {
+        const PLAIN: [Card; 7] = [
+            Card::ACE_SPADES,
+            Card::KING_HEARTS,
+            Card::QUEEN_DIAMONDS,
+            Card::JACK_CLUBS,
+            Card::TEN_SPADES,
+            Card::NINE_HEARTS,
+            Card::EIGHT_DIAMONDS,
+        ];
+
+        fn marked<const N: usize>() -> [Card; N] {
+            std::array::from_fn(|place| Self::PLAIN[place].frequency_paired())
+        }
+
+        /// `card_at` follows `to_vec`, and `clean` keeps each card but not its mark.
+        fn check<P: Pile + Clone>(pile: P, size: usize) {
+            let name = std::any::type_name::<P>();
+            let cards = pile.to_vec();
+            assert_eq!(cards.len(), size, "{name}");
+            for (place, card) in cards.iter().enumerate() {
+                assert_eq!(pile.clone().card_at(place), Some(*card), "{name}");
+            }
+            assert_eq!(pile.clone().card_at(size), None, "{name}");
+            assert_ne!(cards[0], cards[0].clean(), "{name} starts with a mark");
+            let cleaned: Vec<Card> = cards.iter().map(Pile::clean).collect();
+            assert_eq!(pile.clean().to_vec(), cleaned, "{name}");
+        }
+    }
+
+    #[test]
+    fn every_pile_gives_a_card_by_its_place_and_can_be_cleaned() {
+        let four = Fixture::marked::<4>();
+        let twos = [Two::from([four[0], four[1]]), Two::from([four[2], four[3]])];
+        Fixture::check(twos[0], 2);
+        Fixture::check(Three::from(Fixture::marked()), 3);
+        Fixture::check(Four::from(Fixture::marked()), 4);
+        Fixture::check(Five::from(Fixture::marked()), 5);
+        Fixture::check(Six::from(Fixture::marked()), 6);
+        Fixture::check(Seven::from(Fixture::marked()), 7);
+        Fixture::check(Board::from(Fixture::marked()), 5);
+        Fixture::check(OmahaHigh::from(Fixture::marked()), 4);
+        Fixture::check(HoleCards::from(twos.to_vec()), 4);
+        Fixture::check(StartingHands::from(twos), 4);
+        Fixture::check(SortedHeadsUp::new(twos[0], twos[1]), 4);
+        Fixture::check(BoxedCards::from(Fixture::marked::<5>().to_vec()), 5);
+        Fixture::check(Cards::from(Fixture::marked::<5>().to_vec()), 5);
+        Fixture::check(CardsCell::from(Fixture::marked::<5>().to_vec()), 5);
+    }
+
+    #[test]
+    fn add__keeps_what_is_there() {
+        let ace = Cards::from(vec![Card::ACE_SPADES]);
+        assert_eq!(ace.add(Card::KING_HEARTS).to_string(), "A♠ K♥");
+        assert_eq!(
+            Bard::ACE_SPADES.add(Card::KING_HEARTS),
+            Bard::ACE_SPADES | Bard::KING_HEARTS
+        );
+    }
+
+    #[test]
+    fn evals__is_the_list_of_the_nuts() {
+        let flop = Three::from([Card::ACE_SPADES, Card::KING_SPADES, Card::QUEEN_SPADES]);
+        assert_eq!(flop.evals().to_vec(), flop.the_nuts().to_evals().to_vec());
+        assert!(!flop.evals().to_vec().is_empty());
+        assert!(Three::default().evals().to_vec().is_empty());
     }
 }

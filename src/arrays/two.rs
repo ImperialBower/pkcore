@@ -8,7 +8,7 @@ use crate::cards::Cards;
 use crate::rank::Rank;
 use crate::suit::Suit;
 use crate::util::Util;
-use crate::{PKError, Pile, Plurable, SuitShift, TheNuts, Unumable};
+use crate::{PKError, Pile, PileNuts, Plurable, SuitShift, TheNuts, Unumable};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::fmt::{Display, Formatter};
 use std::str::FromStr;
@@ -1586,27 +1586,18 @@ impl Unumable for Two {
     }
 }
 impl Pile for Two {
-    fn add<P: Pile>(&self, _other: P) -> Self
-    where
-        Self: Sized,
-    {
-        unimplemented!("Two cannot be added; they represent a fixed length collection.")
-    }
-
     impl_pile_uniqueness_checks!();
-
-    fn card_at(self, _index: usize) -> Option<Card> {
-        unimplemented!("Two is a fixed 2-card hand; use `.first()`/`.second()`, or `.cards().card_at(index)`")
-    }
 
     fn clean(&self) -> Self {
         Two([self.first().clean(), self.second().clean()])
     }
 
-    fn swap(&mut self, _index: usize, _card: Card) -> Option<Card> {
-        unimplemented!("Two is a fixed 2-card hand; use `.cards()` for a swappable set")
+    fn to_vec(&self) -> Vec<Card> {
+        self.0.to_vec()
     }
+}
 
+impl PileNuts for Two {
     /// When I look at the traits I've coded, they don't feel particularly rusty to me. One of my
     /// long term goals is to get better at idiomatic rust coding. Since I spent more time coding
     /// in Java than any other language, I can always see traces of it in how I code. It's why I
@@ -1668,10 +1659,6 @@ impl Pile for Two {
         the_nuts.sort_in_place();
 
         the_nuts
-    }
-
-    fn to_vec(&self) -> Vec<Card> {
-        self.0.to_vec()
     }
 }
 

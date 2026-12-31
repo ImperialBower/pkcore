@@ -11,7 +11,7 @@ use crate::cards::Cards;
 use crate::games::razz::california::CaliforniaHandRank;
 use crate::play::board::Board;
 use crate::util::Util;
-use crate::{PKError, Pile, Plurable, TheNuts, Unumable};
+use crate::{PKError, Pile, PileNuts, Plurable, TheNuts, Unumable};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::fmt::{Display, Formatter};
@@ -340,18 +340,7 @@ impl Unumable for Five {
     }
 }
 impl Pile for Five {
-    fn add<P: Pile>(&self, _other: P) -> Self
-    where
-        Self: Sized,
-    {
-        unimplemented!("Five cannot be added; it's a fixed 5-card hand")
-    }
-
     impl_pile_uniqueness_checks!();
-
-    fn card_at(self, _index: usize) -> Option<Card> {
-        unimplemented!("Five is a fixed 5-card hand; use `.cards().card_at(index)` for positional access")
-    }
 
     fn clean(&self) -> Self {
         Five([
@@ -363,10 +352,12 @@ impl Pile for Five {
         ])
     }
 
-    fn swap(&mut self, _index: usize, _card: Card) -> Option<Card> {
-        unimplemented!("Five is a fixed 5-card hand; use `.cards()` for a swappable set")
+    fn to_vec(&self) -> Vec<Card> {
+        self.0.to_vec()
     }
+}
 
+impl PileNuts for Five {
     fn the_nuts(&self) -> TheNuts {
         if !self.is_dealt() {
             return TheNuts::default();
@@ -383,10 +374,6 @@ impl Pile for Five {
         the_nuts.sort_in_place();
 
         the_nuts
-    }
-
-    fn to_vec(&self) -> Vec<Card> {
-        self.0.to_vec()
     }
 }
 

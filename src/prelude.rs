@@ -66,7 +66,10 @@ pub use crate::util::data::TestData;
 pub use crate::util::terminal::Terminal;
 
 // Re-export core traits
-pub use crate::{Agency, Betting, Forgiving, GTO, PKError, Pile, Plurable, SOK, Shifty, SuitShift, Unumable};
+pub use crate::{
+    Agency, Betting, Forgiving, GTO, PKError, Pile, PileAdd, PileNuts, PileSwap, Plurable, SOK, Shifty, SuitShift,
+    Unumable,
+};
 
 // Re-export all constants
 pub use crate::{

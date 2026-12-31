@@ -2,8 +2,7 @@ use crate::arrays::two::Two;
 use crate::card::Card;
 use crate::cards::Cards;
 use crate::cards_cell::CardsCell;
-use crate::prelude::TheNuts;
-use crate::{PKError, Pile};
+use crate::{PKError, Pile, PileAdd, PileSwap};
 use cardpack::prelude::{BasicPile, Pile as CPile, Standard52};
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -544,48 +543,19 @@ impl FromStr for Bard {
 }
 
 impl Pile for Bard {
-    /// Diary: I am getting so sick of this codebase that I am hippy coding it. At this point
-    /// it has such a solid foundation in test that I'm not that worried, but it may bite
-    /// me in the ass. We shall see.
-    fn add<P: Pile>(&self, other: P) -> Self
-    where
-        Self: Sized,
-    {
-        let mut combined = *self;
-
-        for card in other.to_vec() {
-            combined = combined.fold_in(card);
-        }
-
-        combined
-    }
-
     /// OK, I wasn't sure what `CoPi` would come up with, but I like it.
     fn card_at(self, index: usize) -> Option<Card> {
         self.to_vec().get(index).copied()
     }
 
+    /// A `Bard` holds no frequency bits, so there is nothing to strip.
     fn clean(&self) -> Self {
-        Bard(self.0 & u64::from(Card::FREQUENCY_MASK_FILTER))
+        *self
     }
 
     fn contains(&self, card: &Card) -> bool {
         let card_bard = Bard::from(card);
         (*self & card_bard) == card_bard
-    }
-
-    /// Positional swap in [`Bard::DECK`] order, the same order `card_at` and
-    /// `to_vec` use: the card at `index` is cleared and `card` is set.
-    /// Returns the card that was cleared, or `None` (changing nothing) if
-    /// `index` is out of range.
-    fn swap(&mut self, index: usize, card: Card) -> Option<Card> {
-        let old = self.card_at(index)?;
-        *self = Bard((self.0 & !Bard::from(old).0) | Bard::from(card).0);
-        Some(old)
-    }
-
-    fn the_nuts(&self) -> TheNuts {
-        unimplemented!("Some day..")
     }
 
     fn to_vec(&self) -> Vec<Card> {
@@ -601,6 +571,36 @@ impl Pile for Bard {
         }
 
         v
+    }
+}
+
+impl PileAdd for Bard {
+    /// Diary: I am getting so sick of this codebase that I am hippy coding it. At this point
+    /// it has such a solid foundation in test that I'm not that worried, but it may bite
+    /// me in the ass. We shall see.
+    fn add<P: Pile>(&self, other: P) -> Self
+    where
+        Self: Sized,
+    {
+        let mut combined = *self;
+
+        for card in other.to_vec() {
+            combined = combined.fold_in(card);
+        }
+
+        combined
+    }
+}
+
+impl PileSwap for Bard {
+    /// Positional swap in [`Bard::DECK`] order, the same order `card_at` and
+    /// `to_vec` use: the card at `index` is cleared and `card` is set.
+    /// Returns the card that was cleared, or `None` (changing nothing) if
+    /// `index` is out of range.
+    fn swap(&mut self, index: usize, card: Card) -> Option<Card> {
+        let old = self.card_at(index)?;
+        *self = Bard((self.0 & !Bard::from(old).0) | Bard::from(card).0);
+        Some(old)
     }
 }
 
@@ -930,9 +930,12 @@ mod bard_tests {
 
     #[test]
     fn pile__clean() {
-        // ACE_CLUBS is within the FREQUENCY_MASK_FILTER range; ACE_HEARTS is not.
         let bard = Bard::ACE_CLUBS | Bard::ACE_HEARTS;
-        assert_eq!(Bard::ACE_CLUBS, bard.clean());
+        assert_eq!(bard, bard.clean());
+        assert_eq!(
+            Bard::from(Cards::deck().to_vec()),
+            Bard::from(Cards::deck().to_vec()).clean()
+        );
     }
 
     #[test]
@@ -964,12 +967,6 @@ mod bard_tests {
         let mut bard = Bard::ACE_SPADES;
         assert_eq!(None, bard.swap(1, Card::KING_SPADES));
         assert_eq!(Bard::ACE_SPADES, bard);
-    }
-
-    #[test]
-    #[should_panic]
-    fn pile__the_nuts__panics() {
-        let _ = Bard::ACE_SPADES.the_nuts();
     }
 
     #[test]
