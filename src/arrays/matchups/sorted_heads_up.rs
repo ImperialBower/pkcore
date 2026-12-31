@@ -1,7 +1,6 @@
 #[cfg(all(feature = "store", not(target_arch = "wasm32")))]
 use crate::analysis::store::bcm::binary_card_map::SevenFiveBCM;
 use crate::analysis::store::db::hup::HUPResult;
-use crate::analysis::the_nuts::TheNuts;
 use crate::arrays::five::Five;
 use crate::arrays::matchups::masked::{MASKED_UNIQUE, Masked};
 use crate::arrays::seven::Seven;
@@ -806,32 +805,10 @@ impl FromStr for SortedHeadsUp {
 }
 
 impl Pile for SortedHeadsUp {
-    /// Proud of `CoPilot` for just saying nope on this one LOL. Good bot.
-    fn add<P: Pile>(&self, _other: P) -> Self
-    where
-        Self: Sized,
-    {
-        unimplemented!("SortedHeadsUp matchups cannot be added; they represent a fixed two-hand comparison")
-    }
-
-    fn card_at(self, _index: usize) -> Option<Card> {
-        unimplemented!("SortedHeadsUp is a fixed two-hand comparison, not a card sequence; access the hands directly")
-    }
-
     /// Strips the frequency bits from both holdings. Ordering is unaffected:
     /// the bits sit above the rank and suit bits, so `higher` stays higher.
     fn clean(&self) -> Self {
         SortedHeadsUp::new(self.higher.clean(), self.lower.clean())
-    }
-
-    fn swap(&mut self, _index: usize, _card: Card) -> Option<Card> {
-        unimplemented!("SortedHeadsUp is an immutable two-hand comparison; construct a new one instead")
-    }
-
-    /// Implementing this would be interesting. What's the best possible hand from either of these
-    /// two hands?
-    fn the_nuts(&self) -> TheNuts {
-        unimplemented!("the_nuts is not yet implemented for SortedHeadsUp (best hand across both holdings)")
     }
 
     /// This is the only one we need to implement for what we want. Maybe this interface is doing

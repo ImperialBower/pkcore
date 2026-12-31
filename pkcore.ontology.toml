@@ -479,6 +479,18 @@ ref = "Pile"
 doc = "A collection of cards."
 
 [[concepts]]
+ref = "PileAdd"
+doc = "A Pile with room for more cards."
+
+[[concepts]]
+ref = "PileSwap"
+doc = "A Pile that can change one card for another in place."
+
+[[concepts]]
+ref = "PileNuts"
+doc = "A Pile with a list of the best hands that it can become."
+
+[[concepts]]
 ref = "Plurable"
 doc = "Parses one part of the Pluribus log format."
 

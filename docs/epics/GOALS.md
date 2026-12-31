@@ -1,8 +1,9 @@
 # Goals
 
-This file has two goals. **Work on Goal 2.** Goal 1 is done. It stays
-here so that its checks can be run again. Deliverable IDs do not repeat:
-Goal 1 has D-1 to D-6, and Goal 2 starts at D-7.
+This file has three goals. **Work on Goal 2, then on Goal 3.** Goal 1 is
+done. It stays here so that its checks can be run again. Deliverable IDs do
+not repeat: Goal 1 has D-1 to D-6, Goal 2 has D-7 to D-12, and Goal 3 starts
+at D-13.
 
 # Goal 2: the front door and the raise
 
@@ -22,12 +23,12 @@ Set: 2026-12-28
 
 | ID | Deliverable | Show | Status |
 |---|---|---|---|
-| D-7 | The README leads to the toy pages and to the solver commands | Run: `sed -n 1,60p README.md`<br>See: the play links `https://imperialbower.github.io/pktoy/kuhn/` and `https://imperialbower.github.io/pktoy/leduc/`, and the commands `--example toy_bench` and `make oracle-river` | shown 2026-12-29 ad0cfe5a |
+| D-7 | The README leads to the toy pages and to the solver commands | Run: `sed -n 1,60p README.md`<br>See: the play links `https://imperialbower.github.io/pktoy/kuhn/` and `https://imperialbower.github.io/pktoy/leduc/`, and the commands `--example toy_bench` and `make oracle-river` | shown 2026-12-29 a5888bc0 |
 | D-8 | The README ends where the use ends | Run: `wc -l README.md; grep -c -e '^## TODO' -e '^## Potential Libraries' -e '^## TMI' README.md`<br>See: 600 lines or fewer (774 today), then a count of `0` (3 today). The text that left is in `docs/` | todo |
-| D-9 | The root holds project files only | Run: `git ls-files ':(glob)*'`<br>See: 21 names or fewer (24 today). None is `pkcore-v0.7.0.epub`, `DIARY.md` or `DIARY_LINKED.md` | todo |
-| D-10 | The security policy names the current version, and a check keeps it so | Run (new): `make check-docs`<br>See: `OK: SECURITY.md supports 0.NN.x`, where `0.NN` is the minor version in `Cargo.toml`. With a wrong number in `SECURITY.md`, the command fails | todo |
-| D-11 | A person sees how fast each solver is on the recorded spots | Run: `make oracle-river`<br>See: each row of the table has two new cells: seconds for pkcore and seconds for the oracle, both solved to 0.5% of the pot | todo |
-| D-12 | pkcore's river tree has a raise, and the two solvers agree on it | Run: `cargo test --features full --test oracle_river`<br>See: `test result: ok` with 7 tests (6 today). The new one checks a recorded spot with `"max_raises": 2`, which is one bet and one raise. No oracle binary is needed | todo |
+| D-9 | The root holds project files only | Run: `git ls-files ':(glob)*'`<br>See: 21 names or fewer (24 today). None is `pkcore-v0.7.0.epub`, `DIARY.md` or `DIARY_LINKED.md` | shown 2026-12-29 a5888bc0 |
+| D-10 | The security policy names the current version, and a check keeps it so | Run (new): `make check-docs`<br>See: `OK: SECURITY.md supports 0.NN.x`, where `0.NN` is the minor version in `Cargo.toml`. With a wrong number in `SECURITY.md`, the command fails | shown 2026-12-29 a5888bc0 |
+| D-11 | A person sees how fast each solver is on the recorded spots | Run: `make oracle-river`<br>See: each row of the table has two new cells: seconds for pkcore and seconds for the oracle, both solved to 0.5% of the pot | shown 2026-12-29 a5888bc0 |
+| D-12 | pkcore's river tree has a raise, and the two solvers agree on it | Run: `cargo test --features full --test oracle_river`<br>See: `test result: ok` with 7 tests (6 today). The new one checks a recorded spot with `"max_raises": 2`, which is one bet and one raise. No oracle binary is needed | shown 2026-12-29 a5888bc0 |
 
 Status is `todo`, `doing`, or `shown <YYYY-MM-DD> <short commit>`.
 
@@ -48,6 +49,53 @@ Status is `todo`, `doing`, or `shown <YYYY-MM-DD> <short commit>`.
 - D-8 moves the TODO, libraries and TMI sections to `docs/`. The long Examples section stays in the README.
 - D-9 moves the two diaries and the e-book to `docs/`, and `make diary-links` follows them.
 - D-10's check is a new Makefile target, not a Rust test.
+
+# Goal 3: the fast river and the safe pile (after Goal 2)
+
+**pkcore solves every recorded river spot in at most 10 times the seconds
+that `noambrown/poker_solver` needs, and no card type has a `Pile` method
+that panics because the type cannot do it.**
+
+Why: these are two of the largest faults in
+`docs/analysis/PAGEANT_PKCORE_VS_POKER_SOLVER.md`. The river solver walks the
+tree once for each pair of hands, and is about 65 to 2,600 times slower than
+`poker_solver` (`docs/EPIC-129_RESULTS.md`). The `Pile` trait asks every card
+type for methods that some cannot do, so `src/` has 46 `unimplemented!` calls.
+
+Set: 2026-12-29
+
+## Deliverables
+
+| ID | Deliverable | Show | Status |
+|---|---|---|---|
+| D-17 | pkcore's trees take any number of raises, on the turn and on the river, and the two solvers agree on a river spot with three raises | Run: `make oracle-river`<br>See: a seventh row, for a spot with `"max_raises": 4` (one bet and three raises), and `yes` in its last cell | shown 2026-12-30 uncommitted |
+| D-13 | pkcore has a second river solver that walks the tree once for a whole range, and it agrees with the oracle | Run: `make oracle-river`<br>See: each row has a new cell, the seconds for the fast solver. `Agrees` is `yes` in each row, and it now covers the fast solver too | shown 2026-12-30 uncommitted |
+| D-14 | The fast solver is fast | Run: `make oracle-river`<br>See: in each row, the fast solver's seconds are at most 10 times the oracle's. Both go to 0.5% of the pot | shown 2026-12-30 uncommitted |
+| D-15 | Every card type can give a card by its place, and can be cleaned | Run (new): `cargo run --example pile`<br>See: one line for each type that has `Pile`, with its first card from `card_at(0)` and its cards after `clean()`. No panic. Today `Seven` panics on both | shown 2026-12-30 uncommitted |
+| D-16 | A type that cannot add, swap or find the nuts does not have the method | Run: `git grep -nE '^[^/]*unimplemented!' -- src`<br>See: no lines (46 today). Then run (new): `cargo test --doc Pile`<br>See: `test result: ok`, with a `compile fail` test that calls `add` on a `Five` | shown 2026-12-30 uncommitted |
+
+Status is `todo`, `doing`, or `shown <YYYY-MM-DD> <short commit>`.
+
+## Not goals
+
+- Do not remove or change the solver that walks by pairs. It stays as the check on the fast one.
+- Do not start the `pksolver` repo. No flop, no fast turn solver, no threads and no GPU.
+- Do not read or copy `poker_solver` code to write pkcore code. Run it as an oracle only.
+- Do not swap an `unimplemented!` for another panic, or for an empty or wrong answer.
+- Do not merge the card collection types, and do not split large files.
+- Do not add a dependency, and do not loosen a tolerance to make a check pass.
+
+## Assumptions
+
+- D-17 comes first, although its number is the highest. The developer added it on 2026-12-29. The fast solver can then be tested on spots with many raises.
+- D-17 changes `BetSizings::river_raise` (yes or no) to a number, `max_raises`. As in `poker_solver`, the first bet counts as one, and the limit is for each street.
+- D-17 adds a test, so D-12's check now shows 8 tests, not 7.
+- The fast solver goes into pkcore, for the river only. EPIC-131 plans it for `pksolver`, so EPIC-131 needs a note.
+- "At most 10 times" is a target, not a measurement. Nobody has timed such a solver in pkcore.
+- The two pkcore solvers are compared by score and game value, not by exact strategy. The pair solver changes its regrets between pairs, so the numbers differ.
+- `add`, `swap` and `the_nuts` (with `evals`) move from `Pile` to small new traits. This breaks the public API. The version and the changelog must say so.
+- `pkcore.py` and `pkcore.js` use `Pile`. They change after the release, not in this goal.
+- `docs/TECHNICAL_DEBT.md` says the `Pile` panics are on purpose. D-16 reverses that, so the note and the `#[should_panic]` tests for these methods change with it.
 
 # Goal 1: the toy bench and the river oracle (done 2026-12-24)
 

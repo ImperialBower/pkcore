@@ -4,7 +4,7 @@
 Each link opens the GitHub tree at that commit, so a diary entry takes you to the
 repo as it was when the entry was written. `git blame -C -C` follows lines copied
 across files, which matters here: the diary started life in README.md and was
-moved to DIARY.md in 9186e6d, and a plain blame would credit that move.
+moved to DIARY.md in 9186e6d (now docs/DIARY.md), and a plain blame would credit that move.
 
 A line shows its *last* change, so an entry edited later links to the edit.
 
@@ -17,7 +17,7 @@ same idea over there, so the rewrite can be read beside the original. fudd leans
 on the `ckc-rs` crate for `Rank`, `Suit` and `HandRank`, so those point at the
 fudd file that stands in for them rather than at a file fudd never had.
 
-Run:  python3 scripts/link_diary.py [SOURCE] [OUTPUT]   (defaults: DIARY.md DIARY_LINKED.md)
+Run:  python3 scripts/link_diary.py [SOURCE] [OUTPUT]   (defaults: docs/DIARY.md docs/DIARY_LINKED.md)
 """
 from __future__ import annotations
 
@@ -122,8 +122,8 @@ def link_line(sha: str, date: str, text: str) -> str:
 
 
 def main() -> int:
-    source = sys.argv[1] if len(sys.argv) > 1 else "DIARY.md"
-    output = sys.argv[2] if len(sys.argv) > 2 else "DIARY_LINKED.md"
+    source = sys.argv[1] if len(sys.argv) > 1 else "docs/DIARY.md"
+    output = sys.argv[2] if len(sys.argv) > 2 else "docs/DIARY_LINKED.md"
     rows = blame(source)
     lines = [
         f"<!-- Generated from {source} by scripts/link_diary.py (make diary-links). "

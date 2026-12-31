@@ -1,5 +1,13 @@
 # Update Log
 
+## 2026-12-30
+* **Update**: The [analysis](/modules/analysis.md) concept has the fast river solver, `RiverSolver`.
+* **Update**: The [cards](/modules/cards.md) concept has the three traits split from `Pile`.
+
+## 2026-12-29
+* **Update**: The [analysis](/modules/analysis.md) concept names the raises, `BetSizings::max_raises`.
+* **Update**: `DIARY.md` is now `docs/DIARY.md` in the [EPIC workflow](/processes/epic-workflow.md).
+
 ## 2026-12-28
 * **Update**: `pktoy` replaces `pktoy-kuhn` and `pktoy-leduc` in [downstream repos](/ecosystem/downstream-repos.md); the toy-game pages were moved into one repository.
 

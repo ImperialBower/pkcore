@@ -14,6 +14,13 @@
 > One test in the plan cannot pass as written; see the Test Plan. No
 > Status changed. Nothing has landed.
 
+> **Note 2026-12-30** (pkcore `0.28.0`). pkcore itself now has a river solver
+> with this method, for goals D-13 and D-14:
+> `src/analysis/gto/river_solver.rs`. It has reach vectors, flat tables, sweeps at
+> the ends of the hand, and alternating updates. It uses `f64`, not `f32`. The
+> turn and the `pksolver` crates are still to do. The phases below are for
+> `pksolver`, so their status does not change.
+
 ## Summary
 
 - **Builds:** the CFR engine that visits each node once per iteration

@@ -7,7 +7,7 @@ use crate::arrays::two::Two;
 use crate::cards::Cards;
 use crate::play::board::Board;
 use crate::util::Util;
-use crate::{Card, PKError, Pile, Plurable, TheNuts, Unumable};
+use crate::{Card, PKError, Pile, PileNuts, Plurable, TheNuts, Unumable};
 use std::fmt;
 use std::fmt::{Display, Formatter};
 use std::str::FromStr;
@@ -186,18 +186,7 @@ impl Unumable for Four {
     }
 }
 impl Pile for Four {
-    fn add<P: Pile>(&self, _other: P) -> Self
-    where
-        Self: Sized,
-    {
-        unimplemented!("Four cannot be added; it's a fixed 4-card hand")
-    }
-
     impl_pile_uniqueness_checks!();
-
-    fn card_at(self, _index: usize) -> Option<Card> {
-        unimplemented!("Four is a fixed 4-card hand; use `.cards().card_at(index)` for positional access")
-    }
 
     fn clean(&self) -> Self {
         Four([
@@ -208,10 +197,12 @@ impl Pile for Four {
         ])
     }
 
-    fn swap(&mut self, _index: usize, _card: Card) -> Option<Card> {
-        unimplemented!("Four is a fixed 4-card hand; use `.cards()` for a swappable set")
+    fn to_vec(&self) -> Vec<Card> {
+        self.0.to_vec()
     }
+}
 
+impl PileNuts for Four {
     fn the_nuts(&self) -> TheNuts {
         if !self.is_dealt() {
             return TheNuts::default();
@@ -234,10 +225,6 @@ impl Pile for Four {
         the_nuts.sort_in_place();
 
         the_nuts
-    }
-
-    fn to_vec(&self) -> Vec<Card> {
-        self.0.to_vec()
     }
 }
 

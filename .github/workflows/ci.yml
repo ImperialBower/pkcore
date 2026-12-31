@@ -107,6 +107,8 @@ jobs:
       # conformant with the OKF v0.1 spec (frontmatter parseable, non-empty
       # `type`, strict: warnings fail too).
       - run: make validate-okf
+      # SECURITY.md must name the minor version in Cargo.toml.
+      - run: make check-docs
 
   package:
     name: Package smoke (published-crate build)

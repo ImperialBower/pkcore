@@ -299,14 +299,14 @@ Not dropped. They come back when the goal changes. The quotes are from
 "Not goals" in [`GOALS.md`](epics/GOALS.md).
 
 - **EPIC-130–139 — the pksolver block.** "Do not build the fast loop … or any
-  other part of the pksolver block." The one raise of D-12 is the exception.
+  other part of the pksolver block." The raises of D-12 and D-17, and the fast
+  river solver of D-13, are the exceptions.
   All Planned. [EPIC-130](epics/EPIC-130_Reference_Spot.md) gates the block and
   needs the `pksolver` repo (Work Item 0a); EPIC-129 supplies its items 1b and
   1d. 139 waits on pkmine Phase 5.
-- **The `Pile` trait.** "Do not fix the `Pile` trait." Four 🤖 debt items touch
-  it: `OmahaHigh`; `Board` and `HoleCards`; `Bard`; `Six` and `Seven`.
-  **One is a known bug:** `Bard::contains_blank()` is always true and
-  `is_dealt()` is always false. See [`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
+- **The `Pile` trait** — split in `0.28.0` (D-15, D-16). One known bug stays
+  open: `Bard::contains_blank()` is always true and `is_dealt()` is always false. See
+  [`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 - **Split `src/games/razz/california.rs`** (17,601 lines). "Do not split large
   files." From the
   [pageant report](analysis/PAGEANT_PKCORE_VS_POKER_SOLVER.md).

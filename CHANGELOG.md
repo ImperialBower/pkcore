@@ -5,6 +5,63 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.28.0] - 2026-12-30
+
+### Added
+
+- **`RiverSolver`, a fast solver for the river.** It walks the tree once for a
+  whole range, not once for each pair of hands. On the seven recorded spots it is
+  about 55 to 5,800 times faster than `Solver`, and takes at most 1.2 times the
+  seconds of `poker_solver` ([results](docs/EPIC-129_RESULTS.md)). It gives the
+  same `SolverResult`, on the same tree, so `Solver::score` can check it.
+  `Solver` is unchanged, and is still the one for the turn (D-13 and D-14 in
+  [GOALS.md](docs/epics/GOALS.md)).
+- **`Solver::compare`** compares any strategy on the solver's tree with another
+  solver's. `Solver::agreement` is the same, for the solver's own strategy.
+- **The river and turn solvers can have raises.** Set the most bets and raises on
+  one street with `BetSizings::with_max_raises`. The first bet counts as one, as in
+  `poker_solver`, so the default of `1` has no raises. The raise sizes are the bet
+  sizes of the street, each a part of the pot after the call, and capped at the
+  chips left. There is no minimum raise. The tree grows fast with this number
+  (D-12 and D-17 in [GOALS.md](docs/epics/GOALS.md)).
+- **`Subgame::to_solver_config` takes any `max_raises`**, also the default of 1000.
+  It refuses a raise that is not a whole number of chips.
+- **Two more recorded river spots**, with one raise and with three. pkcore and
+  `poker_solver` agree on them ([results](docs/EPIC-129_RESULTS.md)).
+- **`make oracle-river` shows how fast each solver is.** Each row has the
+  seconds that `Solver`, `RiverSolver` and `poker_solver` iterate to get to 0.5% of
+  the pot (D-11, D-13). Set-up and exploitability checks are not counted.
+
+- **`card_at` works on every `Pile`.** It panicked on 11 types, such as `Two`,
+  `Five` and `Board`. `Six` and `Seven` also have `clean` now. See them all with
+  `cargo run --example pile` (D-15).
+
+### Changed
+
+- **Breaking: `Pile` is split, and has no method that panics because the type
+  cannot do it.** `add` is now in `PileAdd`, `swap` in `PileSwap`, and `the_nuts`
+  and `evals` in `PileNuts`. A type has one of these only if it can do the job, so
+  `add` on a `Five` no longer compiles. Before, it panicked. `use
+  pkcore::prelude::*` has all of them. With `use pkcore::Pile`, add the trait you
+  need. If you implement `Pile`, move these methods to the new traits; `card_at`
+  is now provided (D-16).
+- **Breaking: `Unsupported::Raises` is gone.** pkcore no longer refuses raises.
+- **Breaking: `BetSizings` has a new public field, `max_raises`** (default
+  `1`). Code that builds the struct by name must add it. `BetSizings::new` and
+  `uniform` are unchanged.
+- `SolverCache` entries from before this version miss once and are solved again.
+- **The two diaries and the old e-book are in `docs/`** (D-9). `make diary-links`
+  follows them. `DIARY_LINKED.md` no longer ships in the published crate.
+
+### Fixed
+
+- **`Pile::clean` keeps the cards on `Bard`, `StartingHands` and `BoxedCards`.**
+  `Bard` lost its 23 highest cards, and the other two came back empty or blank
+  ([DEFECT_070](docs/defects/DEFECT_070_clean_loses_cards.md)).
+- **`SECURITY.md` names the current version.** It still said `0.15.x`. The new
+  `make check-docs` fails if it does not match `Cargo.toml`. CI and `make ayce`
+  run it (D-10).
+
 ## [0.27.3] - 2026-12-29
 
 ### Changed

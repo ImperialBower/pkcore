@@ -350,6 +350,10 @@ pub struct BetSizings {
     pub river: Vec<BetSize>,
     /// Also offer a bet of the whole remaining stack, on every street.
     pub all_in: bool,
+    /// The most bets and raises on one street. The first bet counts as one, so `1`
+    /// has no raises. `0` acts like `1`. A raise has the sizes of its street, each
+    /// a part of the pot after the call. The tree grows fast with this number.
+    pub max_raises: u32,
 }
 
 impl BetSizings {
@@ -375,6 +379,7 @@ impl BetSizings {
             turn,
             river,
             all_in: false,
+            max_raises: 1,
         }
     }
 
@@ -396,6 +401,7 @@ impl BetSizings {
             turn: sizes.clone(),
             river: sizes,
             all_in: false,
+            max_raises: 1,
         }
     }
 
@@ -412,6 +418,23 @@ impl BetSizings {
     #[must_use]
     pub fn with_all_in(mut self, all_in: bool) -> Self {
         self.all_in = all_in;
+        self
+    }
+
+    /// Returns a copy with at most this many bets and raises on one street.
+    ///
+    /// # Examples
+    /// ```
+    /// use pkcore::analysis::gto::solver_config::{BetSize, BetSizings};
+    ///
+    /// let sizings = BetSizings::uniform(vec![BetSize::half_pot()]);
+    /// assert_eq!(sizings.max_raises, 1);
+    /// // One bet and two raises.
+    /// assert_eq!(sizings.with_max_raises(3).max_raises, 3);
+    /// ```
+    #[must_use]
+    pub fn with_max_raises(mut self, max_raises: u32) -> Self {
+        self.max_raises = max_raises;
         self
     }
 }

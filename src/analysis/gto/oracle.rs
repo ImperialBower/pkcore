@@ -322,9 +322,47 @@ impl Solver {
     /// assert_eq!(agreement.max_strategy_difference, 0.0);
     /// ```
     pub fn agreement(&self, theirs: &OracleProfile, reported: f64) -> Result<Agreement, SolverError> {
+        self.compare(&self.equilibrium(), theirs, reported)
+    }
+
+    /// As [`Solver::agreement`], for a strategy on this solver's tree that this
+    /// solver did not make, such as one from
+    /// [`RiverSolver`](crate::analysis::gto::river_solver::RiverSolver).
+    ///
+    /// # Errors
+    ///
+    /// Every error of [`Solver::import_profile`] and [`Solver::score`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::gto::combos::Combos;
+    /// use pkcore::analysis::gto::solver::Solver;
+    /// use pkcore::analysis::gto::solver_config::SolverConfig;
+    /// use pkcore::play::board::Board;
+    /// use std::str::FromStr;
+    ///
+    /// let config = SolverConfig::new(
+    ///     Combos::from_str("AA,QQ").unwrap(),
+    ///     Combos::from_str("KK").unwrap(),
+    ///     Board::from_str("Jd 8c 5h 3s 2d").unwrap(),
+    ///     1_000,
+    ///     200,
+    /// );
+    /// let mut solver = Solver::new(config);
+    /// let random = solver.export_profile().unwrap();
+    /// solver.solve();
+    /// let agreement = solver.compare(&solver.equilibrium(), &random, 0.0).unwrap();
+    /// assert!(agreement.exploitability_ours < agreement.exploitability_theirs_by_us);
+    /// ```
+    pub fn compare(
+        &self,
+        our_profile: &StrategyProfile,
+        theirs: &OracleProfile,
+        reported: f64,
+    ) -> Result<Agreement, SolverError> {
         let their_profile = self.import_profile(theirs)?;
-        let our_profile = self.equilibrium();
-        let ours = self.score(&our_profile)?;
+        let ours = self.score(our_profile)?;
         let theirs = self.score(&their_profile)?;
         let mut max_strategy_difference = 0.0_f64;
         for decision in self.decisions()? {
@@ -401,17 +439,23 @@ impl Solver {
         Ok(decisions)
     }
 
-    /// `c`, `f`, or a bet with its chips: what the pot grows by.
+    /// `c`, `f`, a bet `b` with its chips, or a raise `r` with its chips on top of
+    /// the call.
     fn label(&self, action: Action, node: &ActionNode, child: NodeId) -> String {
         match action {
             Action::Check | Action::Call => "c".to_string(),
             Action::Fold => "f".to_string(),
             Action::Bet(_) | Action::Raise(_) | Action::AllIn => {
-                let chips = match self.tree.get(child) {
-                    Some(Node::Action(facing)) => facing.pot.saturating_sub(node.pot),
-                    _ => 0,
+                let pot = |id: NodeId| match self.tree.get(id) {
+                    Some(Node::Action(next)) => next.pot,
+                    Some(Node::Terminal(next)) => next.pot,
+                    Some(Node::Chance(_)) | None => 0,
                 };
-                format!("b{chips}")
+                let call = node.actions.iter().position(|other| *other == Action::Call);
+                match call.and_then(|index| node.children.get(index)) {
+                    Some(call) => format!("r{}", pot(child).saturating_sub(pot(*call))),
+                    None => format!("b{}", pot(child).saturating_sub(node.pot)),
+                }
             }
         }
     }
@@ -521,6 +565,23 @@ mod analysis__gto__oracle_tests {
     }
 
     #[test]
+    fn compare_scores_the_strategy_it_is_given() {
+        let solver = Fixture::solver();
+        let dump = Fixture::dump();
+        let own = solver.compare(&solver.equilibrium(), &dump, 0.25).unwrap();
+        assert_eq!(own, solver.agreement(&dump, 0.25).unwrap());
+        let theirs = solver.import_profile(&dump).unwrap();
+        let same = solver.compare(&theirs, &dump, 0.25).unwrap();
+        assert_eq!(same.value_ours.to_bits(), same.value_theirs.to_bits());
+        assert_eq!(same.max_strategy_difference.to_bits(), 0.0_f64.to_bits());
+        let empty = StrategyProfile::from_map(HashMap::new());
+        assert!(matches!(
+            solver.compare(&empty, &dump, 0.25),
+            Err(SolverError::Profile(_))
+        ));
+    }
+
+    #[test]
     fn export_names_every_decision() {
         let profile = Fixture::solver().export_profile().unwrap();
         let keys = |player: usize| profile.players[player].profile.keys().cloned().collect::<Vec<_>>();
@@ -545,6 +606,20 @@ mod analysis__gto__oracle_tests {
         let solver = Solver::new_weighted(config, oop, ip).unwrap();
         let profile = solver.export_profile().unwrap();
         assert_eq!(profile.players[0].profile["root"].actions, ["c", "b200", "b1000"]);
+    }
+
+    /// The names that `poker_solver` prints for this spot.
+    #[test]
+    fn export_labels_a_raise_by_its_chips_over_the_call() {
+        let (mut config, oop, ip) = Fixture::config();
+        config.bet_sizings.all_in = true;
+        config.bet_sizings.max_raises = 2;
+        let solver = Solver::new_weighted(config, oop, ip).unwrap();
+        let profile = solver.export_profile().unwrap();
+        assert_eq!(profile.players[1].profile["b200"].actions, ["f", "c", "r600", "r800"]);
+        assert_eq!(profile.players[1].profile["b1000"].actions, ["f", "c"]);
+        assert_eq!(profile.players[0].profile["b200/r600"].actions, ["f", "c"]);
+        assert!(solver.import_profile(&profile).is_ok());
     }
 
     #[test]

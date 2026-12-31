@@ -6,7 +6,7 @@ use crate::arrays::two::Two;
 use crate::card::Card;
 use crate::cards::Cards;
 use crate::games::razz::california::{CaliforniaHandRank, CaliforniaHandRankValue, NO_RAZZ_HAND_RANK_VALUE};
-use crate::{PKError, Pile, TheNuts};
+use crate::{PKError, Pile};
 use std::fmt;
 use std::fmt::Formatter;
 use std::str::FromStr;
@@ -163,29 +163,10 @@ impl HandRanker for Six {
 }
 
 impl Pile for Six {
-    fn add<P: Pile>(&self, _other: P) -> Self
-    where
-        Self: Sized,
-    {
-        unimplemented!("Six cannot be added; they represent a fixed length collection.")
-    }
-
     impl_pile_uniqueness_checks!();
 
-    fn card_at(self, _index: usize) -> Option<Card> {
-        unimplemented!("Six is a fixed-length collection; use `.cards().card_at(index)` for positional access")
-    }
-
     fn clean(&self) -> Self {
-        unimplemented!("Six is a fixed-length collection; use `.cards().clean()` to strip card metadata")
-    }
-
-    fn swap(&mut self, _index: usize, _card: Card) -> Option<Card> {
-        unimplemented!("Six is a fixed-length collection; use `.cards()` for a swappable set")
-    }
-
-    fn the_nuts(&self) -> TheNuts {
-        unimplemented!("Six combines hole cards and board cards; the_nuts() is not defined for this type")
+        Six(self.0.map(|card| card.clean()))
     }
 
     fn to_vec(&self) -> Vec<Card> {

@@ -29,6 +29,10 @@ checks, combination generation and enumeration, rank/suit extraction,
 uniqueness validation, and delegation into hand evaluation (see the
 [analysis module](/modules/analysis.md)).
 
+What only some types can do is in three small traits: `PileAdd` (`add`),
+`PileSwap` (`swap`) and `PileNuts` (`the_nuts`, `evals`). Do not give a type a
+method that it cannot do. Clippy refuses `unimplemented!`.
+
 # Related
 
 The `lookups` module vendors Cactus Kev–style evaluation tables

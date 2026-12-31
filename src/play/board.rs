@@ -7,7 +7,7 @@ use crate::card::Card;
 use crate::cards::Cards;
 use crate::cards_cell::CardsCell;
 use crate::util::Util;
-use crate::{PKError, Pile, Plurable, SOK, TheNuts, Unumable};
+use crate::{PKError, Pile, PileNuts, Plurable, SOK, TheNuts, Unumable};
 use std::fmt::{Display, Formatter};
 use std::ops::Index;
 use std::str::FromStr;
@@ -146,17 +146,6 @@ impl Unumable for Board {
 }
 
 impl Pile for Board {
-    fn add<P: Pile>(&self, _other: P) -> Self
-    where
-        Self: Sized,
-    {
-        unimplemented!("Board cannot be added; it's a fixed 5-card hand")
-    }
-
-    fn card_at(self, _index: usize) -> Option<Card> {
-        unimplemented!("Board is a fixed 5-card hand; use `.cards().card_at(index)` for positional access")
-    }
-
     fn clean(&self) -> Self {
         Board {
             flop: self.flop.clean(),
@@ -165,10 +154,16 @@ impl Pile for Board {
         }
     }
 
-    fn swap(&mut self, _index: usize, _card: Card) -> Option<Card> {
-        unimplemented!("Board is a fixed 5-card hand; use `.cards()` for a swappable set")
+    fn to_vec(&self) -> Vec<Card> {
+        let mut v: Vec<Card> = Vec::default();
+        v.append(&mut self.flop.clone().to_vec());
+        v.push(self.turn);
+        v.push(self.river);
+        v
     }
+}
 
+impl PileNuts for Board {
     /// The best seven-card hand every possible two-card holding makes with
     /// this board, strongest first — the classic "what is the nuts here?"
     /// question. Empty for an incomplete board.
@@ -185,14 +180,6 @@ impl Pile for Board {
         }
         the_nuts.sort_in_place();
         the_nuts
-    }
-
-    fn to_vec(&self) -> Vec<Card> {
-        let mut v: Vec<Card> = Vec::default();
-        v.append(&mut self.flop.clone().to_vec());
-        v.push(self.turn);
-        v.push(self.river);
-        v
     }
 }
 

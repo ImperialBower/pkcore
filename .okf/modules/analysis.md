@@ -59,7 +59,11 @@ See `docs/defects/DEFECT_043_dead_cards_reach_only_the_turn.md`.
   JSON file, and strategies to and from another solver (feature `json`,
   EPIC-129). **Pitfall:** equilibria are not unique. Two good solvers can give
   different strategies, so do not compare strategies. Score both with
-  `Solver::score`. See `tests/oracle_river.rs`.
+  `Solver::score`. See `tests/oracle_river.rs`. The river and turn
+  trees can have raises (`BetSizings::max_raises`, `1` by default, which is none).
+* `analysis::gto::river_solver::RiverSolver` — the fast river solver: one walk of
+  the tree for a whole range. `Solver` walks once for each pair of hands. It is the
+  check on the fast one, and the only one for the turn.
 * `analysis::tabular` — textbook CFR, CFR+, Linear CFR, DCFR, Monte Carlo
   CFR and Fictitious Play for the toy games in the [games module](/modules/games.md). Opt-in, feature `tabular`.
   It is the correct-and-slow reference, not a hold'em solver. See

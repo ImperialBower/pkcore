@@ -1,9 +1,9 @@
 use crate::PKError;
 use crate::card::Card;
 use crate::cards_cell::CardsCell;
-use crate::prelude::{Seats, TheNuts};
+use crate::prelude::Seats;
 use crate::util::terminal::Terminal;
-use crate::{Cards, Forgiving, Pile};
+use crate::{Cards, Forgiving, Pile, PileSwap};
 use std::fmt::Display;
 use std::str::FromStr;
 
@@ -262,13 +262,6 @@ impl FromStr for BoxedCards {
 }
 
 impl Pile for BoxedCards {
-    fn add<P: Pile>(&self, _other: P) -> Self
-    where
-        Self: Sized,
-    {
-        unimplemented!("BoxedCards addition is not implemented; use `Cards` for set-style combination")
-    }
-
     /// ```
     /// use pkcore::prelude::*;
     ///
@@ -283,9 +276,15 @@ impl Pile for BoxedCards {
     }
 
     fn clean(&self) -> Self {
-        BoxedCards::blanks(self.len())
+        BoxedCards(self.0.iter().map(Pile::clean).collect())
     }
 
+    fn to_vec(&self) -> Vec<Card> {
+        self.0.to_vec()
+    }
+}
+
+impl PileSwap for BoxedCards {
     fn swap(&mut self, index: usize, card: Card) -> Option<Card> {
         match self.0.get(index) {
             Some(old_card) => {
@@ -295,14 +294,6 @@ impl Pile for BoxedCards {
             }
             None => None,
         }
-    }
-
-    fn the_nuts(&self) -> TheNuts {
-        unimplemented!("the_nuts is undefined for a bare BoxedCards; evaluate through a hand ranker")
-    }
-
-    fn to_vec(&self) -> Vec<Card> {
-        self.0.to_vec()
     }
 }
 
