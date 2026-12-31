@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `is_dealt` is always true, also when it is empty, as for `Cards`. `contains` is
   also false now for a card with frequency bits, as `to_vec` never gives one
   ([DEFECT_071](docs/defects/DEFECT_071_bard_always_holds_a_blank.md)).
+- **The `preflop` example saves the suit twins of a matchup.** It looked for each
+  twin, but then saved the first matchup again, so the database got one row. It
+  skips the twins from `HUPResult::shifts` that are another matchup, with other
+  odds.
 
 ## [0.28.0] - 2026-12-30
 

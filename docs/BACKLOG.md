@@ -31,8 +31,10 @@ one with `/goal`.
 
 Bugs first, then blockers, then planned EPICs, then debt.
 
-1. **Check the double inserts in `examples/preflop.rs:210`**
-   (`TODO TD DEFECT`). See [Tech debt](#tech-debt) for the likely cause.
+1. **Fix the wrong rows in the heads-up preflop chart** (`generated/hups.bin`).
+   It says that A♠ 9♠ loses to A♥ 5♠. At least 9,359 of 812,175 rows are wrong,
+   and bots with `preflop_charts: hup` read them. Fix `Masked::shifts` first, then
+   make the chart again. See [`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 2. **Audit the consumers for `0.28.0`, then bump their pins.** It breaks code
    that uses `Pile::add`, `swap` or `the_nuts`, or builds `BetSizings` by name.
    Run `/audit-release`. The pins are under
@@ -75,6 +77,7 @@ Bugs first, then blockers, then planned EPICs, then debt.
     Phase 0, EPIC-86.
 
 Done since last pass: ~~`Bard::contains_blank()`~~ (DEFECT_071, `0.28.1`),
+~~the `preflop` example does not save suit twins~~ (`0.28.1`),
 ~~D-7, D-9 to D-17~~ and ~~release `0.28.0`~~ (tagged
 2026-12-30).
 
@@ -214,9 +217,6 @@ The ones that read as more than cleanup:
   replay posts no ante; Omaha results not checked.
 - **`Seats::reset_state_in_hand` still clobbers all-in seats**
   (`src/casino/table/seats.rs:664`).
-- **`examples/preflop.rs:210`** — `TODO TD DEFECT: Still doing double inserts.`
-  🤖 Likely cause: `store` looks up each shift `s` but inserts `hup`
-  (`:217`), not `s`. Read only, not run.
 - **🤖 2026-10-17 review, still open** — about 60 findings. The ones that
   change results are fixed in `0.26.1` and `0.26.2` (DEFECT_057 to
   DEFECT_063). (The `HashSet` order issue is fixed in `0.20.9`.)
