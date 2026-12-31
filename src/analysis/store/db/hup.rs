@@ -741,6 +741,22 @@ mod analysis__store__db__hupresult_tests {
         conn.close().unwrap();
     }
 
+    #[cfg(all(feature = "store", feature = "hup-charts", not(target_arch = "wasm32")))]
+    #[test]
+    fn sample_db_agrees_with_the_chart() {
+        use crate::analysis::store::embedded::hup_cache::HupCache;
+
+        let conn = Connection::open(SAMPLE_DB_PATH).unwrap();
+        let rows = HUPResult::select_all(&conn);
+
+        assert_eq!(3_506, rows.len());
+        for hup in rows {
+            let odds = HupCache::lookup_odds(hup.higher.as_u64(), hup.lower.as_u64());
+            assert_eq!(Some(hup.odds), odds, "{hup}");
+        }
+        conn.close().unwrap();
+    }
+
     #[test]
     fn flip_mode() {
         let hup = HUPResult {

@@ -39,6 +39,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`Masked::distinct_from_csv` gives all 47,008 different matchups, one time
   each.** The file it reads, `data/csv/shus/distinct_masked_shus.csv`, missed 3,003
   of them. `examples/export_distinct_shus.rs` makes the file.
+- **`data/sample_hups.db` has the right odds.** 99 of its 3,506 rows were wrong. A
+  test now compares it with the chart.
+
+### Removed
+
+- Five old, unused databases in `data/` with wrong rows: `hups.db`, `last_hups.db`,
+  `clean_hups.db`, `old_clean_hups.db` and `dhups.db`. `generated/hups.db` has all
+  their matchups. They were not in the published crate.
 
 ## [0.28.0] - 2026-12-30
 

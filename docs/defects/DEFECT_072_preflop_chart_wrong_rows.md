@@ -63,6 +63,8 @@ left those shifts out.
   made again from it.
 - `data/csv/shus/distinct_masked_shus.csv` was made with the old shifts and missed
   3,003 of the 47,008 matchups. `examples/export_distinct_shus.rs` made it again.
+- All six old databases in `data/` had wrong rows. Five were not used and are
+  deleted. `data/sample_hups.db` is corrected.
 
 The count agrees exactly with the 772,780 rows that were not changed.
 
@@ -82,12 +84,6 @@ The count agrees exactly with the 772,780 rows that were not changed.
 
 `distinct` in `sorted_heads_up.rs` (ignored, slow) looked for 4 of the 6 shifts,
 so it could fail by chance. It now looks for all of them.
-
----
-
-## Not fixed
-
-- All six old databases in `data/` have wrong rows. The RCA has the counts.
 
 ---
 

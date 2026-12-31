@@ -4,7 +4,7 @@ title: HUP equity databases
 description: The heads-up preflop (HUP) SQLite database family, its single-table schema, and the tools that build and query it.
 resource: https://github.com/ImperialBower/pkcore/tree/main/data
 tags: [equity, sqlite, preflop, hup]
-timestamp: '2026-07-22T00:00:00Z'
+timestamp: '2026-12-31T00:00:00Z'
 ---
 
 # What these are
@@ -13,8 +13,7 @@ Precomputed heads-up preflop equity results — one row per distinct
 starting-hand matchup — persisted in SQLite and loaded through
 `analysis::store::db::hup::HUPResult` (`Sqlable` trait, `store`
 feature). The path is read from the `HUPS_DB_PATH` environment variable
-and defaults to `generated/hups.db` — note the default points at
-`generated/` (runtime output), not `data/` (committed snapshots).
+and defaults to `generated/hups.db`, which is in git.
 
 # Schema
 
@@ -32,21 +31,17 @@ All databases in the family share one table:
 In Rust this surfaces as `HUPResult { higher: Bard, lower: Bard, odds:
 WinLoseDraw }`.
 
-# The family in data/
+# The files
 
-| File | Size | Note |
+| File | Rows | Note |
 |---|---|---|
-| `hups.db` | 1.1M | Working snapshot. |
-| `clean_hups.db` | 2.7M | Largest snapshot. |
-| `old_clean_hups.db` | 1.8M | Predecessor of clean. |
-| `last_hups.db` | 1.1M | Prior working copy. |
-| `dhups.db` | 704K | Distinct-hands variant. |
-| `sample_hups.db` | 116K | Small sample for tests/demos. |
+| `generated/hups.db` | 812,175 | All matchups. `generated/hups.bin` is made from it. |
+| `data/sample_hups.db` | 3,506 | A small sample for tests. |
 
-**Caveat:** which snapshot is authoritative is not recorded anywhere in
-the repo — the names encode a manual workflow. `HUPResult::db_count` /
-`db_is_valid` exist to check a database's integrity. Treat `clean_hups.db`
-claims with verification, not assumption.
+`make audit-hups` checks the first against an exact count. The test
+`sample_db_agrees_with_the_chart` checks the second. Five older snapshots in
+`data/` had wrong rows and were deleted on 2026-12-31 (DEFECT_072); they are in
+the git history.
 
 # Pipeline and tools
 

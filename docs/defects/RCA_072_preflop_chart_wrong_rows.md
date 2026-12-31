@@ -96,6 +96,9 @@ Origin kind: written wrong, three times. Two were corrected in the code only.
 
 ## Same fault in other places
 
+As found. On 2026-12-31 the first five databases in `data/` were deleted and
+`sample_hups.db` was corrected.
+
 | Where I looked | Result |
 |---|---|
 | `generated/hups.db` now | 0 wrong rows |
@@ -130,7 +133,7 @@ the causes:
 | Pin a checksum of `generated/hups.bin` in a test, so that a new chart fails until the tool above has passed | Old rows, no outside check | test | done 2026-12-31, `chart_is_the_audited_one` |
 | Run the 47,008 count in CI | No outside check | CI | open |
 | Make `distinct_masked_shus.csv` again | Audit cannot pick 3,003 matchups | data | done 2026-12-31, `distinct_from_csv_has_every_matchup_once` |
-| Delete or correct the six databases in `data/` | Old rows copied again | data | open |
+| Delete five unused databases in `data/`; correct `sample_hups.db` | Old rows copied again | data | done 2026-12-31, `sample_db_agrees_with_the_chart` |
 
 ## Not known
 
