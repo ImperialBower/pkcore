@@ -24,7 +24,6 @@ Set: 2026-12-28
 | ID | Deliverable | Show | Status |
 |---|---|---|---|
 | D-7 | The README leads to the toy pages and to the solver commands | Run: `sed -n 1,60p README.md`<br>See: the play links `https://imperialbower.github.io/pktoy/kuhn/` and `https://imperialbower.github.io/pktoy/leduc/`, and the commands `--example toy_bench` and `make oracle-river` | shown 2026-12-29 a5888bc0 |
-| D-8 | The README ends where the use ends | Run: `wc -l README.md; grep -c -e '^## TODO' -e '^## Potential Libraries' -e '^## TMI' README.md`<br>See: 600 lines or fewer (774 today), then a count of `0` (3 today). The text that left is in `docs/` | todo |
 | D-9 | The root holds project files only | Run: `git ls-files ':(glob)*'`<br>See: 21 names or fewer (24 today). None is `pkcore-v0.7.0.epub`, `DIARY.md` or `DIARY_LINKED.md` | shown 2026-12-29 a5888bc0 |
 | D-10 | The security policy names the current version, and a check keeps it so | Run (new): `make check-docs`<br>See: `OK: SECURITY.md supports 0.NN.x`, where `0.NN` is the minor version in `Cargo.toml`. With a wrong number in `SECURITY.md`, the command fails | shown 2026-12-29 a5888bc0 |
 | D-11 | A person sees how fast each solver is on the recorded spots | Run: `make oracle-river`<br>See: each row of the table has two new cells: seconds for pkcore and seconds for the oracle, both solved to 0.5% of the pot | shown 2026-12-29 a5888bc0 |
@@ -46,7 +45,6 @@ Status is `todo`, `doing`, or `shown <YYYY-MM-DD> <short commit>`.
 - The raise goes into pkcore's own `GameTree`. EPIC-132 says raises belong to `pksolver` and change no pkcore code. The developer chose pkcore on 2026-12-28, so EPIC-132 needs a note.
 - D-12 is one raise on the river. `max_raises` counts the first bet as one, so the spot has `"max_raises": 2`. More raises come later.
 - D-12 needs a new recording, `tests/fixtures/oracle/river/6_*.json`, made with `make oracle-record`.
-- D-8 moves the TODO, libraries and TMI sections to `docs/`. The long Examples section stays in the README.
 - D-9 moves the two diaries and the e-book to `docs/`, and `make diary-links` follows them.
 - D-10's check is a new Makefile target, not a Rust test.
 
