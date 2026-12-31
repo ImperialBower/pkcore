@@ -2,10 +2,10 @@
 //!
 //! For each spot in `tests/fixtures/oracle/river/`, the other solver finds a
 //! strategy, and pkcore scores it with its own best response. Then pkcore solves
-//! the spot too. The exit code is 1 if one row does not agree. See
+//! the spot too, with its pair solver and with its fast solver. The exit code is 1 if one row does not agree. See
 //! `docs/epics/EPIC-129_The_River_Oracle.md`.
 //!
-//! The two time cells are the seconds each solver iterates to get to 0.5% of the
+//! The time cells are the seconds each solver iterates to get to 0.5% of the
 //! pot. Set-up and exploitability checks are not in them.
 //!
 //! # Usage
@@ -17,6 +17,7 @@
 
 use clap::Parser;
 use pkcore::analysis::gto::oracle::{Agreement, OracleProfile};
+use pkcore::analysis::gto::river_solver::RiverSolver;
 use pkcore::analysis::gto::solver::Solver;
 use pkcore::analysis::gto::subgame::Subgame;
 use std::error::Error;
@@ -68,6 +69,7 @@ impl Printed {
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Seconds {
     pkcore: f64,
+    fast: f64,
     oracle: f64,
 }
 
@@ -77,6 +79,8 @@ struct Row {
     pot: f64,
     seconds: Seconds,
     agreement: Agreement,
+    /// The fast solver's strategy, scored by the pair solver.
+    fast: Agreement,
 }
 
 impl Row {
@@ -84,19 +88,23 @@ impl Row {
         (self.agreement.exploitability_theirs_by_us - self.agreement.exploitability_theirs_reported).abs()
     }
 
-    fn value_gap(&self) -> f64 {
-        (self.agreement.value_ours - self.agreement.value_theirs).abs()
+    fn value_gap(agreement: &Agreement) -> f64 {
+        (agreement.value_ours - agreement.value_theirs).abs()
     }
 
     /// The limits of EPIC-129: the scores within `1e-6` of the pot, the values
-    /// within 0.5% of the pot.
+    /// within 0.5% of the pot. Both pkcore solvers must also be that good.
     fn agrees(&self) -> bool {
-        self.score_gap() <= 1e-6 * self.pot && self.value_gap() < 0.005 * self.pot
+        let limit = 0.005 * self.pot;
+        self.score_gap() <= 1e-6 * self.pot
+            && [self.agreement, self.fast]
+                .iter()
+                .all(|agreement| Self::value_gap(agreement) < limit && agreement.exploitability_ours <= limit)
     }
 
     fn print(&self) {
         println!(
-            "| {} | {} | {:.6} | {:.6} | {:.7}% | {:.3} | {:.3} | {:.3}% | {:.2} | {:.6} | {:.6} | {} |",
+            "| {} | {} | {:.6} | {:.6} | {:.7}% | {:.3} | {:.3} | {:.3}% | {:.3} | {:.3}% | {:.2} | {:.6} | {:.6} | {:.6} | {:.1} | {} |",
             self.name,
             self.pot,
             self.agreement.exploitability_theirs_reported,
@@ -104,10 +112,14 @@ impl Row {
             self.score_gap() / self.pot * 100.0,
             self.agreement.value_theirs,
             self.agreement.value_ours,
-            self.value_gap() / self.pot * 100.0,
+            Self::value_gap(&self.agreement) / self.pot * 100.0,
+            self.fast.value_ours,
+            Self::value_gap(&self.fast) / self.pot * 100.0,
             self.agreement.max_strategy_difference,
             self.seconds.pkcore,
+            self.seconds.fast,
             self.seconds.oracle,
+            self.seconds.fast / self.seconds.oracle,
             if self.agrees() { "yes" } else { "**NO**" },
         );
     }
@@ -122,6 +134,7 @@ impl CrossCheck {
     /// The oracle prints its time in whole milliseconds, and it solves a spot in
     /// less than one. So one iteration is timed over this many.
     const TIMED_ITERATIONS: u32 = 100_000;
+    const TIMED_SOLVES: u32 = 1_000;
 
     fn run(args: &Args) -> Result<bool, Box<dyn Error>> {
         let mut spots: Vec<PathBuf> = std::fs::read_dir(&args.spots)?
@@ -135,12 +148,13 @@ impl CrossCheck {
 
         println!("Chips a hand. Score: how much a perfect opponent wins from the oracle's strategy.");
         println!("Limits: the scores within 0.0001% of the pot, the values within 0.5%.");
+        println!("Fast: pkcore's solver that walks the tree once for a whole range.");
         println!("Strategy gap is for information. Two good strategies can be far apart.");
         println!("Seconds: the iterations to get to 0.5% of the pot, without set-up and checks.\n");
         println!(
-            "| Spot | Pot | Score, oracle | Score, pkcore | Score gap | Value, oracle | Value, pkcore | Value gap | Strategy gap | Seconds, pkcore | Seconds, oracle | Agrees |"
+            "| Spot | Pot | Score, oracle | Score, pkcore | Score gap | Value, oracle | Value, pkcore | Value gap | Value, fast | Value gap, fast | Strategy gap | Seconds, pkcore | Seconds, fast | Seconds, oracle | Fast / oracle | Agrees |"
         );
-        println!("|---|---|---|---|---|---|---|---|---|---|---|---|");
+        println!("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
         let mut all_agree = true;
         for spot in &spots {
             let row = Self::check(args, spot)?;
@@ -200,8 +214,12 @@ impl CrossCheck {
             return Err(format!("{name}: pkcore did not get to 0.5% of the pot").into());
         }
         let agreement = solver.agreement(&theirs, printed.exploitability)?;
+        let fast_solver = RiverSolver::new(config.clone(), oop.clone(), ip.clone())?;
+        let fast_result = fast_solver.clone().solve();
+        let fast = solver.compare(&fast_result.equilibrium, &theirs, printed.exploitability)?;
         let seconds = Seconds {
             pkcore: Self::time_pkcore(Solver::new_weighted(config, oop, ip)?, result.iterations),
+            fast: Self::time_fast(&fast_solver, fast_result.iterations),
             oracle: Self::time_oracle(args, spot, pot)?,
         };
         Ok(Row {
@@ -209,6 +227,7 @@ impl CrossCheck {
             pot,
             seconds,
             agreement,
+            fast,
         })
     }
 
@@ -234,6 +253,21 @@ impl CrossCheck {
             solver.iterate();
         }
         start.elapsed().as_secs_f64()
+    }
+
+    /// As `time_pkcore`, but the mean of many new solvers: one is done in much
+    /// less than a millisecond.
+    fn time_fast(solver: &RiverSolver, iterations: usize) -> f64 {
+        let mut total = 0.0;
+        for _ in 0..Self::TIMED_SOLVES {
+            let mut solver = solver.clone();
+            let start = Instant::now();
+            for _ in 0..iterations {
+                solver.iterate();
+            }
+            total += start.elapsed().as_secs_f64();
+        }
+        total / f64::from(Self::TIMED_SOLVES)
     }
 
     /// The iterations the other solver needs, times its seconds for one.

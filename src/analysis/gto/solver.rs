@@ -341,7 +341,7 @@ impl WeightedHands {
 
     /// The same range with 1 as its largest weight. The product of two raw
     /// weights can be too small or too large for an `f64` (`DEFECT_069`).
-    fn scaled(&self) -> Self {
+    pub(super) fn scaled(&self) -> Self {
         let largest = self.hands.iter().map(|(_, weight)| *weight).fold(0.0, f64::max);
         WeightedHands {
             hands: self
@@ -798,15 +798,15 @@ impl SolverResult {
 
 /// What one CFR iteration does to the stored sums before it adds its own.
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Discounts {
+pub(super) struct Discounts {
     /// Multiplies stored positive regret.
-    positive_regret: f64,
+    pub(super) positive_regret: f64,
     /// Multiplies stored negative regret.
-    negative_regret: f64,
+    pub(super) negative_regret: f64,
     /// Multiplies the stored strategy sum.
-    strategy_sum: f64,
+    pub(super) strategy_sum: f64,
     /// Weight of this iteration's own strategy.
-    strategy_weight: f64,
+    pub(super) strategy_weight: f64,
 }
 
 impl Discounts {
@@ -815,7 +815,7 @@ impl Discounts {
     /// `DEFECT_030`: DCFR discounts the sums of the `t` finished iterations at
     /// the end of iteration `t`. Here that runs at the start of iteration
     /// `t + 1`, so the exponents see `t = iteration - 1`.
-    fn for_iteration(variant: &CfrVariant, iteration: usize) -> Self {
+    pub(super) fn for_iteration(variant: &CfrVariant, iteration: usize) -> Self {
         #[allow(clippy::cast_precision_loss)]
         let finished = iteration.saturating_sub(1) as f64;
         match variant {
@@ -999,16 +999,7 @@ impl Solver {
     /// assert_eq!(solver.hand_pairs().len(), 2);
     /// ```
     pub fn new_weighted(config: SolverConfig, oop: WeightedHands, ip: WeightedHands) -> Result<Self, SolverError> {
-        let board_cards = Solver::board_cards(&config.board);
-        let (oop, ip) = (oop.live(), ip.live());
-        if let Some((hand, _)) = oop
-            .as_slice()
-            .iter()
-            .chain(ip.as_slice())
-            .find(|(hand, _)| Solver::conflicts_with_board(*hand, &board_cards))
-        {
-            return Err(SolverError::Range(format!("{hand} touches the board")));
-        }
+        let (oop, ip) = Solver::playable_ranges(&config.board, oop, ip)?;
         let (hand_pairs, pair_weights) = Solver::build_hand_pairs(&oop.scaled(), &ip.scaled());
         if hand_pairs.is_empty() {
             return Err(SolverError::Range("no two hands can be dealt together".to_string()));
@@ -1540,6 +1531,21 @@ impl Solver {
                     })
                     .sum()
             }
+        }
+    }
+
+    /// The hands with a weight above zero. It is an error if one touches the board.
+    pub(super) fn playable_ranges(
+        board: &Board,
+        oop: WeightedHands,
+        ip: WeightedHands,
+    ) -> Result<(WeightedHands, WeightedHands), SolverError> {
+        let board_cards = Solver::board_cards(board);
+        let (oop, ip) = (oop.live(), ip.live());
+        let mut hands = oop.as_slice().iter().chain(ip.as_slice());
+        match hands.find(|(hand, _)| Solver::conflicts_with_board(*hand, &board_cards)) {
+            Some((hand, _)) => Err(SolverError::Range(format!("{hand} touches the board"))),
+            None => Ok((oop, ip)),
         }
     }
 

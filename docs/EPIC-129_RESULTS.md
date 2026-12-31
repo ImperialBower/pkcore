@@ -49,33 +49,50 @@ hand. Run `make oracle-river` for a live table, or
   not a fault. A spot can have many good strategies, and pkcore stops earlier.
 - No disagreement is left to explain.
 
+## The fast solver
+
+`RiverSolver` walks the tree once for a whole range. `Solver` scored its
+strategies, stopped at 0.5% of the pot. Its value may be 0.5% of the pot from the
+oracle's.
+
+| Spot | Value, oracle | Value, fast solver | Gap, part of the pot |
+|---|---|---|---|
+| Dry board, 12 hands | 40.339 | 40.507 | 0.017% |
+| Polarised river | 49.999 | 50.004 | 0.003% |
+| Wet board, 40 hands | 31.446 | 30.867 | 0.058% |
+| The same, with weights | -6.926 | -7.965 | 0.104% |
+| The same, with all-in | -6.940 | -8.515 | 0.158% |
+| Wet board, 20 hands, one raise | -40.638 | -40.310 | 0.033% |
+| Wet board, 10 hands, three raises | 64.300 | 63.505 | 0.080% |
+
 ## Speed
 
-Measured 2026-12-29 on an Apple M1, with `make oracle-river`. Both solvers go to
+Measured 2026-12-30 on an Apple M1, with `make oracle-river`. All solvers go to
 0.5% of the pot.
 
-| Spot | Seconds, pkcore | Seconds, oracle | pkcore / oracle |
-|---|---|---|---|
-| Dry board, 12 hands | 0.035904 | 0.000035 | about 1,000 |
-| Polarised river | 0.003649 | 0.000056 | about 65 |
-| Wet board, 40 hands | 0.328479 | 0.000258 | about 1,300 |
-| The same, with weights | 0.163500 | 0.000258 | about 630 |
-| The same, with all-in | 0.586624 | 0.000363 | about 1,600 |
-| Wet board, 20 hands, one raise | 2.297966 | 0.000875 | about 2,600 |
-| Wet board, 10 hands, three raises | 0.388449 | 0.000442 | about 880 |
+| Spot | Seconds, `Solver` | Seconds, `RiverSolver` | Seconds, oracle | `Solver` / oracle | `RiverSolver` / oracle |
+|---|---|---|---|---|---|
+| Dry board, 12 hands | 0.035748 | 0.000042 | 0.000035 | about 1,000 | 1.2 |
+| Polarised river | 0.003527 | 0.000064 | 0.000055 | about 65 | 1.2 |
+| Wet board, 40 hands | 0.326393 | 0.000090 | 0.000257 | about 1,300 | 0.4 |
+| The same, with weights | 0.163259 | 0.000090 | 0.000257 | about 640 | 0.4 |
+| The same, with all-in | 0.586595 | 0.000254 | 0.000362 | about 1,600 | 0.7 |
+| Wet board, 20 hands, one raise | 2.255699 | 0.000392 | 0.000870 | about 2,600 | 0.5 |
+| Wet board, 10 hands, three raises | 0.348059 | 0.000499 | 0.000432 | about 810 | 1.2 |
 
 How to read them:
 
 - **Only iterations are counted.** Set-up, reading files and exploitability
-  checks are not, for both solvers.
-- **pkcore's time is measured directly.** A new solver does as many iterations
-  as the solve needed.
+  checks are not, for all solvers.
+- **pkcore's times are measured directly.** A new solver does as many iterations
+  as the solve needed. For `RiverSolver` it is the mean of 1,000 new solvers.
+- **These ranges are small**, 6 to 40 hands. Nobody has timed a full range of
+  about 1,000 hands.
 - **The oracle's time is calculated.** It prints whole milliseconds, and it
   needs less than one. So the table takes its mean time for one iteration, from
   a run of 100,000, times the iterations it needed.
 - **The two do not check equally often.** pkcore checks every 25 iterations. The
   oracle checks at 5, 10, 20, 40 and so on. Each can do more iterations than it
   needs.
-- **pkcore walks the tree once for each pair of hands.** The oracle walks it once
-  for a whole range. [EPIC-131](epics/EPIC-131_Vectorised_Engine.md) plans that
-  for `pksolver`.
+- **A number below 1 does not mean that `RiverSolver` is the better program.** It
+  can need fewer iterations, or be checked at a luckier time.

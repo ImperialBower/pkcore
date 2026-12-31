@@ -5,10 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.28.0] - 2026-12-29
+## [0.28.0] - 2026-12-30
 
 ### Added
 
+- **`RiverSolver`, a fast solver for the river.** It walks the tree once for a
+  whole range, not once for each pair of hands. On the seven recorded spots it is
+  about 55 to 5,800 times faster than `Solver`, and takes at most 1.2 times the
+  seconds of `poker_solver` ([results](docs/EPIC-129_RESULTS.md)). It gives the
+  same `SolverResult`, on the same tree, so `Solver::score` can check it.
+  `Solver` is unchanged, and is still the one for the turn (D-13 and D-14 in
+  [GOALS.md](docs/epics/GOALS.md)).
+- **`Solver::compare`** compares any strategy on the solver's tree with another
+  solver's. `Solver::agreement` is the same, for the solver's own strategy.
 - **The river and turn solvers can have raises.** Set the most bets and raises on
   one street with `BetSizings::with_max_raises`. The first bet counts as one, as in
   `poker_solver`, so the default of `1` has no raises. The raise sizes are the bet
@@ -19,9 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   It refuses a raise that is not a whole number of chips.
 - **Two more recorded river spots**, with one raise and with three. pkcore and
   `poker_solver` agree on them ([results](docs/EPIC-129_RESULTS.md)).
-- **`make oracle-river` shows how fast each solver is.** Each row has two new
-  cells: the seconds pkcore and `poker_solver` iterate to get to 0.5% of the pot
-  (D-11). Set-up and exploitability checks are not counted.
+- **`make oracle-river` shows how fast each solver is.** Each row has the
+  seconds that `Solver`, `RiverSolver` and `poker_solver` iterate to get to 0.5% of
+  the pot (D-11, D-13). Set-up and exploitability checks are not counted.
 
 ### Changed
 

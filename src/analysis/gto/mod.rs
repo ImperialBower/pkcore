@@ -59,6 +59,7 @@
 //! | [`regret`] | [`regret::RegretAccumulator`] — stores cumulative counterfactual regrets per `(node, hand)`. Implements regret-matching to derive the current mixed strategy. |
 //! | [`strategy_profile`] | [`strategy_profile::StrategyProfile`] — maps every action node to a per-hand [`strategy_profile::ActionFrequencies`] probability distribution. Extracted as the average strategy after convergence. |
 //! | [`solver`] | [`solver::Solver`] — drives CFR iterations. [`solver::Solver::iterate`] runs one full traversal; [`solver::Solver::equilibrium`] extracts the converged [`strategy_profile::StrategyProfile`]. [`solver::SolverResult`] packages the equilibrium with exploitability and metadata for serialization. |
+//! | [`river_solver`] | [`river_solver::RiverSolver`] — the same river game, much faster: one walk of the tree for a whole range. [`solver`] is the check on it. |
 //! | `solver_cache` | `SolverCache` — persists [`solver::SolverResult`] to disk keyed by a deterministic hash of [`solver_config::SolverConfig`]. Needs the `persistence` feature; not available on `wasm32`. |
 //!
 //! # Quick Start
@@ -130,6 +131,7 @@ pub mod odds;
 #[cfg(feature = "json")]
 pub mod oracle;
 pub mod regret;
+pub mod river_solver;
 pub mod solver;
 // DEFECT_038: a disk cache is filesystem I/O, so it needs `persistence`.
 #[cfg(all(feature = "persistence", not(target_arch = "wasm32")))]

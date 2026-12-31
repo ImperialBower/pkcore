@@ -299,7 +299,8 @@ Not dropped. They come back when the goal changes. The quotes are from
 "Not goals" in [`GOALS.md`](epics/GOALS.md).
 
 - **EPIC-130–139 — the pksolver block.** "Do not build the fast loop … or any
-  other part of the pksolver block." The one raise of D-12 is the exception.
+  other part of the pksolver block." The raises of D-12 and D-17, and the fast
+  river solver of D-13, are the exceptions.
   All Planned. [EPIC-130](epics/EPIC-130_Reference_Spot.md) gates the block and
   needs the `pksolver` repo (Work Item 0a); EPIC-129 supplies its items 1b and
   1d. 139 waits on pkmine Phase 5.

@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-30
+* **Update**: The [analysis](/modules/analysis.md) concept has the fast river solver, `RiverSolver`.
+
 ## 2026-12-29
 * **Update**: The [analysis](/modules/analysis.md) concept names the raises, `BetSizings::max_raises`.
 * **Update**: `DIARY.md` is now `docs/DIARY.md` in the [EPIC workflow](/processes/epic-workflow.md).

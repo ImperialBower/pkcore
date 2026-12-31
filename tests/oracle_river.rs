@@ -6,6 +6,7 @@
 //! If a test here fails, do not loosen it. One of the two solvers is wrong.
 
 use pkcore::analysis::gto::oracle::{Agreement, OracleProfile};
+use pkcore::analysis::gto::river_solver::RiverSolver;
 use pkcore::analysis::gto::solver::Solver;
 use pkcore::analysis::gto::subgame::Subgame;
 use serde_json::Value;
@@ -27,7 +28,8 @@ macro_rules! spot {
 }
 
 impl Spot {
-    /// Solves the spot to 0.5% of the pot and checks it against the recording.
+    /// Solves the spot to 0.5% of the pot with both of pkcore's solvers, and
+    /// checks them against the recording.
     fn check(&self) -> Agreement {
         let (config, oop, ip) = Subgame::from_json_str(self.subgame)
             .unwrap()
@@ -37,6 +39,7 @@ impl Spot {
         let pot = config.pot as f64;
         let half_percent = pot * 0.005;
         let config = config.with_target_exploitability(half_percent);
+        let mut fast = RiverSolver::new(config.clone(), oop.clone(), ip.clone()).unwrap();
         let mut solver = Solver::new_weighted(config, oop, ip).unwrap();
         let result = solver.solve();
 
@@ -51,6 +54,15 @@ impl Spot {
         assert!(agreement.exploitability_ours <= half_percent, "{agreement:?}");
         let gap = (agreement.value_ours - agreement.value_theirs).abs();
         assert!(gap < half_percent, "the game values differ by {gap}: {agreement:?}");
+
+        // The fast solver, scored by the other one.
+        let result = fast.solve();
+        let score = solver.compare(&result.equilibrium, &theirs, reported).unwrap();
+        println!("fast: {} iterations, {score:?}", result.iterations);
+        assert!(score.exploitability_ours <= half_percent, "{score:?}");
+        assert!((score.exploitability_ours - result.exploitability).abs() < 1e-9 * pot);
+        let gap = (score.value_ours - score.value_theirs).abs();
+        assert!(gap < half_percent, "the fast game value differs by {gap}: {score:?}");
         agreement
     }
 }

@@ -322,9 +322,47 @@ impl Solver {
     /// assert_eq!(agreement.max_strategy_difference, 0.0);
     /// ```
     pub fn agreement(&self, theirs: &OracleProfile, reported: f64) -> Result<Agreement, SolverError> {
+        self.compare(&self.equilibrium(), theirs, reported)
+    }
+
+    /// As [`Solver::agreement`], for a strategy on this solver's tree that this
+    /// solver did not make, such as one from
+    /// [`RiverSolver`](crate::analysis::gto::river_solver::RiverSolver).
+    ///
+    /// # Errors
+    ///
+    /// Every error of [`Solver::import_profile`] and [`Solver::score`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::gto::combos::Combos;
+    /// use pkcore::analysis::gto::solver::Solver;
+    /// use pkcore::analysis::gto::solver_config::SolverConfig;
+    /// use pkcore::play::board::Board;
+    /// use std::str::FromStr;
+    ///
+    /// let config = SolverConfig::new(
+    ///     Combos::from_str("AA,QQ").unwrap(),
+    ///     Combos::from_str("KK").unwrap(),
+    ///     Board::from_str("Jd 8c 5h 3s 2d").unwrap(),
+    ///     1_000,
+    ///     200,
+    /// );
+    /// let mut solver = Solver::new(config);
+    /// let random = solver.export_profile().unwrap();
+    /// solver.solve();
+    /// let agreement = solver.compare(&solver.equilibrium(), &random, 0.0).unwrap();
+    /// assert!(agreement.exploitability_ours < agreement.exploitability_theirs_by_us);
+    /// ```
+    pub fn compare(
+        &self,
+        our_profile: &StrategyProfile,
+        theirs: &OracleProfile,
+        reported: f64,
+    ) -> Result<Agreement, SolverError> {
         let their_profile = self.import_profile(theirs)?;
-        let our_profile = self.equilibrium();
-        let ours = self.score(&our_profile)?;
+        let ours = self.score(our_profile)?;
         let theirs = self.score(&their_profile)?;
         let mut max_strategy_difference = 0.0_f64;
         for decision in self.decisions()? {
@@ -524,6 +562,23 @@ mod analysis__gto__oracle_tests {
         let dump = Fixture::dump();
         let again = OracleProfile::from_json_str(&dump.to_json_string().unwrap()).unwrap();
         assert_eq!(dump, again);
+    }
+
+    #[test]
+    fn compare_scores_the_strategy_it_is_given() {
+        let solver = Fixture::solver();
+        let dump = Fixture::dump();
+        let own = solver.compare(&solver.equilibrium(), &dump, 0.25).unwrap();
+        assert_eq!(own, solver.agreement(&dump, 0.25).unwrap());
+        let theirs = solver.import_profile(&dump).unwrap();
+        let same = solver.compare(&theirs, &dump, 0.25).unwrap();
+        assert_eq!(same.value_ours.to_bits(), same.value_theirs.to_bits());
+        assert_eq!(same.max_strategy_difference.to_bits(), 0.0_f64.to_bits());
+        let empty = StrategyProfile::from_map(HashMap::new());
+        assert!(matches!(
+            solver.compare(&empty, &dump, 0.25),
+            Err(SolverError::Profile(_))
+        ));
     }
 
     #[test]
