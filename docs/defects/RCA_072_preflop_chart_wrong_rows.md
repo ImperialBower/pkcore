@@ -105,7 +105,7 @@ Origin kind: written wrong, three times. Two were corrected in the code only.
 | `data/old_clean_hups.db` | 2,062 of 58,062 wrong |
 | `data/dhups.db` | 761 of 22,529 wrong |
 | `data/sample_hups.db` | 99 of 3,506 wrong. Two tests use it, but they do not read the odds |
-| `data/csv/shus/distinct_masked_shus.csv` | Misses 3,003 of 47,008 matchups. `audit.rs` and `insert_distinct.rs` read it |
+| `data/csv/shus/distinct_masked_shus.csv` | Missed 3,003 of 47,008 matchups until 2026-12-31. `audit.rs` and `insert_distinct.rs` read it |
 | `Masked::my_shifts` | No false twins: the same texture and the same ranks always give one matchup. It can miss twins that trade places |
 
 ## The fix against the cause
@@ -129,7 +129,7 @@ the causes:
 | `make audit-hups`: counts one matchup from each of the 47,008 groups, with its own hand ranker, and compares the chart | No outside check | tool, run when the chart changes | done 2026-12-31, `examples/audit_hups.rs` |
 | Pin a checksum of `generated/hups.bin` in a test, so that a new chart fails until the tool above has passed | Old rows, no outside check | test | done 2026-12-31, `chart_is_the_audited_one` |
 | Run the 47,008 count in CI | No outside check | CI | open |
-| Make `distinct_masked_shus.csv` again | Audit cannot pick 3,003 matchups | data | open, in `docs/BACKLOG.md` |
+| Make `distinct_masked_shus.csv` again | Audit cannot pick 3,003 matchups | data | done 2026-12-31, `distinct_from_csv_has_every_matchup_once` |
 | Delete or correct the six databases in `data/` | Old rows copied again | data | open |
 
 ## Not known

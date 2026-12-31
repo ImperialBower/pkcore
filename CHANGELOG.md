@@ -36,6 +36,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`shifts` gives only the same matchup in other suits, and all of them.** On
   `Masked`, `SortedHeadsUp` and `HUPResult`, some shifts were another matchup and
   some were missing. This was the cause of the wrong chart.
+- **`Masked::distinct_from_csv` gives all 47,008 different matchups, one time
+  each.** The file it reads, `data/csv/shus/distinct_masked_shus.csv`, missed 3,003
+  of them. `examples/export_distinct_shus.rs` makes the file.
 
 ## [0.28.0] - 2026-12-30
 

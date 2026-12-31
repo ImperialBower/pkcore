@@ -31,52 +31,51 @@ one with `/goal`.
 
 Bugs first, then blockers, then planned EPICs, then debt.
 
-1. **Make `data/csv/shus/distinct_masked_shus.csv` again.** It misses 3,003 of the
-   47,008 matchups. See [`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
-2. **Audit the consumers for `0.28.0`, then bump their pins.** It breaks code
+1. **Audit the consumers for `0.28.0`, then bump their pins.** It breaks code
    that uses `Pile::add`, `swap` or `the_nuts`, or builds `BetSizings` by name.
    Run `/audit-release`. The pins are under
    [Release follow-through](#release-follow-through). `bowery` `main` is on
    `0.27.1`, but its last tag (`v0.4.0`) is not: publish it, then bump `bower`.
-3. **[EPIC-141 — The Sampling Family](epics/EPIC-141_The_Sampling_Family.md)** —
+2. **[EPIC-141 — The Sampling Family](epics/EPIC-141_The_Sampling_Family.md)** —
    Planned, not blocked. `pktoy` EPIC-170 waits for it. Then
    **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)**,
    also not blocked. `LadderGame` should override EPIC-141's
    `public_outcomes`, so 141 first is the easier order.
-4. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
+3. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
    criterion 3 (F1–F6 are not raised again).
-5. **Fourth-block EPICs** — all still Planned, asked for by bowery:
+4. **Fourth-block EPICs** — all still Planned, asked for by bowery:
    [EPIC-120](epics/EPIC-120_Suit_Specific_Ranges.md),
    [EPIC-121](epics/EPIC-121_Hand_Categories.md),
    [EPIC-122](epics/EPIC-122_Exact_Equity.md). EPIC-122 Phase 4 is the
    same issue as the 🤖 "sequential seat sampling is not uniform" finding.
-6. **[EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Phase 0 is a
+5. **[EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Phase 0 is a
    toolchain spike. Independent of the rest.
    [EPIC-125](epics/EPIC-125_Dioxus_Spike.md) is also free to start.
-7. **[EPIC-130 — Reference Spot](epics/EPIC-130_Reference_Spot.md)** — opens the
+6. **[EPIC-130 — Reference Spot](epics/EPIC-130_Reference_Spot.md)** — opens the
    pksolver block (EPIC-130 to 139), which no goal parks now. It needs the
    `pksolver` repo (Work Item 0a), which is not made.
-8. **EPIC-79d — Adversarial Kuhn** — decide Decision 5 (timing / group,
+7. **EPIC-79d — Adversarial Kuhn** — decide Decision 5 (timing / group,
    with EPIC-79a) and Decision 10 (external review). Then Phase 1 in
    `pkkuhn-mental`. Work is outside pkcore, except one pkcore item:
    `KuhnState::new` (`src/games/kuhn.rs`) takes both cards up front, which
    no seat has before showdown (noted in EPIC-79).
-9. **EPIC-81 — ckc-rs** — 16 rows Planned; blocker row is stale.
-10. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
+8. **EPIC-81 — ckc-rs** — 16 rows Planned; blocker row is stale.
+9. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
     `src/` (25 from `0.16.0`, the rest older). Breaking; `0.28.0` did not take
     them, so pair it with the next breaking release.
-11. **Kernel-purity fixes** #5, #6, #7, #13, and batch #9–#12
+10. **Kernel-purity fixes** #5, #6, #7, #13, and batch #9–#12
     ([`audits/KERNEL_PURITY_AUDIT.md`](audits/KERNEL_PURITY_AUDIT.md#ranked-fixes)).
-12. **Advice from the
+11. **Advice from the
     [pageant report](analysis/PAGEANT_PKCORE_VS_POKER_SOLVER.md)**, no longer
     parked: split `src/games/razz/california.rs` (17,601 lines); give `pktoy` a
     changelog, Dependabot, and a deploy that waits for the tests.
-13. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
+12. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
     Phase 0, EPIC-86.
 
 Done since last pass: ~~`Bard::contains_blank()`~~ (DEFECT_071, `0.28.1`),
 ~~the `preflop` example does not save suit twins~~ (`0.28.1`),
 ~~wrong rows in the preflop chart~~ (DEFECT_072, `0.28.1`),
+~~`distinct_masked_shus.csv` misses matchups~~ (`0.28.1`),
 ~~D-7, D-9 to D-17~~ and ~~release `0.28.0`~~ (tagged
 2026-12-30).
 

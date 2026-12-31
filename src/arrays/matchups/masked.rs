@@ -606,6 +606,22 @@ mod arrays__matchups__masked_tests {
         assert!(!distinct.is_empty());
         assert_eq!(distinct, expected);
     }
+
+    /// Each row is the highest of its shifts, so no two rows are the same matchup.
+    /// With 47,008 of them, none is missing.
+    #[test]
+    #[cfg(feature = "csv")]
+    fn distinct_from_csv_has_every_matchup_once() {
+        let distinct = Masked::distinct_from_csv();
+
+        for masked in &distinct {
+            let shifts = masked.shu.in_other_suits();
+            let highest = shifts.into_iter().map(|(one, two)| SortedHeadsUp::new(one, two)).max();
+            assert_eq!(Some(masked.shu), highest);
+        }
+        assert_eq!(47_008, distinct.len());
+        assert_eq!(47_008, distinct.iter().collect::<HashSet<_>>().len());
+    }
     use crate::arrays::two::Two;
     use crate::util::data::TestData;
 

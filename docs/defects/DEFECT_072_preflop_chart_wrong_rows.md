@@ -61,6 +61,8 @@ left those shifts out.
 - Every matchup was counted again over all 2,598,960 boards. Only the wrong rows
   in `generated/hups.db` were changed. `hups.bin` and `hand_order_table.rs` were
   made again from it.
+- `data/csv/shus/distinct_masked_shus.csv` was made with the old shifts and missed
+  3,003 of the 47,008 matchups. `examples/export_distinct_shus.rs` made it again.
 
 The count agrees exactly with the 772,780 rows that were not changed.
 
@@ -85,8 +87,6 @@ so it could fail by chance. It now looks for all of them.
 
 ## Not fixed
 
-- `data/csv/shus/distinct_masked_shus.csv` was made with the old shifts. It has
-  47,125 rows but only 44,005 of the 47,008 matchups.
 - All six old databases in `data/` have wrong rows. The RCA has the counts.
 
 ---

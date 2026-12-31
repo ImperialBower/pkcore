@@ -1,9 +1,8 @@
 use crate::analysis::gto::odds::WinLoseDraw;
 #[cfg(all(feature = "store", not(target_arch = "wasm32")))]
 use crate::analysis::store::db::sqlite::Sqlable;
-use crate::arrays::matchups::masked::Masked;
 #[cfg(all(feature = "store", not(target_arch = "wasm32")))]
-use crate::arrays::matchups::masked::{MASKED_DISTINCT, MASKED_UNIQUE};
+use crate::arrays::matchups::masked::{MASKED_DISTINCT, MASKED_UNIQUE, Masked};
 use crate::arrays::matchups::sorted_heads_up::SortedHeadsUp;
 use crate::arrays::two::Two;
 use crate::bard::Bard;
