@@ -191,7 +191,7 @@ impl Rank {
 
     #[must_use]
     pub fn rank_bit_flags_pretty_format(bits: u16) -> String {
-        let bin = format!("{bits:13}");
+        let bin = format!("{bits:013b}");
         bin.chars()
             .rev()
             .collect::<Vec<_>>()
@@ -256,6 +256,15 @@ mod rank_tests {
     use elr_primes::Primes;
     use rstest::rstest;
     use strum::IntoEnumIterator;
+
+    #[test]
+    fn rank_bit_flags_pretty_format__shows_bits() {
+        assert_eq!(
+            "1_0000_0000_0001",
+            Rank::rank_bit_flags_pretty_format(0b1_0000_0000_0001)
+        );
+        assert_eq!("0_0000_0000_0010", Rank::rank_bit_flags_pretty_format(2));
+    }
 
     /// Yes, this is an overly fancy tests, but it was fun to write
     /// and it shows off the strum functionality for the enums, which

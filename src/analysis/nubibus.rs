@@ -9,7 +9,6 @@ use crate::prelude::{BoxedCards, Card, Cards, ForcedBets, Seats, Table};
 use crate::util::Util;
 use crate::util::terminal::Terminal;
 use crate::{PKError, Pile, Plurable, Unumable};
-use regex::Regex;
 use std::collections::VecDeque;
 use std::fmt::{Display, Formatter};
 #[cfg(feature = "persistence")]
@@ -884,22 +883,14 @@ impl Pluribus {
     }
 
     // FirstPass { index: 27, bets: ["r200ffcfc", "cr850cf", "cr1825r3775c", "r10000c"], cards: ["Qc4h", "Tc9c", "8sAs", "Qh7c", "JcQd", "5h5d/3h7s5c/Qs/6c"], winnings: [], players: [] }
-    #[allow(clippy::unwrap_used)]
-    fn parse_cards(s: &str) -> (HoleCards, Board) {
-        if s.contains('/') {
-            let re = Regex::new(r"^(?<dealt>[0-9a-zA-Z|]+)/(?<board>.+)$").unwrap();
-            let mut res = re.captures_iter(s);
+    fn parse_cards(s: &str) -> Result<(HoleCards, Board), PKError> {
+        let (dealt, board) = s.split_once('/').unwrap_or((s, ""));
+        Ok((HoleCards::from_pluribus(dealt)?, Board::from_pluribus(board)?))
+    }
 
-            let Some(caps) = res.next() else {
-                return (HoleCards::default(), Board::default());
-            };
-            (
-                HoleCards::from_pluribus(&caps["dealt"]).unwrap_or_default(),
-                Board::from_pluribus(&caps["board"]).unwrap_or_default(),
-            )
-        } else {
-            (HoleCards::from_pluribus(s).unwrap_or_default(), Board::default())
-        }
+    /// `true` if every `|` field of `s` is a number.
+    fn are_payoffs(s: &str) -> bool {
+        s.split('|').all(|raw| raw.parse::<f64>().is_ok_and(f64::is_finite))
     }
 
     /// I love how this code evolved from a double flipmode clippy lint:
@@ -1337,17 +1328,16 @@ impl Pluribus {
         text.lines().filter_map(|line| Pluribus::from_str(line).ok()).collect()
     }
 
-    /// Reads `filename` and hands its text to [`Pluribus::parse_log`]. A file
-    /// that cannot be read gives no hands.
+    /// Reads `filename` and hands its text to [`Pluribus::parse_log`].
     ///
     /// # Errors
     ///
-    /// None today; the `Result` is kept for API stability.
+    /// [`PKError::InvalidIO`] if the file cannot be read.
     // `docs/audits/KERNEL_PURITY_AUDIT.md` §1a, fix 2: file I/O, so it needs `persistence`. It reads the file
     // itself: `Util::read_lines`, which put a path in a public signature, is gone.
     #[cfg(feature = "persistence")]
     pub fn read_in_log(filename: &str) -> Result<Vec<Pluribus>, PKError> {
-        Ok(std::fs::read_to_string(filename).map_or_default(|text| Pluribus::parse_log(&text)))
+        Ok(Pluribus::parse_log(&std::fs::read_to_string(filename)?))
     }
 }
 
@@ -1414,26 +1404,34 @@ impl FromStr for Pluribus {
     type Err = PKError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        match Pluribus::parse_string(s) {
-            Ok(v) => {
-                let (hole_cards, board) = Pluribus::parse_cards(v.index(3));
+        let v = Pluribus::parse_string(s)?;
+        let (hole_cards, board) = Pluribus::parse_cards(v.index(3))?;
+        let rounds = Util::str_splitter(v.index(2), "/");
+        let actions = Pluribus::parse_all_rounds(&rounds);
+        let winnings = Pluribus::parse_isizes(v.index(4));
+        let players = Util::str_splitter(v.index(5), "|");
 
-                let rounds = Util::str_splitter(v.index(2), "/");
-                let actions = Pluribus::parse_all_rounds(&rounds);
-
-                Ok(Pluribus {
-                    index: Pluribus::parse_usize(v.index(1))?,
-                    rounds,
-                    actions,
-                    hole_cards,
-                    board,
-                    winnings: Pluribus::parse_isizes(v.index(4)),
-                    players: Util::str_splitter(v.index(5), "|"),
-                    raw: s.to_string(),
-                })
-            }
-            Err(e) => Err(e),
+        // `parse_round` skips what it does not know, so write the actions back
+        // and compare.
+        let written: String = actions.iter().map(Unumable::to_pluribus).collect();
+        let whole = written == rounds.concat()
+            && Pluribus::are_payoffs(v.index(4))
+            && hole_cards.len() == players.len()
+            && winnings.len() == players.len();
+        if !whole {
+            return Err(PKError::InvalidPluribusIndex);
         }
+
+        Ok(Pluribus {
+            index: Pluribus::parse_usize(v.index(1))?,
+            rounds,
+            actions,
+            hole_cards,
+            board,
+            winnings,
+            players,
+            raw: s.to_string(),
+        })
     }
 }
 
@@ -1734,7 +1732,7 @@ mod store_pluribus_tests {
     #[case("Qd4c|7h9d|6s3h|7s9c|JcKc|Ks7c", "Qd4c|7h9d|6s3h|7s9c|JcKc|Ks7c", "")]
     #[case("9cAd|4h7c|Ts2s|6s8c|6c8s|QhAh", "9cAd|4h7c|Ts2s|6s8c|6c8s|QhAh", "")]
     fn parse_cards(#[case] raw: &str, #[case] expected_hands: &str, #[case] expected_board: &str) {
-        let (hands, board) = Pluribus::parse_cards(raw);
+        let (hands, board) = Pluribus::parse_cards(raw).unwrap();
 
         assert_eq!(hands, HoleCards::from_pluribus(expected_hands).unwrap());
         assert_eq!(board, Board::from_pluribus(expected_board).unwrap());
@@ -1763,6 +1761,31 @@ mod store_pluribus_tests {
         let actual = Pluribus::parse_isizes("-287.5|287.5");
 
         assert_eq!(vec![-287, 287], actual);
+    }
+
+    /// A damaged line is an error, not a different hand.
+    #[test]
+    fn from_str__damaged_line_is_an_error() {
+        assert!(Pluribus::from_str(LOG).is_ok());
+        for (good, bad) in [
+            ("r200ffcfc", "r200fxcfc"), // not an action
+            ("r200ffcfc", "rffcfc"),    // a raise with no amount
+            ("10250", "1o250"),         // not a number
+            ("-50|-200", "-200"),       // one payoff short
+            ("Qc4h|", "Qx4h|"),         // not a card
+            ("Qc4h|", ""),              // one hand short
+            ("3h7s5c", "3h7s5x"),       // not a card on the board
+            ("Eddie|Bill", "Eddie"),    // one player short
+        ] {
+            assert!(LOG.contains(good), "{good}");
+            assert!(Pluribus::from_str(&LOG.replacen(good, bad, 1)).is_err(), "{bad}");
+        }
+    }
+
+    #[cfg(feature = "persistence")]
+    #[test]
+    fn read_in_log__missing_file_is_an_error() {
+        assert_eq!(Err(PKError::InvalidIO), Pluribus::read_in_log("no/such/file.txt"));
     }
 
     #[test]
@@ -1867,7 +1890,7 @@ mod store_pluribus_tests {
         };
         let _result = match Pluribus::parse_string(row) {
             Ok(v) => {
-                let (hole_cards, board) = Pluribus::parse_cards(v.index(3));
+                let (hole_cards, board) = Pluribus::parse_cards(v.index(3)).unwrap();
                 let rounds = Util::str_splitter(v.index(2), "/");
                 let actions = Pluribus::parse_all_rounds(&rounds);
                 Ok(Pluribus {
@@ -1890,7 +1913,7 @@ mod store_pluribus_tests {
         let row =
             "STATE:0:ffr225fff:3c9s|6d5s|9dTs|2sQs|AdKd|7cTc:-50|-100|0|0|150|0:MrWhite|Gogo|Budd|Eddie|Bill|Pluribus";
         let v = Pluribus::parse_string(row).unwrap();
-        let (player_cards, board) = Pluribus::parse_cards(v.index(3));
+        let (player_cards, board) = Pluribus::parse_cards(v.index(3)).unwrap();
 
         let _index = Pluribus::parse_usize(v.index(1)).unwrap();
         let _rounds = Util::str_splitter(v.index(2), "/");

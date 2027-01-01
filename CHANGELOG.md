@@ -37,6 +37,62 @@ Sixteen faults in the table engine
 - `Seats::reset_state_in_hand` leaves all-in seats all-in.
 - `next_occupied_seat_after(start, 0)` gives `start` and does not panic.
 
+Seven faults in ranges and the solver
+([DEFECT_074](docs/defects/DEFECT_074_solver_range_sweep.md)):
+
+- **`42` has hands.** `42`, `43+`, `K2s+`, `Q2s+`, `J2s+`, `32s+` and their other
+  forms parsed but gave no hands. `32+` is now all connectors, like `43+`.
+- **`QJ+` gives `QJ`, `KQ` and `AK`.** It gave A-J in place of A-K.
+- **All dash ranges work**, such as `K9s-K6s` and `97s-64s`. They gave no hands.
+  Ends that do not match (`AKs-QJo`) are now an `InvalidRangeIndex` error.
+- **The solver gives no strategy to a hand that holds a board card.** Before, it
+  was uniform, and it changed the averages in `WeightedCombos::after_action`.
+  Old `SolverCache` entries miss.
+- `BetSize` sorts by size: 1/3 comes before 1/2.
+- Loading a `BetSize` with a zero denominator, or an `ActionFrequencies` that is
+  not a probability distribution, is an error.
+
+Ten faults in odds, stats and stores
+([DEFECT_075](docs/defects/DEFECT_075_odds_stats_sweep.md)):
+
+- **Sampled odds are right with two or more range seats**, and with a random seat
+  before a range seat. `AA,QQ` against `AA` gave 48% ties in place of 14%. Seeded
+  results change for these requests.
+- **Player stats:** a preflop all-in over the bet is a raise. A check-raise counts
+  once per street, and an all-in can be one. A 4-bet count is never more than its
+  chances. A player who did not act had no chance to raise.
+- A cut-off `bcm.zst` is an error, not a smaller map.
+- `SevenFiveBCM::insert` gives `Ok(false)` for a record that is there.
+- `HUPResult::read_db` and `check_db` report a database they cannot read, and
+  `db_is_valid` gives `false`.
+- `Pluribus::from_str` refuses a damaged line, and `read_in_log` reports a file it
+  cannot read (`InvalidIO`).
+
+Seven faults in the bot layer
+([DEFECT_076](docs/defects/DEFECT_076_bot_sweep.md)):
+
+- **A bad token in `open_raise` opens nothing.** It opened every hand before.
+- `ExploitativeDecider` applies its adjustment once, not twice.
+- A bot with a strong hand calls when a rule does not let it raise. It went all-in.
+- The trainer stays in its limits, and `lambda: 0` counts as 1.
+- A PokerBench card string that is not ASCII is an error, not a panic.
+- `Terminal::receive_range` reads the input, and `RandomOrdering` can give `Greater`.
+
+Seven faults in the card kernel
+([DEFECT_077](docs/defects/DEFECT_077_card_sweep.md)):
+
+- A damaged `Two` is an error when it loads. It was two blank cards.
+- `Six` and `Seven` give no Razz rank to a hand with the same card twice.
+- `Boxes::are_unique` ignores empty slots. `Boxes::box_up_horizontal` gives
+  `Misaligned` when a card is left over.
+- `UNIQUE_PER_CARD_2_CARD_HANDS` is 51, not 198.
+- `Rank::rank_bit_flags_pretty_format` shows bits.
+- `Cards::as_chunks(0)` and `Cards::by_x(0)` do not panic.
+
+### Removed
+
+- The `regex` dependency. Nothing uses it now.
+
 ## [0.28.3] - 2026-12-31
 
 ### Changed

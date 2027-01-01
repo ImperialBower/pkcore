@@ -1,11 +1,13 @@
 use crate::analysis::gto::combo::Combo;
 use crate::analysis::gto::combo_range::ComboRange;
 use crate::analysis::gto::twos::Twos;
+use crate::rank::Rank;
 use crate::util::Util;
 use crate::{GTO, PKError};
 use std::collections::HashSet;
 use std::fmt::Display;
 use std::str::FromStr;
+use strum::IntoEnumIterator;
 
 /// A collection of Combos, used to represent a player's range.
 ///
@@ -258,36 +260,36 @@ impl Combos {
         }
     }
 
-    fn unwrap_range(range: ComboRange) -> Self {
-        if range.is_empty() {
-            return Combos::from(vec![range.higher]);
+    /// Every combo from one end to the other. The ends must share a suffix, and
+    /// either the high card (`K9s-K6s`) or the gap (`JJ-99`, `97s-64s`).
+    fn unwrap_range(range: ComboRange) -> Result<Self, PKError> {
+        let ComboRange { higher, lower } = range;
+        if higher == lower {
+            return Ok(Combos::from(vec![higher]));
         }
-        if !range.is_aligned() {
-            return Combos::default();
+        if higher.plus || lower.plus || higher.qualifier != lower.qualifier {
+            return Err(PKError::InvalidRangeIndex);
         }
-        if range.are_pocket_pairs() {
-            return range.filter_collection(&Combos::POCKET_PAIRS);
+        let same_high_card = higher.first == lower.first;
+        if !same_high_card && higher.distance_first(&lower) != higher.distance_second(&lower) {
+            return Err(PKError::InvalidRangeIndex);
         }
-        if range.are_suited_connectors() {
-            return range.filter_collection(&Combos::SUITED_CONNECTORS);
-        }
-        if range.are_offsuit_connectors() {
-            return range.filter_collection(&Combos::OFFSUIT_CONNECTORS);
-        }
-        if range.are_connectors() {
-            return range.filter_collection(&Combos::CONNECTORS);
-        }
-        if range.are_ace_x_suited() {
-            return range.filter_collection(&Combos::ACE_X_SUITED_COMBOS);
-        }
-        if range.are_ace_x_offsuit() {
-            return range.filter_collection(&Combos::ACE_X_OFFSUIT_COMBOS);
-        }
-        if range.are_ace_x() {
-            return range.filter_collection(&Combos::ACE_X_COMBOS);
-        }
-
-        Combos::default()
+        // `Rank::iter` goes down from the ace, so the two walks stay in step.
+        let span = |high: Rank, low: Rank| Rank::iter().filter(move |rank| (low..=high).contains(rank));
+        let combo = |first: Rank, second: Rank| Combo {
+            first,
+            second,
+            ..higher
+        };
+        let seconds = span(higher.second, lower.second);
+        Ok(Combos(if same_high_card {
+            seconds.map(|second| combo(higher.first, second)).collect()
+        } else {
+            span(higher.first, lower.first)
+                .zip(seconds)
+                .map(|(first, second)| combo(first, second))
+                .collect()
+        }))
     }
 }
 
@@ -346,7 +348,7 @@ impl FromStr for Combos {
             };
             if c.contains('-') {
                 let combo_range = Combos::range(c)?;
-                let upwrapped_range = Combos::unwrap_range(combo_range);
+                let upwrapped_range = Combos::unwrap_range(combo_range)?;
                 v.extend(upwrapped_range.0);
             } else {
                 let combos = Combos::parse_comma_delimited(c)?;
@@ -488,7 +490,7 @@ mod arrays__ranges__combos_tests {
         // assert!(gto.contains(&Combo::COMBO_KQ));
         // assert!(gto.contains(&Combo::COMBO_QJ));
 
-        let empty_range = Combos::unwrap_range(ComboRange::new(Combo::COMBO_AK, Combo::COMBO_AK));
+        let empty_range = Combos::unwrap_range(ComboRange::new(Combo::COMBO_AK, Combo::COMBO_AK)).unwrap();
         assert_eq!(empty_range.len(), 1);
         //Σ
         // let non_aligned_range = Combos::unwrap_range(Combo::COMBO_AKs, Combo::COMBO_QJo);
@@ -513,7 +515,7 @@ mod arrays__ranges__combos_tests {
             Combo::COMBO_33,
         ]);
 
-        assert_eq!(expected, Combos::unwrap_range(range));
+        assert_eq!(Ok(expected), Combos::unwrap_range(range));
     }
 
     #[test]
@@ -529,7 +531,7 @@ mod arrays__ranges__combos_tests {
             Combo::COMBO_87s,
         ]);
 
-        assert_eq!(expected, Combos::unwrap_range(range));
+        assert_eq!(Ok(expected), Combos::unwrap_range(range));
     }
 
     #[test]
@@ -546,7 +548,7 @@ mod arrays__ranges__combos_tests {
             Combo::COMBO_76o,
         ]);
 
-        assert_eq!(expected, Combos::unwrap_range(range));
+        assert_eq!(Ok(expected), Combos::unwrap_range(range));
     }
 
     #[test]
@@ -555,7 +557,7 @@ mod arrays__ranges__combos_tests {
 
         let expected: Combos = Combos::from(vec![Combo::COMBO_QJ, Combo::COMBO_JT, Combo::COMBO_T9, Combo::COMBO_98]);
 
-        assert_eq!(expected, Combos::unwrap_range(range));
+        assert_eq!(Ok(expected), Combos::unwrap_range(range));
     }
 
     #[test]
@@ -578,7 +580,7 @@ mod arrays__ranges__combos_tests {
 
         assert!(Combo::COMBO_A3s.is_ace_x_suited());
 
-        assert_eq!(expected, Combos::unwrap_range(range));
+        assert_eq!(Ok(expected), Combos::unwrap_range(range));
     }
 
     #[test]
@@ -596,7 +598,7 @@ mod arrays__ranges__combos_tests {
             Combo::COMBO_A6o,
         ]);
 
-        assert_eq!(expected, Combos::unwrap_range(range));
+        assert_eq!(Ok(expected), Combos::unwrap_range(range));
     }
 
     #[test]
@@ -612,6 +614,29 @@ mod arrays__ranges__combos_tests {
             Combo::COMBO_A7,
         ]);
 
-        assert_eq!(expected, Combos::unwrap_range(range));
+        assert_eq!(Ok(expected), Combos::unwrap_range(range));
+    }
+
+    #[test]
+    fn from_str__dash_ranges() {
+        for (range, same_as) in [
+            ("K9s-K6s", "K9s,K8s,K7s,K6s"),
+            ("K6s-K9s", "K9s,K8s,K7s,K6s"),
+            ("QJ-Q9", "QJ,QT,Q9"),
+            ("75o-72o", "75o,74o,73o,72o"),
+            ("97s-64s", "97s,86s,75s,64s"),
+            ("KQs-K9s", "KQs,KJs,KTs,K9s"),
+            ("43s-32s", "43s,32s"),
+        ] {
+            assert_eq!(Combos::from_str(same_as), Combos::from_str(range), "{range}");
+        }
+    }
+
+    /// The two ends must have one shape. An empty range hid the mistake.
+    #[test]
+    fn from_str__dash_range_with_two_shapes_is_an_error() {
+        for range in ["AKs-A2", "AKs-QJo", "AA-KQ", "A5s-KQs", "KQs-J9s", "QQ+-99", "AQs+-ATs"] {
+            assert_eq!(Err(PKError::InvalidRangeIndex), Combos::from_str(range), "{range}");
+        }
     }
 }

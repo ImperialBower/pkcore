@@ -542,6 +542,8 @@ impl From<Combo> for Twos {
             Combo::COMBO_K2s => range!(K2s),
             Combo::COMBO_K2o => range!(K2o),
             Combo::COMBO_K2_PLUS => range!(Kx),
+            Combo::COMBO_K2s_PLUS => range!(K2s+),
+            Combo::COMBO_K2o_PLUS => range!(K2o+),
             Combo::COMBO_QJ => range!(QJ),
             Combo::COMBO_QJs => range!(QJs),
             Combo::COMBO_QJo => range!(QJo),
@@ -600,6 +602,8 @@ impl From<Combo> for Twos {
             Combo::COMBO_Q2s => range!(Q2s),
             Combo::COMBO_Q2o => range!(Q2o),
             Combo::COMBO_Q2_PLUS => range!(Qx),
+            Combo::COMBO_Q2s_PLUS => range!(Q2s+),
+            Combo::COMBO_Q2o_PLUS => range!(Q2o+),
             Combo::COMBO_JT => range!(JT),
             Combo::COMBO_JTs => range!(JTs),
             Combo::COMBO_JTo => range!(JTo),
@@ -652,6 +656,8 @@ impl From<Combo> for Twos {
             Combo::COMBO_J2s => range!(J2s),
             Combo::COMBO_J2o => range!(J2o),
             Combo::COMBO_J2_PLUS => range!(Jx),
+            Combo::COMBO_J2s_PLUS => range!(J2s+),
+            Combo::COMBO_J2o_PLUS => range!(J2o+),
             Combo::COMBO_T9 => range!(T9),
             Combo::COMBO_T9s => range!(T9s),
             Combo::COMBO_T9o => range!(T9o),
@@ -853,7 +859,19 @@ impl From<Combo> for Twos {
             Combo::COMBO_43 => range!(43),
             Combo::COMBO_43s => range!(43s),
             Combo::COMBO_43o => range!(43o),
-            Combo::COMBO_32 | Combo::COMBO_32_PLUS => range!(32),
+            Combo::COMBO_43_PLUS => range!(54+).extend(&range!(43)),
+            Combo::COMBO_43s_PLUS => range!(54s+).extend(&range!(43s)),
+            Combo::COMBO_43o_PLUS => range!(54o+).extend(&range!(43o)),
+            Combo::COMBO_42 => range!(42),
+            Combo::COMBO_42s => range!(42s),
+            Combo::COMBO_42o => range!(42o),
+            Combo::COMBO_42_PLUS => range!(42+),
+            Combo::COMBO_42s_PLUS => range!(42s+),
+            Combo::COMBO_42o_PLUS => range!(42o+),
+            Combo::COMBO_32 => range!(32),
+            Combo::COMBO_32_PLUS => range!(54+).extend(&range!(43)).extend(&range!(32)),
+            Combo::COMBO_32s_PLUS => range!(54s+).extend(&range!(43s)).extend(&range!(32s)),
+            Combo::COMBO_32o_PLUS => range!(54o+).extend(&range!(43o)).extend(&range!(32o)),
             Combo::COMBO_32s => range!(32s),
             Combo::COMBO_32o => range!(32o),
             _ => Twos::default(),
@@ -1249,5 +1267,69 @@ mod arrays__combos__twos_tests {
     #[test]
     fn percentage__empty_range_is_zero() {
         assert!(Twos::default().percentage(&Combo::COMBO_AA).calculate().abs() < f32::EPSILON);
+    }
+
+    /// The hands a token must give, by simple counting.
+    struct Expected;
+
+    impl Expected {
+        const RANKS: [char; 13] = ['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', '4', '3', '2'];
+
+        /// Combo names in `token`, for the ranks at `high` and `low`.
+        fn names(high: usize, low: usize, suffix: &str) -> Vec<String> {
+            let (first, second) = (Self::RANKS[high], Self::RANKS[low]);
+            match suffix {
+                "" if high != low => vec![format!("{first}{second}o"), format!("{first}{second}s")],
+                _ => vec![format!("{first}{second}{suffix}")],
+            }
+        }
+
+        /// What `+` adds: higher pairs, higher connectors, or higher kickers.
+        fn plus(high: usize, low: usize, suffix: &str) -> Vec<String> {
+            let gap = low - high;
+            if gap <= 1 {
+                (0..=high).flat_map(|top| Self::names(top, top + gap, suffix)).collect()
+            } else {
+                (high + 1..=low)
+                    .flat_map(|kicker| Self::names(high, kicker, suffix))
+                    .collect()
+            }
+        }
+
+        fn check(token: &str, mut names: Vec<String>) {
+            let twos = Twos::from_str(token).unwrap();
+            let size = names
+                .iter()
+                .map(|name| Combo::from_str(name).unwrap().total_pairs())
+                .sum::<usize>();
+            let mut found: Vec<String> = twos
+                .to_vec()
+                .into_iter()
+                .map(|two| Combo::from(two).to_string())
+                .collect();
+            found.sort();
+            found.dedup();
+            names.sort();
+            assert_eq!(names, found, "{token}");
+            assert_eq!(size, twos.len(), "{token}");
+        }
+    }
+
+    /// DEFECT_074: `42` and some `+` tokens gave no hands at all.
+    #[test]
+    fn from_str__every_token_gives_its_hands() {
+        for high in 0..13 {
+            for low in high..13 {
+                let suffixes: &[&str] = if high == low { &[""] } else { &["", "s", "o"] };
+                for suffix in suffixes {
+                    let token = format!("{}{}{suffix}", Expected::RANKS[high], Expected::RANKS[low]);
+                    Expected::check(&token, Expected::names(high, low, suffix));
+                    // `AA+` and `AK+` are not tokens: nothing is above them.
+                    if high > 0 || low > 1 {
+                        Expected::check(&format!("{token}+"), Expected::plus(high, low, suffix));
+                    }
+                }
+            }
+        }
     }
 }

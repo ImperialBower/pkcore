@@ -360,10 +360,14 @@ impl Boxes {
     /// # Errors
     ///
     /// `PKError::InvalidLength` if the capacity is zero.
-    /// `PKError::NotEnoughCards` if not enough cards are available.
+    /// `PKError::Misaligned` if the cards do not fill every box.
     pub fn box_up_horizontal(cards: &Cards, box_size: usize) -> Result<Self, PKError> {
         if box_size == 0 {
             return Err(PKError::InvalidLength);
+        }
+
+        if !cards.len().is_multiple_of(box_size) {
+            return Err(PKError::Misaligned);
         }
 
         let number_of_boxes = cards.len() / box_size;
@@ -438,7 +442,8 @@ impl Boxes {
     ///
     #[must_use]
     pub fn are_unique(&self) -> bool {
-        Cards::from(self).len() == self.card_count()
+        let slots = self.0.iter().flat_map(BoxedCards::as_slice);
+        Cards::from(self).len() == slots.filter(|card| card.is_dealt()).count()
     }
 
     /// ```
@@ -805,6 +810,22 @@ impl From<Vec<Vec<Card>>> for Boxes {
 mod arrays__sliced_tests {
     use super::*;
     use crate::util::data::TestData;
+
+    #[test]
+    fn are_unique__ignores_empty_slots() {
+        let mut boxes = Boxes::blanks(2, 2);
+        assert!(boxes.are_unique());
+        boxes.deal(0, Card::ACE_SPADES).unwrap();
+        assert!(boxes.are_unique());
+        boxes.deal(0, Card::ACE_SPADES).unwrap();
+        assert!(!boxes.are_unique());
+    }
+
+    #[test]
+    fn box_up_horizontal__leftover_card_is_an_error() {
+        let cards = Cards::from_str("A♠ K♠ Q♠ J♠ T♠").unwrap();
+        assert_eq!(PKError::Misaligned, Boxes::box_up_horizontal(&cards, 2).unwrap_err());
+    }
 
     #[test]
     fn number_of_dealt_cards() {

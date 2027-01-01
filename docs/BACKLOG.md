@@ -17,9 +17,13 @@
 > - `fn test_` 328, `#[deprecated]` 31, no new code markers, issues unchanged
 >   (#49, #51). No pull request is open.
 >
-> **Bug speedrun:** `src/casino/` is done in `0.28.4`
-> ([DEFECT_073](defects/DEFECT_073_table_engine_sweep.md)). Next areas: the
-> solver, odds and stats, bots, then cards.
+> **Bug speedrun:** all five areas are done in `0.28.4`
+> ([DEFECT_073](defects/DEFECT_073_table_engine_sweep.md),
+> [074](defects/DEFECT_074_solver_range_sweep.md),
+> [075](defects/DEFECT_075_odds_stats_sweep.md),
+> [076](defects/DEFECT_076_bot_sweep.md),
+> [077](defects/DEFECT_077_card_sweep.md)). What is left needs a decision. Each doc
+> has a "Not fixed here" list.
 >
 > Older pass notes are in git history.
 
@@ -90,7 +94,9 @@ Done since last pass: ~~release `0.28.1`~~,
 
 ## Release follow-through
 
-- **`0.28.4` is not released.** It fixes 16 table-engine faults
+- **`0.28.4` is not released.** It fixes 7 card faults (`DEFECT_077`), 7 bot faults (`DEFECT_076`),
+  10 odds and stats faults (`DEFECT_075`),
+  7 range and solver faults (`DEFECT_074`) and 16 table-engine faults
   ([DEFECT_073](defects/DEFECT_073_table_engine_sweep.md)). It changes results,
   not builds: `Dealer` refuses `Ready` during a hand, and Stud and Razz.
 - **`0.28.2` and `0.28.3` are not released.** They have no library change. They

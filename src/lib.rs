@@ -556,7 +556,7 @@ pub const UNIQUE_NON_POCKET_PAIRS: usize = 1_248; // 13 x 6 = 78
 
 pub const UNIQUE_PER_SUIT_2_CARD_HANDS: usize = 585; // TODO: Need to validate
 
-pub const UNIQUE_PER_CARD_2_CARD_HANDS: usize = 198; // 6 + (16 x 12) = 198
+pub const UNIQUE_PER_CARD_2_CARD_HANDS: usize = 51; // one card with each of the other 51
 
 pub const DISTINCT_2_CARD_HANDS: usize = 169;
 
@@ -1621,6 +1621,15 @@ mod lib_tests {
             self.chips += winnings.chips;
             self.chips
         }
+    }
+
+    #[test]
+    fn unique_per_card_2_card_hands_is_one_card_with_each_other() {
+        let with_ace = Cards::deck()
+            .combinations(2)
+            .filter(|pair| pair.contains(&Card::ACE_SPADES))
+            .count();
+        assert_eq!(UNIQUE_PER_CARD_2_CARD_HANDS, with_ace);
     }
 
     #[test]

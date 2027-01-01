@@ -510,7 +510,6 @@ dependencies = [
  "percent-encoding",
  "postcard",
  "rand",
- "regex",
  "serde",
  "serde_yaml_bw",
  "strum",

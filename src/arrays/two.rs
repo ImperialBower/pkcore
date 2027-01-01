@@ -1678,10 +1678,14 @@ impl Two {
     {
         let buf = String::deserialize(deserializer)?;
 
-        match Two::from_str(buf.as_str()) {
-            Ok(two) => Ok([two.first(), two.second()]),
-            Err(_) => Ok([Card::BLANK, Card::BLANK]),
+        // `Two::default` writes two blanks, so it must read them back.
+        if buf == Two::default().to_string() {
+            return Ok([Card::BLANK, Card::BLANK]);
         }
+
+        Two::from_str(buf.as_str())
+            .map(|two| [two.first(), two.second()])
+            .map_err(|_| serde::de::Error::custom(format!("invalid hand: {buf:?}")))
     }
 }
 
@@ -1788,6 +1792,18 @@ mod arrays__two_tests {
     /// **ASIDE** The book is out as
     /// [The Official Dictionary of Poker: Second Edition](https://www.amazon.com/Official-Dictionary-Poker-Second-ebook/dp/B00KJMP6B2?ref_=ast_author_mpb)
     const BIG_SLICK: [Card; 2] = [Card::ACE_DIAMONDS, Card::KING_HEARTS];
+
+    /// `DEFECT_077`: a bad hand used to load as two blanks.
+    #[test]
+    fn deserialize__bad_hand_is_an_error() {
+        for bad in ["\"garbage\"", "\"A♠\"", "\"\"", "\"A♠ __\"", "\"A♠ A♠\""] {
+            assert!(serde_json::from_str::<Two>(bad).is_err(), "{bad}");
+        }
+        for good in [Two::HAND_AS_AH, Two::default()] {
+            let json = serde_json::to_string(&good).unwrap();
+            assert_eq!(good, serde_json::from_str::<Two>(&json).unwrap(), "{json}");
+        }
+    }
 
     /// See `docs/perf/PROFILING.md`: the `Pile::is_dealt` default allocates
     /// twice via `to_vec`, which dominated hand evaluation.

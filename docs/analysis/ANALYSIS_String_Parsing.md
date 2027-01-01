@@ -294,10 +294,11 @@ each shape in turn and keeps the members between the two ends:
 Note that AK counts as both a connector and an ace-x hand, so `AKs-87s` and
 `AKs-ATs` both work.
 
-**When the two ends do not match, the result is empty with no error.**
-`AKs-AJo` (suited to offsuit) parses as `Ok` with zero hands. Spans of other
-shapes, such as `K9s-K6s` (king-x), also come back empty. Check `is_empty()`
-if the input comes from a user.
+A span with the same high card, such as `K9s-K6s` (king-x), works too.
+
+**When the two ends do not match, the result is `InvalidRangeIndex`.** `AKs-AJo`
+(suited to offsuit) is an error. Before `0.28.4` it gave `Ok` with zero hands
+([DEFECT_074](../defects/DEFECT_074_solver_range_sweep.md)).
 
 ### Weighted ranges
 
@@ -366,12 +367,12 @@ the richer of the two. `Twos::from_str` is a short form for tests.
 | `Cards "AsKd9c"` | error | card strings need separators; use `from_pluribus` |
 | `cards!("AS ZZ")` | empty `Cards` | `forgiving_from_str` swallows the error |
 | `Combos "66+ AJo"` | error | spaces are removed; comma is the separator |
-| `Combos "AKs-AJo"` | `Ok`, zero hands | span ends of different shapes |
+| `Combos "AKs-AJo"` | error | span ends of different shapes |
 | `Combos "AA:0.5"` | `AA`, weight lost | use `WeightedCombos` |
 | `Combo "KQ+"` | KQ **and AK** | `+` on a connector climbs both ranks, up to AK |
 | any bad `Combo` | prints to stdout | `println!` in `Combo::from_str` |
 | `Twos "66+,AJo"` | error | `Twos` splits on whitespace only |
 
-Three of these look like defects rather than design: the silent empty span
-(`AKs-AJo`), the `KQ+` climb, and the `println!`. They are recorded here as
+Two of these look like defects rather than design: the `KQ+` climb and the
+`println!`. They are recorded here as
 current behaviour; a fix would be a separate change.

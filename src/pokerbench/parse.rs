@@ -47,19 +47,15 @@ impl PokerBenchParser {
         if cleaned.is_empty() {
             return Ok(Vec::new());
         }
-        if !cleaned.len().is_multiple_of(2) {
+        // The format is ASCII, and only ASCII is safe to cut by byte.
+        if !cleaned.is_ascii() || !cleaned.len().is_multiple_of(2) {
             return Err(PokerBenchError::Card(input.to_string()));
         }
-        let bytes = cleaned.as_bytes();
-        let mut cards = Vec::with_capacity(cleaned.len() / 2);
-        let mut idx = 0;
-        while idx < bytes.len() {
-            let token = &cleaned[idx..idx + 2];
-            let card = Card::from_str(token).map_err(|_| PokerBenchError::Card(token.to_string()))?;
-            cards.push(card);
-            idx += 2;
-        }
-        Ok(cards)
+        (0..cleaned.len())
+            .step_by(2)
+            .map(|start| &cleaned[start..start + 2])
+            .map(|token| Card::from_str(token).map_err(|_| PokerBenchError::Card(token.to_string())))
+            .collect()
     }
 
     /// Parses a list of legal moves, leniently. Tokens are split on `;` or `,`;
@@ -337,6 +333,13 @@ impl PokerBenchParser {
 #[allow(non_snake_case)]
 mod pokerbench__tests {
     use super::*;
+
+    #[test]
+    fn parse_cards_concat__non_ascii_is_an_error() {
+        for input in ["A♠K♥", "é♠", "AsKé", "♠♠"] {
+            assert!(PokerBenchParser::parse_cards_concat(input).is_err(), "{input}");
+        }
+    }
 
     #[test]
     fn poker_bench_parser_is_a_copyable_unit_struct() {

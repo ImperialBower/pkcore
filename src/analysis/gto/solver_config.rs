@@ -12,6 +12,7 @@
 use crate::PKError;
 use crate::analysis::gto::combos::Combos;
 use crate::play::board::Board;
+use std::cmp::Ordering;
 use std::fmt;
 
 // ── CfrVariant ────────────────────────────────────────────────────────────────
@@ -126,7 +127,7 @@ impl Default for CfrVariant {
 ///
 /// - **Role:** value object
 /// - **Invariants:**
-///   - `new` refuses a zero denominator
+///   - `new` and `Deserialize` refuse a zero denominator
 ///
 /// # Examples
 /// ```
@@ -138,10 +139,44 @@ impl Default for CfrVariant {
 /// let third = BetSize::new(1, 3).unwrap();
 /// assert_eq!(third.chips(90), 30);
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(try_from = "BetSizeFields")]
 pub struct BetSize {
     numerator: u32,
     denominator: u32,
+}
+
+/// A [`BetSize`] as it is stored, before the check.
+#[derive(serde::Deserialize)]
+struct BetSizeFields {
+    numerator: u32,
+    denominator: u32,
+}
+
+impl TryFrom<BetSizeFields> for BetSize {
+    type Error = PKError;
+
+    fn try_from(fields: BetSizeFields) -> Result<Self, Self::Error> {
+        Self::new(fields.numerator, fields.denominator)
+    }
+}
+
+/// Smaller bets first. Equal sizes with different fractions (1/2 and 2/4) are
+/// sorted by numerator, to agree with `Eq`.
+impl Ord for BetSize {
+    fn cmp(&self, other: &Self) -> Ordering {
+        let left = u64::from(self.numerator) * u64::from(other.denominator);
+        let right = u64::from(other.numerator) * u64::from(self.denominator);
+        left.cmp(&right)
+            .then(self.numerator.cmp(&other.numerator))
+            .then(self.denominator.cmp(&other.denominator))
+    }
+}
+
+impl PartialOrd for BetSize {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
 }
 
 impl BetSize {
@@ -891,5 +926,25 @@ mod tests {
                 gamma: 2.0
             }
         );
+    }
+
+    #[test]
+    fn bet_size_ord_is_by_size() {
+        assert!(BetSize::third_pot() < BetSize::half_pot());
+        assert!(BetSize::half_pot() < BetSize::pot());
+        assert!(BetSize::pot() < BetSize::one_and_half_pot());
+        assert!(BetSize::one_and_half_pot() < BetSize::two_pot());
+        // 1/2 and 2/4 are one size but not equal, so `Ord` must not say `Equal`.
+        assert_ne!(
+            std::cmp::Ordering::Equal,
+            BetSize::new(1, 2).unwrap().cmp(&BetSize::new(2, 4).unwrap())
+        );
+    }
+
+    #[test]
+    fn bet_size_deserialize_refuses_a_zero_denominator() {
+        assert!(serde_json::from_str::<BetSize>(r#"{"numerator":1,"denominator":0}"#).is_err());
+        let half: BetSize = serde_json::from_str(r#"{"numerator":1,"denominator":2}"#).unwrap();
+        assert_eq!(BetSize::half_pot(), half);
     }
 }

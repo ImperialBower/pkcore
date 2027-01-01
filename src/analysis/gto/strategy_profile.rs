@@ -31,6 +31,7 @@
 //! assert!(!profile.is_empty());
 //! ```
 
+use crate::PKError;
 use crate::analysis::gto::combos::Combos;
 use crate::analysis::gto::game_tree::{GameTree, Node, NodeId, Player};
 use crate::analysis::gto::twos::Twos;
@@ -66,7 +67,22 @@ use std::collections::HashMap;
 /// assert!((freq.as_slice().iter().sum::<f64>() - 1.0).abs() < 1e-9);
 /// ```
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(try_from = "Vec<f64>")]
 pub struct ActionFrequencies(Vec<f64>);
+
+/// Used to load a stored profile. The list must be a probability distribution.
+impl TryFrom<Vec<f64>> for ActionFrequencies {
+    type Error = PKError;
+
+    fn try_from(freqs: Vec<f64>) -> Result<Self, Self::Error> {
+        let in_range = freqs.iter().all(|freq| (0.0..=1.0 + 1e-6).contains(freq));
+        if in_range && (freqs.iter().sum::<f64>() - 1.0).abs() <= 1e-6 {
+            Ok(Self(freqs))
+        } else {
+            Err(PKError::InvalidFrequency)
+        }
+    }
+}
 
 impl ActionFrequencies {
     /// Creates a uniform distribution over `n_actions` actions (each action
@@ -629,5 +645,17 @@ mod tests {
         let (mut profile, _, _, _) = make_profile();
         let root = NodeId::new(0);
         assert!(profile.get_mut(root).is_some());
+    }
+
+    #[test]
+    fn action_frequencies_deserialize_refuses_bad_lists() {
+        for json in ["[]", "[-0.5,1.5]", "[0.0,0.0]", "[0.5,0.2]"] {
+            assert!(serde_json::from_str::<ActionFrequencies>(json).is_err(), "{json}");
+        }
+        let bytes = postcard::to_allocvec(&vec![f64::NAN, 1.0]).unwrap();
+        assert!(postcard::from_bytes::<ActionFrequencies>(&bytes).is_err());
+
+        let good: ActionFrequencies = serde_json::from_str("[0.25,0.75]").unwrap();
+        assert_eq!(&[0.25, 0.75], good.as_slice());
     }
 }
