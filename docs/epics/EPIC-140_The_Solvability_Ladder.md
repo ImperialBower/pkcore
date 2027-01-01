@@ -22,8 +22,7 @@
 - **Proves it:** `cargo run --features full --example variant_ladder`
   prints the table. The Kuhn rung and the Leduc rung must give the same
   information-set counts as `KuhnGame` and `LeducGame`.
-- **Status:** Built in `0.31.0`. Item 4d is open: the band names, and what
-  "optimal" means. See [As built](#as-built) and the
+- **Status:** Complete in `0.31.0`. What "optimal" means is deferred. See [As built](#as-built) and the
   [results](../EPIC-140_RESULTS.md).
 
 ---
@@ -470,7 +469,7 @@ The default ladder, one dial moved at a time from the Kuhn or Leduc rung:
   the commit, the solver, the target and the state limit.
 - [x] **4c.** Write what each dial did to each measure, in plain words.
   Name each rung that went over budget.
-- [ ] **4d.** With the developer, name the bands and say what "optimal"
+- [x] **4d.** *(Three bands are named. "Optimal" is deferred.)* With the developer, name the bands and say what "optimal"
   means, from the numbers in 4b (Open decision 1, option A).
 
 ### Phase 5 — Docs
@@ -483,6 +482,9 @@ The default ladder, one dial moved at a time from the Kuhn or Leduc rung:
 
 ### Deferred
 
+- **What "optimal" means.** Decided 2027-01-01: wait for bigger games. Only one
+  rung is both costly and hidden. See the
+  [results](../EPIC-140_RESULTS.md#no-optimal-yet).
 - **Luck share by total variance.** Split the spread of a hand into the
   part from the deal and the part from the play. Needs chance outcomes
   with stable labels across the tree, which the trait does not give

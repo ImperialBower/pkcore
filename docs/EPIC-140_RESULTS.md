@@ -108,18 +108,23 @@ In plain words:
   learn those.
 - **These are small games.** Nothing here says how hold'em, Omaha or stud behave.
 
-## What the labels show
+## The bands
 
-The `H` part of the label is the hands against `early`.
+The `H` part of the label is the hands against `early`. The labels fall into three
+groups. The names say what a game is like, not how good it is. They are only in
+this document; the code does not use them.
 
-| Labels | Games |
-|---|---|
-| `C4` or `C5`, `H6` or `H7` | Every game with no board card, and Kuhn with one |
-| `C6-H6` | Leduc with one bet a round |
-| `C6` or `C7`, `H4` | Every other Leduc game |
+| Band | Labels | Games |
+|---|---|---|
+| Cheap and hidden | `C4` or `C5`, `H6` or `H7` | Every game with no board card, and Kuhn with one |
+| Costly and hidden | `C6-H6` | Leduc with one bet a round |
+| Costly and exposed | `C6` or `C7`, `H4` | Every other Leduc game |
 
-## Not decided yet
+No game here is `H5`, so the line between hidden and exposed is not exact.
 
-Item 4d: the names of the bands, and what "optimal" means. That is for the
-developer. Leduc with one bet a round stands out: it costs over a million states
-to solve, and it still hides the solver for over a million hands.
+## No "optimal" yet
+
+Decided 2027-01-01: this document does not say which band is best. Only one game is
+both costly and hidden, and one game is not enough for a rule. Also, `early` is a
+weaker player in a bigger game, so part of the fall in `H` may not come from the
+rules. Look again when there are bigger games on the ladder.
