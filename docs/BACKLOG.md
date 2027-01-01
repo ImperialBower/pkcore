@@ -1,29 +1,22 @@
 # Backlog
 
-> Refreshed by the `/backlog` skill on **2026-12-31** (third pass) against
-> `29cbda5a`, pkcore **`0.28.3`** (pushed on `ci/distinct-count`, **no pull
-> request yet**; the latest release is `0.28.1`). `CHANGELOG.md` has no
-> `[Unreleased]` section (house rule). Items tagged 🤖 are machine-proposed —
-> review before adopting. Tech-debt detail lives in
-> [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
+> Refreshed by the `/backlog` skill on **2026-12-31** (fourth pass) against
+> `main` @ `30c7d75f`, pkcore **`0.28.4`** (merged, **not tagged**; the latest
+> release is `0.28.1`). `CHANGELOG.md` has no `[Unreleased]` section (house
+> rule). Items tagged 🤖 are machine-proposed — review before adopting.
+> Tech-debt detail lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 >
-> **What changed since the second pass today (`76e4bfa3`):**
+> **What changed since the third pass today (`29cbda5a`):**
 >
-> - **`0.28.3` runs the 47,008 matchup count with the normal tests.** When it
->   merges, every [RCA_072](defects/RCA_072_preflop_chart_wrong_rows.md#prevention)
->   action is closed.
-> - **`pkgto-web` is on `0.28.1`**, so it has the corrected preflop chart. It is
->   the first consumer to take it.
+> - **The bug speedrun is merged** (PR #201, `0.28.4`): 50 faults in five areas
+>   ([DEFECT_073](defects/DEFECT_073_table_engine_sweep.md),
+>   [074](defects/DEFECT_074_solver_range_sweep.md),
+>   [075](defects/DEFECT_075_odds_stats_sweep.md),
+>   [076](defects/DEFECT_076_bot_sweep.md),
+>   [077](defects/DEFECT_077_card_sweep.md)), each with a root cause analysis. CI
+>   on `main` is green. Each doc has a "Not fixed here" list.
 > - `fn test_` 328, `#[deprecated]` 31, no new code markers, issues unchanged
 >   (#49, #51). No pull request is open.
->
-> **Bug speedrun:** all five areas are done in `0.28.4`
-> ([DEFECT_073](defects/DEFECT_073_table_engine_sweep.md),
-> [074](defects/DEFECT_074_solver_range_sweep.md),
-> [075](defects/DEFECT_075_odds_stats_sweep.md),
-> [076](defects/DEFECT_076_bot_sweep.md),
-> [077](defects/DEFECT_077_card_sweep.md)). What is left needs a decision. Each doc
-> has a "Not fixed here" list.
 >
 > Older pass notes are in git history.
 
@@ -40,13 +33,13 @@ one with `/goal`.
 
 Bugs first, then blockers, then planned EPICs, then debt.
 
-1. **Audit the consumers for `0.28.1`, then bump their pins.** `pkgto-web` is
-   done. `0.28.1` has the chart
-   fix, but `0.28.0` came first, and that breaks code
-   that uses `Pile::add`, `swap` or `the_nuts`, or builds `BetSizings` by name.
-   Run `/audit-release`. The pins are under
-   [Release follow-through](#release-follow-through). `bowery` `main` is on
-   `0.27.1`, but its last tag (`v0.4.0`) is not: publish it, then bump `bower`.
+1. **Release `0.28.4`, then audit the consumers and bump their pins.** Tag
+   `30c7d75f` on `main`; it takes `0.28.2` and `0.28.3` with it. Then run
+   `/audit-release`. `0.28.0` breaks code that uses `Pile::add`, `swap` or
+   `the_nuts`, or builds `BetSizings` by name. Only `pkgto-web` is past it. The
+   pins are under [Release follow-through](#release-follow-through). `bowery`
+   `main` is on `0.27.1`, but its last tag (`v0.4.0`) is not: publish it, then
+   bump `bower`.
 2. **[EPIC-141 — The Sampling Family](epics/EPIC-141_The_Sampling_Family.md)** —
    Planned, not blocked. `pktoy` EPIC-170 waits for it. Then
    **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)**,
@@ -57,8 +50,9 @@ Bugs first, then blockers, then planned EPICs, then debt.
 4. **Fourth-block EPICs** — all still Planned, asked for by bowery:
    [EPIC-120](epics/EPIC-120_Suit_Specific_Ranges.md),
    [EPIC-121](epics/EPIC-121_Hand_Categories.md),
-   [EPIC-122](epics/EPIC-122_Exact_Equity.md). EPIC-122 Phase 4 is the
-   same issue as the 🤖 "sequential seat sampling is not uniform" finding.
+   [EPIC-122](epics/EPIC-122_Exact_Equity.md). `0.28.4`
+   already fixed the bias that EPIC-122 Phase 4 wants to measure (DEFECT_075,
+   fault 1). What is left there is the count of dropped samples.
 5. **[EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Phase 0 is a
    toolchain spike. Independent of the rest.
    [EPIC-125](epics/EPIC-125_Dioxus_Spike.md) is also free to start.
@@ -83,8 +77,8 @@ Bugs first, then blockers, then planned EPICs, then debt.
 12. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
     Phase 0, EPIC-86.
 
-Done since last pass: ~~release `0.28.1`~~,
-~~run the 47,008 count in CI~~ (`0.28.3`). Earlier today: ~~`Bard::contains_blank()`~~ (DEFECT_071),
+Done since last pass: ~~the bug speedrun~~ (`0.28.4`). Earlier today: ~~release `0.28.1`~~,
+~~run the 47,008 count in CI~~ (`0.28.3`), ~~`Bard::contains_blank()`~~ (DEFECT_071),
 ~~the `preflop` example does not save suit twins~~,
 ~~wrong rows in the preflop chart~~ (DEFECT_072),
 ~~`distinct_masked_shus.csv` misses matchups~~ and
@@ -94,7 +88,7 @@ Done since last pass: ~~release `0.28.1`~~,
 
 ## Release follow-through
 
-- **`0.28.4` is not released.** It fixes 9 card faults (`DEFECT_077`), 8 bot faults (`DEFECT_076`),
+- **`0.28.4` is merged, not released.** It fixes 9 card faults (`DEFECT_077`), 8 bot faults (`DEFECT_076`),
   10 odds and stats faults (`DEFECT_075`),
   7 range and solver faults (`DEFECT_074`) and 16 table-engine faults
   ([DEFECT_073](defects/DEFECT_073_table_engine_sweep.md)). It changes results,
@@ -238,6 +232,11 @@ The ones that read as more than cleanup:
 - **🤖 2026-10-17 review, still open** — about 60 findings. The ones that
   change results are fixed in `0.26.1` and `0.26.2` (DEFECT_057 to
   DEFECT_063). (The `HashSet` order issue is fixed in `0.20.9`.)
+- **🤖 Bugs left after the speedrun** (by reading, not proven by a test): Stud and
+  Razz from `Table::from_seats` get bets of 0; the Pluribus export joins all the
+  hands in a log; tight ranges drop odds samples with no report.
+- **Stud and Razz replay stops at 3rd street.** A record of a showdown cannot be
+  replayed.
 - **328 `fn test_` names** in `src/` against the no-prefix house rule.
 - **New: free functions in `src/hand_history/check.rs`** (about 15, all
   private). Named by `DEFECT_051`. Not breaking to move.
@@ -261,6 +260,13 @@ close them.
 
 Not authored by the user. Keep, edit, or delete.
 
+- 🤖 **Do the open prevention rows of RCA_073 to RCA_077.** First: a lint that
+  finds each type that has rules but loads without a check (`RCA_077`, fault 8). Six
+  types had that fault, so `/twice` fits. Next: a full hand with antes and short
+  stacks for each `GameType` (`RCA_073`).
+- 🤖 **Put the breaking fixes in one release** with the deprecated wrappers:
+  `Solver::new` refuses an empty range, `Sqlable::select_all` gives a `Result`,
+  ranges are a checked type, and `SortedHeadsUp::new` refuses a shared card.
 - 🤖 **Make three old `/deconstruct` vector files again** (Razz order, ladder,
   seeded sample). See [`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 - 🤖 **Tag `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`, `v0.25.4`, `v0.27.3`.**
