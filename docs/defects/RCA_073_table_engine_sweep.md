@@ -1,12 +1,12 @@
-# RCA: thirteen small faults in the table engine
+# RCA: sixteen small faults in the table engine
 
-**Defect:** [DEFECT_073](DEFECT_073_table_engine_sweep.md). It held 13 faults at the time. This RCA looks for the causes they share. Faults 14 to 16 were added to the defect after it was written, and are not covered.  
+**Defect:** [DEFECT_073](DEFECT_073_table_engine_sweep.md). It holds 16 faults. This RCA looks for the causes they share. Faults 14 to 16 were added later the same day, as group D.  
 **Date:** 2026-12-31  
-**Fixed by:** `97f11099` 0.28.4: fix 13 table engine faults (`0.28.4`, on `fix/casino-sweep`, not tagged)  
-**Introduced by:** eight commits, see [Why it was made](#why-it-was-made). Five faults are from `b44ed88c` More Games (#97), 2026-05-15  
-**Lived:** 123 to 396 days. All 13 are in `v0.28.1`, the latest release  
+**Fixed by:** `97f11099` 0.28.4: fix 13 table engine faults (`0.28.4`, on `fix/casino-sweep`, not tagged). Faults 14 to 16 by `050639af` 0.28.4: fix who acts first on a tie in Stud and Razz  
+**Introduced by:** eight commits, see [Why it was made](#why-it-was-made). Eight faults are from `b44ed88c` More Games (#97), 2026-05-15  
+**Lived:** 123 to 396 days. All 16 are in `v0.28.1`, the latest release  
 **Found by:** automated review, from 2026-09-12. The bring-in fault (2) and the Razz fault (4) were found during the fix  
-**Cause check:** confirmed by run. The new tests were run on the code of `ff4f83fd`, before the fix: all 14 failed
+**Cause check:** confirmed by run. The new tests were run on the code of `ff4f83fd`, before the fix: all 14 failed. The tests for 14 to 16 were run on `97f11099`: all 3 failed
 
 ## Root cause
 
@@ -17,13 +17,17 @@
    fixed one method at a time, and nothing checks it for every `Table` method.
 3. **Known faults had no test and no deadline.** Eleven of the 13 were in the debt list
    for 73 to 110 days, as text that nobody had proved.
+4. **The written rule was wrong, and the code followed it (14, 15).** The EPICs for
+   Stud and Razz gave a tie rule with no source, and nobody checked it against a
+   rulebook.
 
 ## What happened
 
 The worst two stop a hand. If the ante takes the last chip of a blind, or of the
 low card in Stud, the forced bet fails with `InsufficientChips`. A `PokerSession`
 aborts the hand and fails the same way at the next start, until the button moves. The others give a wrong
-return value, a wrong name for a hand, or a changed table after a refusal. No
+return value, a wrong name for a hand, or a changed table after a refusal. In 14 to
+16 the wrong player acts first in Stud and Razz. No
 report from a real game was found.
 
 ## Timeline
@@ -33,7 +37,7 @@ report from a real game was found.
 | 2025-11-30 | `3f4ddcc7` | `PlayerState` gets an `Ord` that reads only the amount (11) |
 | 2026-02-15 | `674dade2` | `bring_it_in` clears the bet before it checks (8); `reset_state_in_hand` (12). Present here; may be older |
 | 2026-03-05 | `ec08c838` | `n - 1` with no check for 0 (13) |
-| 2026-05-15 | `b44ed88c` | Stud, Razz, antes and limit games (1, 2, 3, 6, 9) |
+| 2026-05-15 | `b44ed88c` | Stud, Razz, antes and limit games (1, 2, 3, 6, 9, 14, 15, 16) |
 | 2026-07-05 | `77a1ee01` | The raise cap turns an all-in into a call (7). Also adds the test for a seat that the ante puts all-in |
 | 2026-08-19 | `1f49da32` | DEFECT_018: the shared 7th-street card (4) |
 | 2026-08-24 | `ba1dd3fc` | The celled table is removed, and a guard on `Ready` with it (5) |
@@ -41,7 +45,8 @@ report from a real game was found.
 | 2026-09-12 | `018f3e26` | Fault 12 is in the debt list |
 | 2026-10-19 | `f39f5d77` | Ten more are in the debt list, from the 2026-10-17 review |
 | 2026-12-19 | `8d82cf61` | Snapshot version 2. Fault 10 can now happen to a real version-1 snapshot |
-| 2026-12-31 | `97f11099` | Fixed |
+| 2026-12-31 | `97f11099` | 1 to 13 fixed |
+| 2026-12-31 | `050639af` | The developer gives the tie rules. 14 to 16 fixed, and the EPICs corrected |
 
 ## Why it was made
 
@@ -73,6 +78,19 @@ draws the card, then calls something that can fail. Origin kind: written wrong.
 **Group C: one-line faults (7, 10 to 13).** The doc or the trait says one thing and
 the code does another. Origin kind: written wrong.
 
+**Group D: who acts first (14 to 16).**
+
+1. Why did a suit decide a Razz tie (15)? Because `EPIC-33` said "Tie break by suit
+   (♠ > ♥ > ♦ > ♣ — inverted from Stud Hi)". The rule is that Razz ignores suits.
+2. Why did equal boards go to the lowest seat (14)? `EPIC-32` said that a suit breaks
+   the tie. The code did not do that, and did not say so. The seat loop starts at seat
+   0 and keeps the first best hand, so the seat number decided.
+3. Why did 2-2-A beat K-K-3 (16)? `visible_strength` sorted all the cards by rank, so
+   the ace was compared before the pair. Its doc said the same: "the four highest
+   ranks (descending) tie-break".
+
+Origin kind: 14 and 15 wrong in the spec; 16 written wrong.
+
 ## Why nothing caught it
 
 | Guard | What it checked then | Why it missed |
@@ -84,6 +102,7 @@ the code does another. Origin kind: written wrong.
 | `restore_rejects_an_unknown_version`, `restore_rejects_a_version_1_snapshot` | The version is refused | They build a `TableState`. They never decode old bytes |
 | `ord_compares_by_variant_then_amount` | Three pairs with different amounts | The equal-amount lines were commented out, and they expected the wrong thing |
 | `assert_eq!(before, t)` tests (`DEFECT_051`, `053`, `055`) | Player actions and `end_hand` | `bring_it_in` and dealing are not in their lists |
+| `razz_bring_in_is_highest_ace_low`, `razz_visible_order_prefers_ace_low` | Who acts first in Razz | No tie in either. No test called `best_visible_hand_seat` for Stud (14 to 16) |
 | Full-hand replay tests (`tests/replay_consistency.rs`) | Many hands in each game | Each player starts with 5,000 chips. The blind games have no ante. So an ante seldom takes the last chip, and never from a blind |
 
 ## Contributing factors
@@ -106,7 +125,8 @@ By reading, not run:
 
 ## The fix against the cause
 
-It removes the 13 faults, not the causes. Two copies of the showdown logic are
+It removes the 16 faults, not causes 1 to 3. Cause 4 is gone for the tie rules: the
+EPICs and the code now say the same. Two copies of the showdown logic are
 still there. Each new refusal test covers one method. A new game can still miss a
 step.
 
@@ -118,7 +138,8 @@ whole table. `/twice` is the right tool for this.
 
 | Action | Cause it stops | Kind | Status |
 |---|---|---|---|
-| A test for each of the 13 faults | The faults | test | done, `97f11099` |
+| A test for each of the 16 faults | The faults | test | done, `97f11099`, `050639af` |
+| For each game rule in an EPIC, name the rulebook and the rule number | 4 | doc | open |
 | One test that plays a full hand with antes and stacks of 1 to 20 chips, for each `GameType`, and checks the chips | 1 | test | open |
 | One table of every `Table` method that can fail, with a bad call for each, and `assert_eq!(before, table)` | 2 | test | open |
 | Make `build_eval_for_seat` read its hand from `river_case_eval_for_variant`, so that there is one copy | 1 | code | open |
