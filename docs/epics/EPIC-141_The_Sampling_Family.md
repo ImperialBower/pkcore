@@ -704,6 +704,8 @@ Where the code differs from the plan above, the code is right.
    Test 4b also runs on Leduc.
 7. **`info_sets_updated` counts the sets that got an update**, also when the
    update is 0.
+8. **Added in `0.30.0`:** `table()` on all four samplers. pktoy EPIC-170 shows one
+   decision's regrets, averaged over many walks, and only `Cfr` had it.
 
 **Measured** (2026-12-31, mean of seeds 1 to 10, published Leduc rules). The full
 tables are in pkdocs `cfr-sampling-reference.md` § 3.8.

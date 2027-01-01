@@ -88,6 +88,22 @@ impl<G: ExtensiveGame> ExternalSampling<G> {
         })
     }
 
+    /// The regrets and strategy sums so far. One run is noisy: only the mean of
+    /// many seeds nears the regrets of vanilla CFR.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::tabular::external_sampling::ExternalSampling;
+    /// use pkcore::games::kuhn::KuhnGame;
+    ///
+    /// assert_eq!(ExternalSampling::new(KuhnGame, 7, false).unwrap().table().len(), 12);
+    /// ```
+    #[must_use]
+    pub fn table(&self) -> &InfoTable<G::InfoSet> {
+        &self.table
+    }
+
     /// One walk for each player. Reports them if `traced`.
     fn iterate(&mut self, traced: bool) -> Vec<WalkTrace> {
         self.iteration += 1;
