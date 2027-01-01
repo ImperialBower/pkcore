@@ -1086,7 +1086,8 @@ impl Table {
     ///   bring-in** acts first. The bring-in seat has effectively
     ///   already acted by posting the forced bet.
     /// - **4th–7th street**: the seat showing the **best visible hand**
-    ///   acts first (pair > high cards; suit breaks rank ties).
+    ///   acts first (pair > high cards). A tie goes to the
+    ///   first seat left of the button; suits never count.
     /// - **Anything else** (e.g. `NewHand`, `Showdown`): falls back to
     ///   position-based UTG so the seam never panics.
     #[must_use]
@@ -1126,13 +1127,25 @@ impl Table {
         }
     }
 
+    /// Every seat with its number, clockwise from the left of the button. The
+    /// button is last.
+    fn seats_left_of_button(&self) -> impl Iterator<Item = (u8, &Seat)> {
+        let size = self.seats.0.len();
+        let first = self.button as usize + 1;
+        (0..size).filter_map(move |step| {
+            let idx = (first + step) % size;
+            Some((u8::try_from(idx).ok()?, self.seats.0.get(idx)?))
+        })
+    }
+
     /// EPIC-32 Phase 5: returns the seat with the strongest visible
     /// hand (`HighStud`) or weakest (`LowRazz`) across all active seats.
     /// `None` if no seat has any face-up cards.
     ///
     /// Strength is a pair-aware ranking on each seat's `up_cards()`:
-    /// quads > trips > two-pair > pair > high cards; rank-then-suit
-    /// breaks ties.
+    /// quads > trips > two-pair > pair > high cards, then rank. Equal hands
+    /// go to the first seat left of the button. Suits never count
+    /// (`DEFECT_073`).
     #[must_use]
     pub fn best_visible_hand_seat(&self, mode: VisibleHandMode) -> Option<u8> {
         // EPIC-32 Phase 12: scope to the upcards visible on the CURRENT
@@ -1147,13 +1160,10 @@ impl Table {
             _ => None,
         };
         let mut best: Option<(u8, u64)> = None;
-        for (idx, seat) in self.seats.0.iter().enumerate() {
+        for (seat_idx, seat) in self.seats_left_of_button() {
             if seat.is_empty() || !seat.is_in_hand() {
                 continue;
             }
-            let Ok(seat_idx) = u8::try_from(idx) else {
-                continue;
-            };
             let mut up: Vec<crate::card::Card> = seat.hand.up_cards().collect();
             if let Some(limit) = up_card_limit {
                 up.truncate(limit);
@@ -1181,7 +1191,8 @@ impl Table {
     /// Pair-aware strength score for an unordered slice of visible cards
     /// (EPIC-32 Phase 5). Higher = stronger. Tier dominates ranks:
     /// quads(7) > trips(6) > two-pair(2) > pair(1) > high card(0). Within a
-    /// tier, the four highest ranks (descending) tie-break.
+    /// tier, the ranks of the larger groups count first, so a pair of kings
+    /// beats a pair of deuces with an ace.
     fn visible_strength(cards: &[Card], ace_low: bool) -> u64 {
         if cards.is_empty() {
             return 0;
@@ -1198,11 +1209,11 @@ impl Table {
             })
             .collect();
 
-        ranks.sort_unstable_by(|a, b| b.cmp(a));
         let mut rank_count: std::collections::HashMap<u8, u8> = std::collections::HashMap::new();
         for &r in &ranks {
             *rank_count.entry(r).or_insert(0) += 1;
         }
+        ranks.sort_unstable_by_key(|rank| std::cmp::Reverse((rank_count.get(rank).copied().unwrap_or(0), *rank)));
         let max_count = rank_count.values().copied().max().unwrap_or(0);
         let pair_count = rank_count.values().filter(|&&v| v == 2).count();
         let tier: u64 = match max_count {
@@ -6113,6 +6124,69 @@ mod casino__table_tests {
         let showdown = table.razz_river_case_eval();
         for seat in 0..8_u8 {
             assert_eq!(showdown.get(seat as usize), Some(&table.build_eval_for_seat(seat)));
+        }
+    }
+
+    /// Gives each seat its upcards, with the button on `button`.
+    fn show_upcards(mut table: Table, button: u8, hands: &[&[Card]]) -> Table {
+        table.button = button;
+        for (seat, cards) in table.seats.0.iter_mut().zip(hands) {
+            for card in *cards {
+                seat.hand.push(*card, Visibility::Up);
+            }
+        }
+        table
+    }
+
+    /// On 4th street and later, equal boards go to the first seat left of the
+    /// button. Suits never count.
+    #[test]
+    fn best_visible_hand_seat__tie_goes_left_of_the_button() {
+        let hands: [&[Card]; 3] = [
+            &[Card::KING_SPADES, Card::NINE_SPADES],
+            &[Card::KING_HEARTS, Card::NINE_HEARTS],
+            &[Card::KING_CLUBS, Card::NINE_CLUBS],
+        ];
+        for (button, expected) in [(0, 1), (1, 2), (2, 0)] {
+            let stud = show_upcards(make_three_player_stud_table(), button, &hands);
+            assert_eq!(Some(expected), stud.best_visible_hand_seat(VisibleHandMode::HighStud));
+
+            let razz = show_upcards(make_three_player_razz_table(), button, &hands);
+            assert_eq!(Some(expected), razz.best_visible_hand_seat(VisibleHandMode::LowRazz));
+        }
+    }
+
+    /// The pair counts before the side card.
+    #[test]
+    fn best_visible_hand_seat__higher_pair_beats_a_higher_kicker() {
+        let hands: [&[Card]; 3] = [
+            &[Card::ACE_SPADES, Card::DEUCE_SPADES, Card::DEUCE_HEARTS],
+            &[Card::KING_SPADES, Card::KING_HEARTS, Card::TREY_CLUBS],
+            &[Card::NINE_CLUBS, Card::EIGHT_CLUBS, Card::FOUR_CLUBS],
+        ];
+        let table = show_upcards(make_three_player_stud_table(), 0, &hands);
+
+        assert_eq!(Some(1), table.best_visible_hand_seat(VisibleHandMode::HighStud));
+    }
+
+    /// Razz ignores suits for the bring-in: a tie goes left of the button.
+    #[test]
+    fn third_street_extreme_upcard_seat__razz_tie_goes_left_of_the_button() {
+        let hands: [&[Card]; 3] = [&[Card::KING_SPADES], &[Card::KING_HEARTS], &[Card::KING_CLUBS]];
+        for (button, expected) in [(0, 1), (1, 2), (2, 0)] {
+            let table = show_upcards(make_three_player_razz_table(), button, &hands);
+            assert_eq!(Some(expected), table.third_street_extreme_upcard_seat(true));
+        }
+    }
+
+    /// Stud Hi does use suits for the bring-in: the lowest suit pays, whoever
+    /// has the button.
+    #[test]
+    fn third_street_extreme_upcard_seat__stud_tie_goes_to_the_lowest_suit() {
+        let hands: [&[Card]; 3] = [&[Card::DEUCE_SPADES], &[Card::DEUCE_CLUBS], &[Card::DEUCE_HEARTS]];
+        for button in 0..3 {
+            let table = show_upcards(make_three_player_stud_table(), button, &hands);
+            assert_eq!(Some(1), table.third_street_extreme_upcard_seat(false));
         }
     }
 

@@ -955,7 +955,7 @@ emits-on-error = ["HandAborted", "ResetTable", "DeckPassesAudit", "NotEnoughCard
 # fails-with = "HandInProgress"
 #
 # [[transitions.preconditions]]
-# doc = "every seat that owes the small blind, the big blind or the bring-in has chips to post it"
+# doc = "every seat that owes the small blind, the big blind or the bring-in has chips to post it, or the ante put it all-in"
 # fails-with = "InsufficientChips"
 #
 # [[transitions.preconditions]]
@@ -997,7 +997,7 @@ class = "entropy"
 # fails-with = "HandInProgress"
 #
 # [[transitions.preconditions]]
-# doc = "every seat that owes the small blind, the big blind or the bring-in has chips to post it"
+# doc = "every seat that owes the small blind, the big blind or the bring-in has chips to post it, or the ante put it all-in"
 # fails-with = "InsufficientChips"
 #
 # [[transitions.preconditions]]
@@ -1030,7 +1030,7 @@ emits-on-error = ["HandAborted", "ResetTable", "DeckPassesAudit", "NotEnoughCard
 # fails-with = "HandInProgress"
 #
 # [[transitions.preconditions]]
-# doc = "every seat that owes the small blind, the big blind or the bring-in has chips to post it"
+# doc = "every seat that owes the small blind, the big blind or the bring-in has chips to post it, or the ante put it all-in"
 # fails-with = "InsufficientChips"
 #
 # [[transitions.preconditions]]

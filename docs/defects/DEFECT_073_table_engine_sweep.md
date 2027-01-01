@@ -1,12 +1,13 @@
-# Defect: thirteen small faults in the table engine
+# Defect: sixteen small faults in the table engine
 
 **File:** `docs/defects/DEFECT_073_table_engine_sweep.md`  
 **Date:** 2026-12-31  
 **Severity:** Medium — two of them stop a hand from starting  
 **Status:** Fixed in `0.28.4`  
-**Fixed in:** `0.28.4` (not yet committed)  
+**Fixed in:** `0.28.4` (1 to 13 in `97f11099`; 14 to 16 not yet committed)  
 **Found by:** automated review, in [`TECHNICAL_DEBT.md`](../TECHNICAL_DEBT.md);
-the Razz fault was found while checking the others
+the bring-in fault, two Razz faults and the pair fault were found while checking the others  
+**Root cause analysis:** [RCA_073](RCA_073_table_engine_sweep.md)
 
 ---
 
@@ -30,6 +31,9 @@ that failed before its fix.
 | 11 | `PlayerState` `Ord` said that different states with one amount are equal | `state.rs` | `ord_agrees_with_eq` |
 | 12 | `reset_state_in_hand` made all-in seats owe an action | `seats.rs` | `reset_state_in_hand__keeps_an_all_in_seat` |
 | 13 | `next_occupied_seat_after(start, 0)` panicked | `table.rs` | `next_occupied_seat_after__zero_steps_is_the_start` |
+| 14 | On 4th street and later, equal boards went to the lowest seat number, not to the first seat left of the button | `best_visible_hand_seat` | `best_visible_hand_seat__tie_goes_left_of_the_button` |
+| 15 | In Razz, a suit broke a tie for the bring-in. Razz ignores suits | `third_street_extreme_upcard_seat` | `third_street_extreme_upcard_seat__razz_tie_goes_left_of_the_button` |
+| 16 | The side card counted before the pair, so 2-2-A acted before K-K-3 in Stud | `visible_strength` | `best_visible_hand_seat__higher_pair_beats_a_higher_kicker` |
 
 ---
 
@@ -45,6 +49,9 @@ Most fixes check before they change anything. The ones that made a choice:
   `razz_from_seats`.
 - **5:** the seat does not have to ask again. `start_hand` deals in every seat
   that has chips.
+- **14 and 15:** the developer gave the rule on 2026-12-31. Suits count only for
+  the Stud bring-in, where the lowest suit pays. All other ties go to the first
+  seat left of the button. EPIC-32 and EPIC-33 said suit, and are corrected.
 - **11:** the betting rules in `state.rs` compare amounts now, so they do the
   same as before.
 
@@ -52,9 +59,6 @@ Most fixes check before they change anything. The ones that made a choice:
 
 ## Not fixed here
 
-- **Ties for first to act in Stud and Razz** go to the lowest seat number.
-  EPIC-32 says that the suit breaks the tie. This changes the order of play, so
-  it needs a decision.
 - **Stud and Razz replay** still stops at 3rd street. That is a feature.
 - **Not proven:** a showdown with a seat whose cards cannot be read, a table with
   more than 16 seats, and `u8` seat numbers that do not fit. No way to reach them

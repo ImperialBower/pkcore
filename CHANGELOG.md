@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-Thirteen faults in the table engine
+Sixteen faults in the table engine
 ([DEFECT_073](docs/defects/DEFECT_073_table_engine_sweep.md)):
 
 - **A hand starts when the ante takes the last chip of a blind**, or of the seat
@@ -23,6 +23,11 @@ Thirteen faults in the table engine
   seat with chips.
 - **`Dealer::start_hand` refuses Stud and Razz** (`InvalidAction`). It dealt them a
   flop. Use `PokerSession`.
+- **Stud and Razz ask the right player first.** On 4th street and later, equal
+  boards go to the first seat left of the button, not the lowest seat number. A
+  higher pair beats a higher side card: 2-2-A acted before K-K-3.
+- **Razz ignores suits for the bring-in.** A tie goes to the first seat left of
+  the button. Stud still uses the lowest suit.
 - `act_all_in` returns the chips committed when a raise cap turns it into a call.
 - A refused `bring_it_in` or `deal_card_to_seat` changes nothing.
 - `restore` reads the version first, so an old snapshot gives `SnapshotVersion`,

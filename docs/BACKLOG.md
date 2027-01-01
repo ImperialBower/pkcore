@@ -90,7 +90,7 @@ Done since last pass: ~~release `0.28.1`~~,
 
 ## Release follow-through
 
-- **`0.28.4` is not released.** It fixes 13 table-engine faults
+- **`0.28.4` is not released.** It fixes 16 table-engine faults
   ([DEFECT_073](defects/DEFECT_073_table_engine_sweep.md)). It changes results,
   not builds: `Dealer` refuses `Ready` during a hand, and Stud and Razz.
 - **`0.28.2` and `0.28.3` are not released.** They have no library change. They

@@ -124,8 +124,9 @@ impl Table {
 
     /// Posts the stud bring-in (EPIC-32 Phase 4). Dispatches on
     /// `game.family()`:
-    /// - `StudHi`: lowest 3rd-street upcard pays.
-    /// - `Razz`: highest 3rd-street upcard pays (EPIC-33).
+    /// - `StudHi`: lowest 3rd-street upcard pays. The lowest suit breaks a tie.
+    /// - `Razz`: highest 3rd-street upcard pays (EPIC-33). A tie goes to the
+    ///   first seat left of the button.
     /// - Other families: returns `PKError::InvalidAction`.
     ///
     /// Uses only the **first** upcard in dealing order per seat (the
@@ -170,14 +171,14 @@ impl Table {
         // scans highest and ranks the ace low, but keeping the axes separate
         // means a deuce-to-seven variant (highest, ace-high) stays expressible.
         let ace_low = self.game.family().ranks_ace_low();
+        // Stud breaks a tie by suit. Razz ignores suits, so there the scan
+        // order decides: the first seat left of the button (`DEFECT_073`).
+        let suits_count = !matches!(self.game.family(), GameFamily::Razz);
         let mut best: Option<(u8, u8, u8)> = None;
-        for (idx, seat) in self.seats.0.iter().enumerate() {
+        for (seat_idx, seat) in self.seats_left_of_button() {
             if seat.is_empty() || !seat.is_in_hand() {
                 continue;
             }
-            let Ok(seat_idx) = u8::try_from(idx) else {
-                continue;
-            };
             // First up-tagged card in dealing order.
             let Some(hole_card) = seat.hand.iter().find(|hc| hc.is_up()) else {
                 continue;
@@ -190,7 +191,7 @@ impl Table {
                 card.get_rank() as u8
             };
 
-            let suit = card.get_suit() as u8;
+            let suit = if suits_count { card.get_suit() as u8 } else { 0 };
             let candidate = (seat_idx, rank_key, suit);
             match best {
                 None => best = Some(candidate),
