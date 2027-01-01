@@ -4,9 +4,10 @@
 **Date:** 2026-12-31  
 **Severity:** High — fault 1 gives wrong odds with no error  
 **Status:** Fixed in `0.28.4`  
-**Fixed in:** `0.28.4` (not yet committed)  
+**Fixed in:** `0.28.4` (`e8117676`; PFR in `3a018691`)  
 **Found by:** automated review, in [`TECHNICAL_DEBT.md`](../TECHNICAL_DEBT.md);
-faults 4 and 5 were found while fixing 3
+faults 4 and 5 were found while fixing 3  
+**Root cause analysis:** [RCA_075](RCA_075_odds_stats_sweep.md)
 
 ---
 

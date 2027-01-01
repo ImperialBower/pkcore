@@ -1,11 +1,12 @@
-# Defect: seven faults in the card kernel
+# Defect: eight faults in the card kernel
 
 **File:** `docs/defects/DEFECT_077_card_sweep.md`  
 **Date:** 2026-12-31  
 **Severity:** Medium — bad input was accepted with no error  
 **Status:** Fixed in `0.28.4`  
-**Fixed in:** `0.28.4` (not yet committed)  
-**Found by:** automated review, in [`TECHNICAL_DEBT.md`](../TECHNICAL_DEBT.md)
+**Fixed in:** `0.28.4` (`e8117676`; 8 not yet committed)  
+**Found by:** automated review, in [`TECHNICAL_DEBT.md`](../TECHNICAL_DEBT.md)  
+**Root cause analysis:** [RCA_077](RCA_077_card_sweep.md)
 
 ---
 
@@ -20,8 +21,9 @@
 | 5 | `UNIQUE_PER_CARD_2_CARD_HANDS` was 198, the count for a rank. It is 51 | `lib.rs` | `unique_per_card_2_card_hands_is_one_card_with_each_other` |
 | 6 | `Rank::rank_bit_flags_pretty_format` showed a decimal number, not bits | `rank.rs` | `rank_bit_flags_pretty_format__shows_bits` |
 | 7 | `Cards::as_chunks(0)` and `by_x(0)` on no cards stopped the program | `cards.rs` | `a_chunk_size_of_zero_does_not_panic` |
+| 8 | A `Five` with the same card twice loaded with no error. Found by [RCA_077](RCA_077_card_sweep.md) | `five.rs` | `deserialize__repeated_card_is_an_error` |
 
-Faults 1 and 7 are the same kind as EPIC-88: bad input must be an error.
+Faults 1, 7 and 8 are the same kind as EPIC-88: bad input must be an error.
 
 ## Not fixed here
 

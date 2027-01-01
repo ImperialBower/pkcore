@@ -4,9 +4,10 @@
 **Date:** 2026-12-31  
 **Severity:** Medium — some ranges silently lost hands, so odds and solves that used them were wrong  
 **Status:** Fixed in `0.28.4`  
-**Fixed in:** `0.28.4` (not yet committed)  
+**Fixed in:** `0.28.4` (`e8117676`)  
 **Found by:** automated review, in [`TECHNICAL_DEBT.md`](../TECHNICAL_DEBT.md);
-faults 1 and 2 were found by a check of every range token
+faults 1 and 2 were found by a check of every range token  
+**Root cause analysis:** [RCA_074](RCA_074_solver_range_sweep.md)
 
 ---
 

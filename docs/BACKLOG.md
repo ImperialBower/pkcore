@@ -94,7 +94,7 @@ Done since last pass: ~~release `0.28.1`~~,
 
 ## Release follow-through
 
-- **`0.28.4` is not released.** It fixes 7 card faults (`DEFECT_077`), 7 bot faults (`DEFECT_076`),
+- **`0.28.4` is not released.** It fixes 8 card faults (`DEFECT_077`), 8 bot faults (`DEFECT_076`),
   10 odds and stats faults (`DEFECT_075`),
   7 range and solver faults (`DEFECT_074`) and 16 table-engine faults
   ([DEFECT_073](defects/DEFECT_073_table_engine_sweep.md)). It changes results,

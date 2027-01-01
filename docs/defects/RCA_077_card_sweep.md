@@ -88,7 +88,7 @@ Origin kind: 3 made wrong later, by `a4ae57ba`; all others written wrong.
 
 | Where I looked | Result |
 |---|---|
-| `Five` | **Live, run.** Five cards with `A♠` twice load with no error. `Three`, `Four`, `Six` and `Seven` cannot be loaded, so they are safe |
+| `Five` | **Fixed after this RCA**, as fault 8. Found by a run. Five cards with `A♠` twice loaded with no error. `Three`, `Four`, `Six` and `Seven` cannot be loaded, so they are safe |
 | `BoxedCards::from_str` | Turns a bad card into an empty slot. Known, in the debt list |
 | `HUPResult` and `SortedHeadsUp` suit shifts | An error becomes a default value (`src/analysis/store/db/hup.rs:608`, `:661`, `:668`). By reading. Likely cannot happen with a real hand |
 | `POSSIBLE_UNIQUE_HOLDEM_HUP_MATCHUPS` | Counts each matchup twice. Known, needs a decision |
@@ -96,8 +96,8 @@ Origin kind: 3 made wrong later, by `a4ae57ba`; all others written wrong.
 
 ## The fix against the cause
 
-It removes the seven faults, not the causes. Cause 1 shows again in this same fix:
-`Two` is right now, and `Five` still loads a hand with a repeated card.
+It removes the seven faults, not the causes. Cause 1 showed again in this same fix:
+`Two` was right, and `Five` still loaded a hand with a repeated card. This RCA found it.
 
 This is at least the third time for "fixed here, not in the copy": `EPIC-88`, then
 `DEFECT_048`, and the two copies of the showdown code in

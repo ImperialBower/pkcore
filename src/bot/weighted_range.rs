@@ -214,7 +214,13 @@ impl<'de> Deserialize<'de> for WeightedRange {
             }
         }
 
-        d.deserialize_any(WRVisitor)
+        let weighted = d.deserialize_any(WRVisitor)?;
+        for entry in &weighted.combos {
+            if Combos::from_str(&entry.range).is_err() {
+                return Err(de::Error::custom(format!("invalid range: {:?}", entry.range)));
+            }
+        }
+        Ok(weighted)
     }
 }
 
@@ -398,6 +404,17 @@ impl WeightedRange {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `DEFECT_076`
+    #[test]
+    fn deserialize_a_broken_range_is_an_error() {
+        for bad in [r#""QQ+, AKx9""#, r#"["QQ+", "AKx9:0.5"]"#, r#"{"combos": ["AKx9"]}"#] {
+            assert!(serde_json::from_str::<WeightedRange>(bad).is_err(), "{bad}");
+        }
+        for good in [r#""""#, r#""QQ+, AKs""#, r#"["QQ+", {"JJ-99": 0.5}]"#] {
+            assert!(serde_json::from_str::<WeightedRange>(good).is_ok(), "{good}");
+        }
+    }
 
     #[test]
     fn to_combos_drops_zero_frequency_entries() {

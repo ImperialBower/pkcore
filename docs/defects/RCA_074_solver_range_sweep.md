@@ -83,7 +83,7 @@ Origin kind: written wrong, all seven.
 |---|---|
 | `Twos::from(Combo)` | **The catch-all arm is still there** (`src/analysis/gto/twos.rs:877`). The new test covers it, the compiler does not |
 | `Three`, `Four`, `Two` and `Seatbit` `From` | The same `_ => default()` arm. Likely harmless for blanks, not checked further |
-| `Five` | **Live, run.** Its `Deserialize` is derived. A hand with `A♠` twice loads with no error |
+| `Five` | Its `Deserialize` was derived, so a hand with `A♠` twice loaded. Found by a run, fixed as `DEFECT_077` fault 8 |
 | `Solver::new`, `new_turn` | Still accept an empty range. Known, in the defect doc |
 
 ## The fix against the cause

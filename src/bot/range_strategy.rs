@@ -11,7 +11,7 @@ use crate::analysis::gto::weighted_combos::WeightedCombos;
 use crate::arrays::two::Two;
 use crate::bot::betting_strategy::Percentage;
 use crate::cards::Cards;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 // ── RangeStrategy ─────────────────────────────────────────────────────────────
 
@@ -29,6 +29,7 @@ use serde::{Deserialize, Serialize};
 /// - **Role:** value object
 /// - **Invariants:**
 ///   - `postflop_cbet_frequency` is in 0..=100
+///   - `Deserialize` refuses a range that does not parse
 ///
 /// # Examples
 ///
@@ -41,10 +42,13 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RangeStrategy {
     /// Hands the bot open-raises with from any position.
+    #[serde(deserialize_with = "RangeStrategy::deserialize_range")]
     pub open_raise: String,
     /// Hands the bot 3-bets with when facing an open raise.
+    #[serde(deserialize_with = "RangeStrategy::deserialize_range")]
     pub three_bet: String,
     /// Hands the bot calls a 3-bet with.
+    #[serde(deserialize_with = "RangeStrategy::deserialize_range")]
     pub call_three_bet: String,
     /// How often the bot continuation-bets on the flop after raising preflop,
     /// expressed as a whole-number percentage in `0..=100`.
@@ -52,6 +56,14 @@ pub struct RangeStrategy {
 }
 
 impl RangeStrategy {
+    fn deserialize_range<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
+        let range = String::deserialize(deserializer)?;
+        if !range.trim().is_empty() && range.parse::<WeightedCombos>().is_err() {
+            return Err(serde::de::Error::custom(format!("invalid range: {range:?}")));
+        }
+        Ok(range)
+    }
+
     /// Creates a `RangeStrategy` with explicit values.
     ///
     /// # Examples
@@ -307,6 +319,19 @@ impl RangeStrategy {
 mod bot__range_strategy_tests {
     use super::*;
     use std::str::FromStr;
+
+    /// `DEFECT_076`: a typo used to load, and made an opponent's range any hand.
+    #[test]
+    fn deserialize__a_broken_range_is_an_error() {
+        let good = serde_json::to_value(RangeStrategy::new("QQ+, JJ:0.7", "", "KK", 50)).unwrap();
+        assert!(serde_json::from_value::<RangeStrategy>(good.clone()).is_ok());
+        for field in ["open_raise", "three_bet", "call_three_bet"] {
+            let mut bad = good.clone();
+            bad[field] = "QQ+, AKx9".into();
+            let error = serde_json::from_value::<RangeStrategy>(bad).unwrap_err();
+            assert!(error.to_string().contains("AKx9"), "{field}: {error}");
+        }
+    }
 
     /// A range that does not parse folds every hand, so each shipped one must parse.
     #[test]

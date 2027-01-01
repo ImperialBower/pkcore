@@ -88,15 +88,15 @@ written wrong for the cap, and made wider later by `9afddb83`.
 
 | Where I looked | Result |
 |---|---|
-| `RangeModel::villain_range` | **Live, run.** A broken range for an opponent gives `PlayerSpec::Random`, which is any hand. It is the same fault as 1, on the other side of the table (`src/bot/range_model.rs:92`, `:243`) |
-| `WeightedRange::from_flat`, and loading from YAML | **Live.** They accept any text. The error shows only when a hand is played |
+| `RangeModel::villain_range` | **Fixed after this RCA**, as fault 8, for bot files. A broken range for an opponent gives `PlayerSpec::Random`, which is any hand. It is the same fault as 1, on the other side of the table (`src/bot/range_model.rs:92`, `:243`) |
+| `WeightedRange::from_flat`, `RangeStrategy::new` | **Live.** They accept any text in code. Loading a file is fixed |
 | `Two::from_pluribus` with `♠` | Safe, run. It gives an error |
 | Other `None` cases of `sized_raise_to` and `sized_bet_amount` | Safe, by reading. They fold, check or go on to the call rule |
 
 ## The fix against the cause
 
-Cause 1 is gone for the bot's own range and for the all-in. It is still there for an
-opponent's range. Cause 2 is gone for this pair: the wrapper turns the knob off.
+Cause 1 is gone for the bot's own range and for the all-in. For an
+opponent's range it is gone for bot files, and still there for a range set in code. Cause 2 is gone for this pair: the wrapper turns the knob off.
 Cause 3 is still there. The two functions have tests now, and still no caller.
 
 ## Prevention
@@ -105,7 +105,7 @@ Cause 3 is still there. The two functions have tests now, and still no caller.
 |---|---|---|---|
 | `every_shipped_range_parses` | 1 | test | done, `e8117676` |
 | `the_adjustment_is_applied_once` | 2 | test | done, `e8117676` |
-| Check each range when a profile loads, and refuse a broken one | 1 | code | open |
+| Check each range when a profile loads, and refuse a broken one | 1 | code | done, fault 8 |
 | Let `raise_bounds` say why: an enum with `ShortStack`, `Capped`, `NotReopened` in place of `None`. This breaks callers | 1 | type | open |
 | Run the legal-action test for Limit, Pot-Limit and three or more seats, and refuse an all-in when the bot has a full raise behind and a rule stops it | 1 | test | open |
 | Remove `receive_range` and `RandomOrdering`, or give them a caller | 3 | code | open |

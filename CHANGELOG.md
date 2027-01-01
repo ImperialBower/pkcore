@@ -69,20 +69,23 @@ Ten faults in odds, stats and stores
 - `Pluribus::from_str` refuses a damaged line, and `read_in_log` reports a file it
   cannot read (`InvalidIO`).
 
-Seven faults in the bot layer
+Eight faults in the bot layer
 ([DEFECT_076](docs/defects/DEFECT_076_bot_sweep.md)):
 
 - **A bad token in `open_raise` opens nothing.** It opened every hand before.
+- **A bot file with a broken range does not load.** `RangeStrategy` and
+  `WeightedRange` check their ranges. Before, the typo gave an opponent any hand.
 - `ExploitativeDecider` applies its adjustment once, not twice.
 - A bot with a strong hand calls when a rule does not let it raise. It went all-in.
 - The trainer stays in its limits, and `lambda: 0` counts as 1.
 - A PokerBench card string that is not ASCII is an error, not a panic.
 - `Terminal::receive_range` reads the input, and `RandomOrdering` can give `Greater`.
 
-Seven faults in the card kernel
+Eight faults in the card kernel
 ([DEFECT_077](docs/defects/DEFECT_077_card_sweep.md)):
 
 - A damaged `Two` is an error when it loads. It was two blank cards.
+- A `Five` with the same card twice is an error when it loads.
 - `Six` and `Seven` give no Razz rank to a hand with the same card twice.
 - `Boxes::are_unique` ignores empty slots. `Boxes::box_up_horizontal` gives
   `Misaligned` when a card is left over.
