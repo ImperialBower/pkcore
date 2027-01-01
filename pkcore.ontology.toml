@@ -39,6 +39,14 @@ ref = "games::leduc"
 why = "Leduc hold'em, a separate toy game with its own rules"
 
 [[not-this-kernel]]
+ref = "games::ladder"
+why = "a toy game whose rules are dials; Kuhn and Leduc are two settings of it"
+
+[[not-this-kernel]]
+ref = "games::measure"
+why = "the size of a toy game and one strategy against another; no table rule"
+
+[[not-this-kernel]]
 ref = "games::extensive"
 why = "a trait and an exact best response for the toy games; no table rule"
 
