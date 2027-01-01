@@ -712,7 +712,16 @@ impl Table {
         }
 
         let name = format!("{game} Table");
-        let betting = game.betting();
+        // `GameType` has no bet sizes. Limit Hold'em takes them from the big
+        // blind: a small bet of one, a big bet of two (`DEFECT_073`).
+        let betting = match (game, game.betting()) {
+            (GameType::LimitHoldem, BettingStructure::FixedLimit { raise_cap, .. }) => BettingStructure::FixedLimit {
+                small_bet: forced.big_blind,
+                big_bet: forced.big_blind.saturating_mul(2),
+                raise_cap,
+            },
+            (_, betting) => betting,
+        };
 
         Table {
             id,
@@ -785,12 +794,16 @@ impl Table {
         self.seats.count_occupied() as usize
     }
 
-    /// Returns the index of the Nth occupied seat after `start`, wrapping.
+    /// Returns the index of the Nth occupied seat after `start`, wrapping. Zero
+    /// steps is `start` itself.
     #[must_use]
     pub fn next_occupied_seat_after(&self, start: u8, n: usize) -> u8 {
         let size = self.seats.0.len();
         if size == 0 {
             return 0;
+        }
+        if n == 0 {
+            return start;
         }
         let occupied: Vec<u8> = (1..=size)
             .filter_map(|step| {
@@ -1073,7 +1086,8 @@ impl Table {
     ///   bring-in** acts first. The bring-in seat has effectively
     ///   already acted by posting the forced bet.
     /// - **4th–7th street**: the seat showing the **best visible hand**
-    ///   acts first (pair > high cards; suit breaks rank ties).
+    ///   acts first (pair > high cards). A tie goes to the
+    ///   first seat left of the button; suits never count.
     /// - **Anything else** (e.g. `NewHand`, `Showdown`): falls back to
     ///   position-based UTG so the seam never panics.
     #[must_use]
@@ -1113,13 +1127,25 @@ impl Table {
         }
     }
 
+    /// Every seat with its number, clockwise from the left of the button. The
+    /// button is last.
+    fn seats_left_of_button(&self) -> impl Iterator<Item = (u8, &Seat)> {
+        let size = self.seats.0.len();
+        let first = self.button as usize + 1;
+        (0..size).filter_map(move |step| {
+            let idx = (first + step) % size;
+            Some((u8::try_from(idx).ok()?, self.seats.0.get(idx)?))
+        })
+    }
+
     /// EPIC-32 Phase 5: returns the seat with the strongest visible
     /// hand (`HighStud`) or weakest (`LowRazz`) across all active seats.
     /// `None` if no seat has any face-up cards.
     ///
     /// Strength is a pair-aware ranking on each seat's `up_cards()`:
-    /// quads > trips > two-pair > pair > high cards; rank-then-suit
-    /// breaks ties.
+    /// quads > trips > two-pair > pair > high cards, then rank. Equal hands
+    /// go to the first seat left of the button. Suits never count
+    /// (`DEFECT_073`).
     #[must_use]
     pub fn best_visible_hand_seat(&self, mode: VisibleHandMode) -> Option<u8> {
         // EPIC-32 Phase 12: scope to the upcards visible on the CURRENT
@@ -1134,13 +1160,10 @@ impl Table {
             _ => None,
         };
         let mut best: Option<(u8, u64)> = None;
-        for (idx, seat) in self.seats.0.iter().enumerate() {
+        for (seat_idx, seat) in self.seats_left_of_button() {
             if seat.is_empty() || !seat.is_in_hand() {
                 continue;
             }
-            let Ok(seat_idx) = u8::try_from(idx) else {
-                continue;
-            };
             let mut up: Vec<crate::card::Card> = seat.hand.up_cards().collect();
             if let Some(limit) = up_card_limit {
                 up.truncate(limit);
@@ -1168,7 +1191,8 @@ impl Table {
     /// Pair-aware strength score for an unordered slice of visible cards
     /// (EPIC-32 Phase 5). Higher = stronger. Tier dominates ranks:
     /// quads(7) > trips(6) > two-pair(2) > pair(1) > high card(0). Within a
-    /// tier, the four highest ranks (descending) tie-break.
+    /// tier, the ranks of the larger groups count first, so a pair of kings
+    /// beats a pair of deuces with an ace.
     fn visible_strength(cards: &[Card], ace_low: bool) -> u64 {
         if cards.is_empty() {
             return 0;
@@ -1185,11 +1209,11 @@ impl Table {
             })
             .collect();
 
-        ranks.sort_unstable_by(|a, b| b.cmp(a));
         let mut rank_count: std::collections::HashMap<u8, u8> = std::collections::HashMap::new();
         for &r in &ranks {
             *rank_count.entry(r).or_insert(0) += 1;
         }
+        ranks.sort_unstable_by_key(|rank| std::cmp::Reverse((rank_count.get(rank).copied().unwrap_or(0), *rank)));
         let max_count = rank_count.values().copied().max().unwrap_or(0);
         let pair_count = rank_count.values().filter(|&&v| v == 2).count();
         let tier: u64 = match max_count {
@@ -2004,12 +2028,17 @@ impl Table {
         seat_number: u8,
         visibility: Visibility,
     ) -> Result<bool, PKError> {
-        let card = self.deck.draw_one()?;
-        self.log(TableAction::Dealt(seat_number, Bard::from(&card)));
+        // `DEFECT_073`: check the seat first, so a refusal draws no card.
         let seat = self.seats.get_seat_mut(seat_number).ok_or(PKError::InvalidSeatNumber)?;
+        if !seat.cards.as_slice().contains(&Card::BLANK) {
+            return Err(PKError::NoBlankSlots);
+        }
+        let card = self.deck.draw_one()?;
         seat.cards.deal(card)?;
         seat.hand.push(card, visibility);
-        Ok(seat.cards.is_dealt())
+        let is_dealt = seat.cards.is_dealt();
+        self.log(TableAction::Dealt(seat_number, Bard::from(&card)));
+        Ok(is_dealt)
     }
 
     /// Deals Stud 3rd street to every active seat (EPIC-32 Phase 3):
@@ -2274,12 +2303,14 @@ impl Table {
     /// # Errors
     ///
     /// - `PKError::InvalidAction` if the hand is already over.
+    /// - `PKError::ActionIsntFinished` if betting is not complete. The table is
+    ///   left untouched.
     pub fn bring_it_in(&mut self) -> Result<usize, PKError> {
         if self.is_game_over() {
             return Err(PKError::InvalidAction);
         }
-        self.bet = 0;
         let collected = self.seats.bring_it_in()?;
+        self.bet = 0;
         self.raise_increment = 0;
         // EPIC-30 Phase 2: reset per-street raise counter at the street
         // boundary so Fixed-Limit raise-cap accounting starts fresh on the
@@ -2766,10 +2797,7 @@ impl Table {
         let Some(seat) = self.seats.get_seat(seat_number) else {
             return Eval::default();
         };
-        if !seat.cards.is_dealt() {
-            return Eval::default();
-        }
-        let Ok(seven) = Seven::try_from(seat.cards.cards()) else {
+        let Ok(seven) = self.stud_showdown_seven(seat) else {
             return Eval::default();
         };
         Eval::from_seven_razz(&seven).unwrap_or_default()
@@ -3271,6 +3299,7 @@ impl Table {
     /// assert!(Table::restore(&[0xff, 0xff, 0xff]).is_err());
     /// ```
     pub fn restore(bytes: &[u8]) -> Result<Self, PKError> {
+        TableState::check_version(bytes)?;
         let state: TableState = postcard::from_bytes(bytes).map_err(|_| PKError::SnapshotCorrupt)?;
         Table::try_from(&state)
     }
@@ -6039,4 +6068,127 @@ mod casino__table_tests {
     }
 
     // endregion EPIC-83 Phase 3
+
+    // region DEFECT_073: the table engine sweep
+
+    #[test]
+    fn bring_it_in__refusal_changes_nothing() {
+        let mut table = make_three_player_table();
+        table.act_forced_bets().unwrap();
+        table.deal_cards_to_seats().unwrap();
+        let before = table.clone();
+
+        assert_eq!(Err(PKError::ActionIsntFinished), table.bring_it_in());
+        assert_eq!(before, table);
+    }
+
+    #[test]
+    fn deal_card_to_seat__refusal_keeps_the_card_in_the_deck() {
+        let mut table = make_two_player_table();
+        let before = table.clone();
+        assert_eq!(Err(PKError::InvalidSeatNumber), table.deal_card_to_seat(9));
+        assert_eq!(before, table);
+
+        table.deal_cards_to_seats().unwrap();
+        let before = table.clone();
+        assert_eq!(Err(PKError::NoBlankSlots), table.deal_card_to_seat(0));
+        assert_eq!(before, table);
+    }
+
+    #[test]
+    fn next_occupied_seat_after__zero_steps_is_the_start() {
+        assert_eq!(1, make_three_player_table().next_occupied_seat_after(1, 0));
+    }
+
+    /// The hand named in the result, which also places the odd chip, must
+    /// count the shared 7th-street card, as the showdown itself does.
+    #[test]
+    fn build_eval_for_seat__razz_counts_the_community_card() {
+        let seats = Seats::new(
+            (0..8)
+                .map(|i| Seat::new(Player::new_with_chips(format!("P{i}"), 10_000)))
+                .collect(),
+        );
+        let mut table = Table::razz_from_seats(seats, 2, 5, 20, 40).unwrap();
+        table.act_forced_bets().unwrap();
+        table.deal_stud_3rd_street().unwrap();
+        for street in [
+            GamePhase::Stud4th,
+            GamePhase::Stud5th,
+            GamePhase::Stud6th,
+            GamePhase::Stud7th,
+        ] {
+            table.deal_stud_street(street).unwrap();
+        }
+
+        let showdown = table.razz_river_case_eval();
+        for seat in 0..8_u8 {
+            assert_eq!(showdown.get(seat as usize), Some(&table.build_eval_for_seat(seat)));
+        }
+    }
+
+    /// Gives each seat its upcards, with the button on `button`.
+    fn show_upcards(mut table: Table, button: u8, hands: &[&[Card]]) -> Table {
+        table.button = button;
+        for (seat, cards) in table.seats.0.iter_mut().zip(hands) {
+            for card in *cards {
+                seat.hand.push(*card, Visibility::Up);
+            }
+        }
+        table
+    }
+
+    /// On 4th street and later, equal boards go to the first seat left of the
+    /// button. Suits never count.
+    #[test]
+    fn best_visible_hand_seat__tie_goes_left_of_the_button() {
+        let hands: [&[Card]; 3] = [
+            &[Card::KING_SPADES, Card::NINE_SPADES],
+            &[Card::KING_HEARTS, Card::NINE_HEARTS],
+            &[Card::KING_CLUBS, Card::NINE_CLUBS],
+        ];
+        for (button, expected) in [(0, 1), (1, 2), (2, 0)] {
+            let stud = show_upcards(make_three_player_stud_table(), button, &hands);
+            assert_eq!(Some(expected), stud.best_visible_hand_seat(VisibleHandMode::HighStud));
+
+            let razz = show_upcards(make_three_player_razz_table(), button, &hands);
+            assert_eq!(Some(expected), razz.best_visible_hand_seat(VisibleHandMode::LowRazz));
+        }
+    }
+
+    /// The pair counts before the side card.
+    #[test]
+    fn best_visible_hand_seat__higher_pair_beats_a_higher_kicker() {
+        let hands: [&[Card]; 3] = [
+            &[Card::ACE_SPADES, Card::DEUCE_SPADES, Card::DEUCE_HEARTS],
+            &[Card::KING_SPADES, Card::KING_HEARTS, Card::TREY_CLUBS],
+            &[Card::NINE_CLUBS, Card::EIGHT_CLUBS, Card::FOUR_CLUBS],
+        ];
+        let table = show_upcards(make_three_player_stud_table(), 0, &hands);
+
+        assert_eq!(Some(1), table.best_visible_hand_seat(VisibleHandMode::HighStud));
+    }
+
+    /// Razz ignores suits for the bring-in: a tie goes left of the button.
+    #[test]
+    fn third_street_extreme_upcard_seat__razz_tie_goes_left_of_the_button() {
+        let hands: [&[Card]; 3] = [&[Card::KING_SPADES], &[Card::KING_HEARTS], &[Card::KING_CLUBS]];
+        for (button, expected) in [(0, 1), (1, 2), (2, 0)] {
+            let table = show_upcards(make_three_player_razz_table(), button, &hands);
+            assert_eq!(Some(expected), table.third_street_extreme_upcard_seat(true));
+        }
+    }
+
+    /// Stud Hi does use suits for the bring-in: the lowest suit pays, whoever
+    /// has the button.
+    #[test]
+    fn third_street_extreme_upcard_seat__stud_tie_goes_to_the_lowest_suit() {
+        let hands: [&[Card]; 3] = [&[Card::DEUCE_SPADES], &[Card::DEUCE_CLUBS], &[Card::DEUCE_HEARTS]];
+        for button in 0..3 {
+            let table = show_upcards(make_three_player_stud_table(), button, &hands);
+            assert_eq!(Some(1), table.third_street_extreme_upcard_seat(false));
+        }
+    }
+
+    // endregion DEFECT_073
 }

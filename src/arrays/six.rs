@@ -105,6 +105,9 @@ impl FromStr for Six {
 
 impl HandRanker for Six {
     fn razz_hand_rank_and_hand(&self) -> (CaliforniaHandRank, Five) {
+        if !self.is_dealt() {
+            return (CaliforniaHandRank::from(NO_RAZZ_HAND_RANK_VALUE), Five::default());
+        }
         let mut best_hrv: CaliforniaHandRankValue = NO_RAZZ_HAND_RANK_VALUE;
         let mut best_hand = Five::default();
 
@@ -199,6 +202,22 @@ mod arrays__six_tests {
     use super::*;
     use crate::analysis::class::HandRankClass;
     use crate::analysis::name::HandRankName;
+
+    #[test]
+    fn razz__a_repeated_card_has_no_rank() {
+        let six = Six::from([
+            Card::ACE_SPADES,
+            Card::ACE_SPADES,
+            Card::DEUCE_CLUBS,
+            Card::TREY_CLUBS,
+            Card::FOUR_CLUBS,
+            Card::FIVE_CLUBS,
+        ]);
+        assert_eq!(
+            (NO_RAZZ_HAND_RANK_VALUE, Five::default()),
+            six.razz_hand_rank_value_and_hand()
+        );
+    }
 
     /// See `docs/perf/PROFILING.md`: the `Pile::is_dealt` default allocates
     /// twice via `to_vec`, which dominated hand evaluation.

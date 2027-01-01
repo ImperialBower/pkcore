@@ -1442,7 +1442,7 @@ macro_rules! range {
     };
 
     (QJ+) => {
-        Twos::from($crate::analysis::gto::ACE_JACK.to_vec()).extend(
+        Twos::from($crate::analysis::gto::ACE_KING.to_vec()).extend(
             &Twos::from($crate::analysis::gto::KING_QUEEN.to_vec()).extend(
                 &Twos::from($crate::analysis::gto::QUEEN_JACK.to_vec())
             )
@@ -1567,7 +1567,7 @@ macro_rules! range {
     };
 
     (QJs+) => {
-        Twos::from($crate::analysis::gto::ACE_JACK_SUITED.to_vec()).extend(
+        Twos::from($crate::analysis::gto::ACE_KING_SUITED.to_vec()).extend(
             &Twos::from($crate::analysis::gto::KING_QUEEN_SUITED.to_vec()).extend(
                 &Twos::from($crate::analysis::gto::QUEEN_JACK_SUITED.to_vec())
             )
@@ -1692,7 +1692,7 @@ macro_rules! range {
     };
 
     (QJo+) => {
-        Twos::from($crate::analysis::gto::ACE_JACK_OFFSUIT.to_vec()).extend(
+        Twos::from($crate::analysis::gto::ACE_KING_OFFSUIT.to_vec()).extend(
             &Twos::from($crate::analysis::gto::KING_QUEEN_OFFSUIT.to_vec()).extend(
                 &Twos::from($crate::analysis::gto::QUEEN_JACK_OFFSUIT.to_vec())
             )

@@ -75,9 +75,9 @@ pub struct PlayerStats {
     /// Per-position action histograms indexed by `Position as usize - 1`.
     pub by_position: [ActionCounts; POSITION_COUNT],
 
-    /// Hands where the player had a chance to be the preflop raiser.
+    /// Hands where the player acted preflop, so could have raised.
     pub pfr_opportunities: u64,
-    /// Hands where the player raised preflop.
+    /// Hands where the player raised preflop: an open, a 3-bet or any later raise.
     pub pfr_count: u64,
     /// Hands where the player faced a single open raise preflop.
     pub three_bet_opportunities: u64,
@@ -372,16 +372,9 @@ impl StatsRegistry {
 
         let seat_to_pos = hand.positions();
 
-        // Hands dealt + PFR opportunity per seated player with an id.
-        for (seat, id) in &seat_to_id {
-            let stats = self.players.entry(*id).or_default();
-            stats.hands_dealt += 1;
-            // Every dealt player who acts preflop has a PFR opportunity by
-            // convention (BB has the option to raise their own blind).
-            if hand.streets.is_some() {
-                stats.pfr_opportunities += 1;
-            }
-            let _ = seat; // suppress unused warning when seat isn't otherwise needed
+        // Hands dealt per seated player with an id.
+        for id in seat_to_id.values() {
+            self.players.entry(*id).or_default().hands_dealt += 1;
         }
 
         let Some(streets) = &hand.streets else {
@@ -451,8 +444,13 @@ impl StatsRegistry {
         let mut open_raiser_seat: Option<u8> = None;
         let mut last_raiser_seat: Option<u8> = None;
         let mut acted_voluntarily: HashSet<u8> = HashSet::new();
+        let mut raised: HashSet<u8> = HashSet::new();
+        let mut faced_raise: HashSet<u8> = HashSet::new();
+        let mut faced_three_bet: HashSet<u8> = HashSet::new();
+        let mut street_bet = StreetBet::default();
 
         for action in actions {
+            let is_raise = street_bet.is_raise(action);
             if action.action == ActionType::Post {
                 continue;
             }
@@ -467,15 +465,18 @@ impl StatsRegistry {
                 PlayerStats::increment(&mut stats.by_position[*pos as usize - 1], &action.action);
             }
 
-            // First voluntary action by this seat this preflop street defines
-            // their VPIP/3-bet/4-bet opportunity.
+            // A chance to 3-bet or 4-bet is one action that faces that bet, once
+            // per hand.
             let first_action = acted_voluntarily.insert(seat);
             if first_action {
-                match raises_seen {
-                    2 => stats.three_bet_opportunities += 1,
-                    3 => stats.four_bet_opportunities += 1,
-                    _ => {}
-                }
+                // The BB has one too: they can raise their own blind.
+                stats.pfr_opportunities += 1;
+            }
+            if raises_seen == 2 && faced_raise.insert(seat) {
+                stats.three_bet_opportunities += 1;
+            }
+            if raises_seen == 3 && faced_three_bet.insert(seat) {
+                stats.four_bet_opportunities += 1;
             }
 
             if first_action
@@ -488,9 +489,11 @@ impl StatsRegistry {
             }
 
             match action.action {
-                ActionType::Raise => {
-                    if raises_seen == 1 {
+                ActionType::Raise | ActionType::AllIn if is_raise => {
+                    if raised.insert(seat) {
                         stats.pfr_count += 1;
+                    }
+                    if raises_seen == 1 {
                         open_raiser_seat = Some(seat);
                     } else if raises_seen == 2 {
                         stats.three_bet_count += 1;
@@ -502,13 +505,13 @@ impl StatsRegistry {
                             let prev_stats = self.players.entry(prev_id).or_default();
                             prev_stats.fold_to_three_bet_opportunities += 1;
                         }
-                    } else if raises_seen >= 3 {
+                    } else if raises_seen == 3 {
                         stats.four_bet_count += 1;
                     }
                     raises_seen += 1;
                     last_raiser_seat = Some(seat);
                 }
-                ActionType::Fold if raises_seen >= 3 && Some(seat) == open_raiser_seat => {
+                ActionType::Fold if raises_seen == 3 && Some(seat) == open_raiser_seat => {
                     stats.fold_to_three_bet_count += 1;
                 }
                 _ => {}
@@ -541,7 +544,10 @@ impl StatsRegistry {
         // fold-to-cbet opportunity.
         let mut faced_cbet: HashSet<u8> = HashSet::new();
 
+        let mut street_bet = StreetBet::default();
+
         for action in actions {
+            let is_raise = street_bet.is_raise(action);
             let seat = action.seat;
             let Some(id) = seat_to_id.get(&seat).copied() else {
                 continue;
@@ -585,6 +591,12 @@ impl StatsRegistry {
                 ActionType::Check if first_action && !someone_bet => {
                     checked_first.insert(seat);
                 }
+                ActionType::Raise | ActionType::AllIn if someone_bet => {
+                    // `remove`: one check-raise per street.
+                    if is_raise && checked_first.remove(&seat) {
+                        stats.check_raise_count += 1;
+                    }
+                }
                 ActionType::Bet | ActionType::AllIn => {
                     // Anyone who checked before this bet now has a check-raise opportunity.
                     if !someone_bet {
@@ -596,9 +608,6 @@ impl StatsRegistry {
                         }
                     }
                     someone_bet = true;
-                }
-                ActionType::Raise if checked_first.contains(&seat) => {
-                    stats.check_raise_count += 1;
                 }
                 _ => {}
             }
@@ -619,7 +628,10 @@ impl StatsRegistry {
         let mut checked_first: HashSet<u8> = HashSet::new();
         let mut someone_bet = false;
 
+        let mut street_bet = StreetBet::default();
+
         for action in actions {
+            let is_raise = street_bet.is_raise(action);
             let seat = action.seat;
             let Some(id) = seat_to_id.get(&seat).copied() else {
                 continue;
@@ -635,6 +647,12 @@ impl StatsRegistry {
                 ActionType::Check if first_action && !someone_bet => {
                     checked_first.insert(seat);
                 }
+                ActionType::Raise | ActionType::AllIn if someone_bet => {
+                    // `remove`: one check-raise per street.
+                    if is_raise && checked_first.remove(&seat) {
+                        stats.check_raise_count += 1;
+                    }
+                }
                 ActionType::Bet | ActionType::AllIn => {
                     if !someone_bet {
                         for &cseat in &checked_first {
@@ -645,9 +663,6 @@ impl StatsRegistry {
                         }
                     }
                     someone_bet = true;
-                }
-                ActionType::Raise if checked_first.contains(&seat) => {
-                    stats.check_raise_count += 1;
                 }
                 _ => {}
             }
@@ -782,6 +797,26 @@ impl PlayerStats {
 }
 
 // ── Tests ──────────────────────────────────────────────────────────────────
+
+/// The bet to match on one street, used to tell an all-in raise from an all-in
+/// for less.
+#[derive(Default)]
+struct StreetBet(f64);
+
+impl StreetBet {
+    /// Takes the next action of the street. `true` if it goes over the bet to
+    /// match. With no amount on record, an all-in counts as a raise.
+    fn is_raise(&mut self, action: &Action) -> bool {
+        match action.action {
+            ActionType::Fold | ActionType::Check | ActionType::Call => false,
+            ActionType::Post | ActionType::Bet | ActionType::Raise | ActionType::AllIn => {
+                let over = action.action == ActionType::Raise || action.amount.is_none_or(|to| to > self.0);
+                self.0 = self.0.max(action.amount.unwrap_or_default());
+                over
+            }
+        }
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -1560,5 +1595,126 @@ mod tests {
         assert_eq!(1, r.get(p0).expect("p0 ingested").hands_dealt);
         assert_eq!(1, r.get(p3).expect("p3 ingested").hands_dealt);
         assert_eq!(1, r.get(p5).expect("p5 ingested").hands_dealt);
+    }
+
+    /// `build_simple_hand` with other preflop actions after the blinds, and a flop.
+    struct Line;
+
+    impl Line {
+        /// Stats for the button, small blind and big blind.
+        fn stats(preflop: &[(u8, ActionType, f64)], flop: &[(u8, ActionType, f64)]) -> [PlayerStats; 3] {
+            let ids = [id(), id(), id()];
+            let mut hand = build_simple_hand(ids[0], ids[1], ids[2]);
+            let actions = |line: &[(u8, ActionType, f64)]| -> Vec<Action> {
+                line.iter()
+                    .map(|(seat, kind, to)| act(*seat, Some(ids[*seat as usize]), kind.clone(), Some(*to)))
+                    .collect()
+            };
+            let streets = hand.streets.as_mut().unwrap();
+            let street = streets.preflop.as_mut().unwrap();
+            street.actions.truncate(2);
+            street.actions.extend(actions(preflop));
+            streets.flop = Some(FlopStreet {
+                cards: "9♣ 6♦ 5♥".to_string(),
+                actions: actions(flop),
+                pot: None,
+            });
+            hand.results = None;
+            let mut registry = StatsRegistry::new();
+            registry.ingest_hand(&hand);
+            ids.map(|id| registry.get(id).unwrap().clone())
+        }
+    }
+
+    #[test]
+    fn preflop_all_in_over_the_bet_is_a_raise() {
+        use ActionType::{AllIn, Check, Fold};
+        let [btn, sb, bb] = Line::stats(&[(0, AllIn, 1000.0), (1, Fold, 0.0), (2, AllIn, 800.0)], &[]);
+        assert_eq!(1, btn.pfr_count);
+        assert_eq!(1, sb.three_bet_opportunities);
+        assert_eq!(1, bb.three_bet_opportunities);
+        assert_eq!(0, bb.three_bet_count, "an all-in for less is a call");
+
+        // The shover is the preflop aggressor on the flop.
+        let [btn, _, _] = Line::stats(&[(0, AllIn, 1000.0), (1, Fold, 0.0)], &[(0, Check, 0.0)]);
+        assert_eq!(1, btn.cbet_opportunities);
+    }
+
+    #[test]
+    fn four_bet_count_is_never_more_than_its_chances() {
+        use ActionType::{Call, Fold, Raise};
+        let [btn, sb, bb] = Line::stats(
+            &[
+                (0, Raise, 300.0),
+                (1, Raise, 900.0),
+                (2, Fold, 0.0),
+                (0, Raise, 2000.0),
+                (1, Raise, 4000.0),
+                (0, Fold, 0.0),
+            ],
+            &[],
+        );
+        assert_eq!((1, 1), (btn.four_bet_count, btn.four_bet_opportunities));
+        assert_eq!(
+            (0, 0),
+            (sb.four_bet_count, sb.four_bet_opportunities),
+            "that is a 5-bet"
+        );
+        assert_eq!((0, 1), (bb.four_bet_count, bb.four_bet_opportunities));
+        assert_eq!(1, btn.fold_to_three_bet_opportunities);
+        assert_eq!(0, btn.fold_to_three_bet_count, "the button folded to a 5-bet");
+
+        // A limp, then a raise over a raise.
+        let [btn, _, _] = Line::stats(
+            &[(0, Call, 100.0), (1, Fold, 0.0), (2, Raise, 400.0), (0, Raise, 1000.0)],
+            &[],
+        );
+        assert_eq!((1, 1), (btn.three_bet_count, btn.three_bet_opportunities));
+    }
+
+    /// A 3-bet, a 4-bet and a raise after a limp each count, once per hand.
+    #[test]
+    fn pfr_counts_any_preflop_raise_once_per_hand() {
+        use ActionType::{Call, Fold, Raise};
+        let line = [
+            (0, Raise, 300.0),
+            (1, Raise, 900.0),
+            (2, Fold, 0.0),
+            (0, Raise, 2000.0),
+            (1, Call, 2000.0),
+        ];
+        let [btn, sb, bb] = Line::stats(&line, &[]);
+        assert_eq!([1, 1, 0], [&btn, &sb, &bb].map(|stats| stats.pfr_count));
+
+        let line = [(0, Call, 100.0), (1, Fold, 0.0), (2, Raise, 400.0), (0, Raise, 1000.0)];
+        let [btn, _, bb] = Line::stats(&line, &[]);
+        assert_eq!([1, 1], [&btn, &bb].map(|stats| stats.pfr_count));
+        assert_eq!([1, 1], [btn.pfr_opportunities, bb.pfr_opportunities]);
+    }
+
+    /// The big blind who wins a walk had no chance to raise.
+    #[test]
+    fn pfr_opportunity_needs_an_action() {
+        use ActionType::Fold;
+        let [btn, sb, bb] = Line::stats(&[(0, Fold, 0.0), (1, Fold, 0.0)], &[]);
+        assert_eq!([1, 1, 0], [btn, sb, bb].map(|stats| stats.pfr_opportunities));
+    }
+
+    #[test]
+    fn check_raise_counts_once_and_counts_an_all_in() {
+        use ActionType::{AllIn, Bet, Call, Check, Raise};
+        let preflop = [(0, Call, 100.0), (1, Call, 50.0), (2, Check, 0.0)];
+        let after_bet = |rest: &[(u8, ActionType, f64)]| {
+            let mut flop = vec![(1, Check, 0.0), (2, Bet, 100.0)];
+            flop.extend_from_slice(rest);
+            let [_, sb, _] = Line::stats(&preflop, &flop);
+            (sb.check_raise_count, sb.check_raise_opportunities)
+        };
+        assert_eq!(
+            (1, 1),
+            after_bet(&[(1, Raise, 300.0), (2, Raise, 500.0), (1, Raise, 700.0)])
+        );
+        assert_eq!((1, 1), after_bet(&[(1, AllIn, 900.0)]));
+        assert_eq!((0, 1), after_bet(&[(1, AllIn, 60.0)]), "an all-in for less is a call");
     }
 }

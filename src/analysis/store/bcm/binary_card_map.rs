@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::error::Error;
 use std::fs::File;
-use std::io::{BufReader, BufWriter, Read, Write};
+use std::io::{BufRead, BufReader, BufWriter, Read, Write};
 
 /// Loads the Binary Card Map from a file; see [`SevenFiveBCM::load_rank_map`].
 ///
@@ -211,7 +211,7 @@ impl SevenFiveBCM {
     /// # Errors
     ///
     /// Returns [`PKError::BcmUnavailable`] if the file cannot be opened or the zstd
-    /// stream cannot be decoded — most commonly because `generated/bcm.zst` is
+    /// stream cannot be decoded or stops in the middle of a record — most commonly because `generated/bcm.zst` is
     /// self-generated data absent from a published-crate install.
     ///
     /// # Examples
@@ -233,11 +233,17 @@ impl SevenFiveBCM {
             log::error!("BCM zstd decode failed for {path}: {e}");
             PKError::BcmUnavailable
         })?;
+        let damaged = |e: std::io::Error| {
+            log::error!("BCM file {path} is damaged: {e}");
+            PKError::BcmUnavailable
+        };
         let mut reader = BufReader::new(decoder);
 
         let mut m = HashMap::new();
         let mut buf = [0u8; 18];
-        while reader.read_exact(&mut buf).is_ok() {
+        // The file must end between two records. Any other end is a damaged file.
+        while !reader.fill_buf().map_err(damaged)?.is_empty() {
+            reader.read_exact(&mut buf).map_err(damaged)?;
             let (mut lo, mut hi) = ([0u8; 8], [0u8; 8]);
             lo.copy_from_slice(&buf[0..8]);
             hi.copy_from_slice(&buf[8..16]);
@@ -362,13 +368,13 @@ impl Sqlable<SevenFiveBCM, Bard> for SevenFiveBCM {
     }
 
     fn insert(conn: &Connection, bcm: &SevenFiveBCM) -> rusqlite::Result<bool> {
-        let mut stmt = conn.prepare("INSERT INTO bcm (bc, best, rank) VALUES (:bc, :best, :rank)")?;
-        stmt.execute(named_params! {
+        let mut stmt = conn.prepare("INSERT OR IGNORE INTO bcm (bc, best, rank) VALUES (:bc, :best, :rank)")?;
+        let inserted = stmt.execute(named_params! {
             ":bc": bcm.bc.as_u64(),
             ":best": bcm.best.as_u64(),
             ":rank": u64::from(bcm.rank)
         })?;
-        Ok(true)
+        Ok(inserted == 1)
     }
 
     /// Inserts each record in turn and returns how many were written. A
@@ -621,5 +627,34 @@ mod analysis__store__bcm__binary_card_map_tests {
     #[test]
     fn sqlable__select_all__empty_table() {
         assert!(SevenFiveBCM::select_all(&bcm_conn()).is_empty());
+    }
+
+    /// A file that stops early must not load as a smaller map.
+    #[test]
+    fn load_rank_map__cut_off_file_is_err() {
+        let path = std::env::temp_dir().join(format!("pkcore_bcm_{}.zst", std::process::id()));
+        let load = |bytes: &[u8]| {
+            std::fs::write(&path, bytes).unwrap();
+            SevenFiveBCM::load_rank_map(path.to_str().unwrap()).map(|map| map.len())
+        };
+        let records: Vec<u8> = (0u8..36).collect();
+        let whole = zstd::stream::encode_all(records.as_slice(), 0).unwrap();
+        let half_record = zstd::stream::encode_all(&records[..23], 0).unwrap();
+
+        assert_eq!(Ok(2), load(&whole));
+        assert_eq!(Err(PKError::BcmUnavailable), load(&half_record));
+        assert_eq!(Err(PKError::BcmUnavailable), load(&whole[..whole.len() - 4]));
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn insert__twice_is_not_an_error() {
+        let conn = Connection::open_in_memory().unwrap();
+        SevenFiveBCM::create_table(&conn).unwrap();
+        let bcm = SevenFiveBCM::try_from(Cards::from_str("A♠ K♠ Q♠ J♠ T♠").unwrap().to_vec()).unwrap();
+
+        assert_eq!(Ok(true), SevenFiveBCM::insert(&conn, &bcm));
+        assert_eq!(Ok(false), SevenFiveBCM::insert(&conn, &bcm));
+        assert_eq!(Ok(0), SevenFiveBCM::insert_many(&conn, vec![&bcm]));
     }
 }

@@ -5,8 +5,9 @@
 //! from [`Dealer`](crate::casino::dealer::Dealer).
 //!
 //! [`PokerSession`] wraps a [`Table`] and orchestrates the hand lifecycle —
-//! dealing, street progression, and session management (eliminating busted players,
-//! advancing the button). It exposes two APIs:
+//! dealing, street progression, and session management. Between hands, the caller
+//! calls `eliminate_busted` and `advance_button`; no hand method does it for you.
+//! It exposes two APIs:
 //!
 //! - **Step-by-step** (`start_hand` / `next_actor` / `apply_action` / `end_hand`) —
 //!   for web apps that receive one player action per HTTP or WebSocket message.
@@ -972,14 +973,8 @@ impl PokerSession {
     ///   [`SNAPSHOT_VERSION`]. Checked before anything else is read.
     /// - [`PKError::InvalidCardIndex`] if a card index does not parse.
     pub fn restore(bytes: &[u8]) -> Result<Self, PKError> {
+        TableState::check_version(bytes)?;
         let state: SessionState = postcard::from_bytes(bytes).map_err(|_| PKError::SnapshotCorrupt)?;
-
-        if state.version != SNAPSHOT_VERSION {
-            return Err(PKError::SnapshotVersion {
-                found: state.version,
-                expected: SNAPSHOT_VERSION,
-            });
-        }
 
         Ok(PokerSession {
             table: Table::try_from(&state.table)?,

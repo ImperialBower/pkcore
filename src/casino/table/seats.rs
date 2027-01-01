@@ -660,10 +660,11 @@ impl Seats {
         }
     }
 
-    /// Resets state only for seats currently in the hand.
+    /// Resets state only for seats currently in the hand. An all-in seat owes no
+    /// action, so it stays all-in (`DEFECT_025`, `DEFECT_073`).
     pub fn reset_state_in_hand(&mut self) {
         for seat in &mut self.0 {
-            if seat.is_in_hand() {
+            if seat.is_in_hand() && !seat.is_all_in() {
                 seat.player.state = PlayerState::YetToAct;
             }
         }
@@ -875,5 +876,21 @@ mod casino__table__seats_tests {
         assert_eq!(2, seats.size());
         assert_eq!("Ann", seats.0[0].player.handle);
         assert_eq!("Bo", seats.0[1].player.handle);
+    }
+
+    /// `DEFECT_073`: an all-in seat owes no action on the next street.
+    #[test]
+    fn reset_state_in_hand__keeps_an_all_in_seat() {
+        let mut seats = Seats::new(vec![
+            Seat::new(Player::new_with_chips("A".to_string(), 1_000)),
+            Seat::new(Player::new_with_chips("B".to_string(), 1_000)),
+        ]);
+        seats.act_all_in(0).unwrap();
+        seats.get_seat_mut(1).unwrap().player.act_call(500).unwrap();
+
+        seats.reset_state_in_hand();
+
+        assert_eq!(PlayerState::AllIn(1_000), seats.0[0].player.state);
+        assert_eq!(PlayerState::YetToAct, seats.0[1].player.state);
     }
 }

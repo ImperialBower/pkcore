@@ -127,11 +127,20 @@ impl Terminal {
 
     /// # Errors
     ///
-    /// TODO
+    /// `PKError::InvalidIO` if the input cannot be read, or the parse error of the range.
     #[cfg(all(feature = "terminal", not(target_arch = "wasm32")))]
     pub fn receive_range(prompt: &str) -> Result<Combos, PKError> {
+        Self::receive_range_from(&mut stdin().lock(), prompt)
+    }
+
+    #[cfg(all(feature = "terminal", not(target_arch = "wasm32")))]
+    fn receive_range_from<R: BufRead>(reader: &mut R, prompt: &str) -> Result<Combos, PKError> {
         print!("{prompt}");
-        Combos::from_str(prompt)
+        let _ = stdout().flush();
+        let mut input_text = String::new();
+        reader.read_line(&mut input_text).map_err(|_| PKError::InvalidIO)?;
+
+        Combos::from_str(input_text.trim())
     }
 
     /// Then goal of the functions in this module is to isolate and standardize the patterns we've been
@@ -211,6 +220,12 @@ mod util__terminal_tests {
         }
 
         fn consume(&mut self, _amt: usize) {}
+    }
+
+    #[test]
+    fn receive_range_from__reads_the_input_not_the_prompt() {
+        let range = Terminal::receive_range_from(&mut Cursor::new("QQ+, AKs\n"), "AA");
+        assert_eq!(Combos::from_str("QQ+, AKs"), range);
     }
 
     #[test]

@@ -18,7 +18,7 @@ use rand::SeedableRng;
 use rand::rngs::SmallRng;
 
 use crate::bot::exploit::ExploitConfig;
-use crate::bot::training::encoding::{DIM, Encoding};
+use crate::bot::training::encoding::{DIM, Encoding, HI, LO};
 use crate::bot::training::evaluator::{Evaluator, FieldEntry};
 
 // ── TrainingConfig ────────────────────────────────────────────────────────────
@@ -219,7 +219,7 @@ impl ExploitTrainer {
         let mut best_fitness = self.fitness(&Encoding::decode(&best_params));
 
         let mut sigma = self.config.initial_sigma_fraction;
-        let lambda = self.config.lambda;
+        let lambda = self.config.lambda.max(1);
         // 1/5 success rule threshold: sigma increases when ≥ 1/5 of offspring improve.
         // `lambda` is a small offspring count, so the casts are exact.
         #[allow(
@@ -245,7 +245,8 @@ impl ExploitTrainer {
                 .map(|_| {
                     let mut candidate = best_params;
                     for i in 0..DIM {
-                        candidate[i] += sigma * ranges[i] * Self::standard_normal(&mut rng);
+                        let step = sigma * ranges[i] * Self::standard_normal(&mut rng);
+                        candidate[i] = (candidate[i] + step).clamp(LO[i], HI[i]);
                     }
                     candidate
                 })
@@ -331,6 +332,18 @@ mod bot__training__trainer_tests {
             lambda: 2,
             ..TrainingConfig::default()
         }
+    }
+
+    #[test]
+    fn lambda_zero_still_makes_one_candidate() {
+        let config = TrainingConfig {
+            lambda: 0,
+            max_generations: 1,
+            ..mini_config()
+        };
+        let field = vec![("lp".to_string(), BotProfile::loose_passive())];
+        let result = ExploitTrainer::with_field(config, field).train(&ExploitConfig::default());
+        assert!(result.history.iter().all(|record| record.mean_bb100.is_finite()));
     }
 
     #[test]

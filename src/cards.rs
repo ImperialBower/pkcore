@@ -128,8 +128,12 @@ impl Cards {
         cards.clone().into_iter().chain(Cards::deck_minus(cards)).collect()
     }
 
+    /// Splits the cards into groups of `chunk_size`. A size of 0 gives no groups.
     #[must_use]
     pub fn as_chunks(&self, chunk_size: usize) -> Vec<Vec<Card>> {
+        if chunk_size == 0 {
+            return Vec::new();
+        }
         self.to_vec().chunks(chunk_size).map(<[Card]>::to_vec).collect()
     }
 
@@ -234,7 +238,7 @@ impl Cards {
     ///
     /// Returns `PKError::Misaligned` if the cards cannot be evenly divided by `x`.
     pub fn by_x(&self, x: usize) -> Result<Self, PKError> {
-        if !self.divisible_by(x) {
+        if x == 0 || !self.divisible_by(x) {
             return Err(PKError::Misaligned);
         }
 
@@ -1108,6 +1112,13 @@ mod cards_tests {
         let mut hasher = DefaultHasher::new();
         cards.hash(&mut hasher);
         hasher.finish()
+    }
+
+    #[test]
+    fn a_chunk_size_of_zero_does_not_panic() {
+        assert!(Cards::deck().as_chunks(0).is_empty());
+        assert_eq!(PKError::Misaligned, Cards::default().by_x(0).unwrap_err());
+        assert_eq!(PKError::Misaligned, Cards::deck().by_x(0).unwrap_err());
     }
 
     /// DEFECT_037: `==` ignores order, so the hash must ignore it too.

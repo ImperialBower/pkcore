@@ -155,8 +155,10 @@ pub enum VisibleHandMode {
 `HighStud` evaluates each player's visible cards (1 card on 3rd, 2 on 4th,
 3 on 5th, 4 on 6th, 4 on 7th — 7th's last card is down) using a
 pair-aware ranking: pair > two cards toward straight/flush > high card.
-Suit breaks ties in displayed-card-only ordering (this rarely matters in
-play; it matters when two players have identical visible hands).
+A tie goes to the first seat left of the button. Suits never count here; they
+count only for the bring-in. (Changed in `0.28.4`,
+[DEFECT_073](../defects/DEFECT_073_table_engine_sweep.md). This said that suit
+breaks the tie.)
 
 ### Showdown
 

@@ -12,7 +12,7 @@ use crate::games::razz::california::CaliforniaHandRank;
 use crate::play::board::Board;
 use crate::util::Util;
 use crate::{PKError, Pile, PileNuts, Plurable, TheNuts, Unumable};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use std::fmt;
 use std::fmt::{Display, Formatter};
 use std::slice::Iter;
@@ -29,10 +29,21 @@ use std::str::FromStr;
 /// - **Invariants:**
 ///   - INV-28: exactly five card slots
 ///   - INV-29: ranked only when dealt
+///   - `Deserialize` refuses the same card twice
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
-pub struct Five(pub(crate) [Card; 5]);
+pub struct Five(#[serde(deserialize_with = "Five::deserialize_cards")] pub(crate) [Card; 5]);
 
 impl Five {
+    /// Blank slots are fine. The same card twice is not.
+    fn deserialize_cards<'de, D: Deserializer<'de>>(deserializer: D) -> Result<[Card; 5], D::Error> {
+        let cards = <[Card; 5]>::deserialize(deserializer)?;
+        let repeated = (1..cards.len()).any(|i| cards[i].is_dealt() && cards[..i].contains(&cards[i]));
+        if repeated {
+            return Err(serde::de::Error::custom("the same card is in the hand twice"));
+        }
+        Ok(cards)
+    }
+
     pub const POSSIBLE_COMBINATIONS: usize = 7937;
     /// The number of leading and trailing zeroes from the `Five.or_rank_bits()` of a straight
     /// if it's not a wheel (5♥ 4♥ 3♥ 2♠ A♠).
@@ -465,6 +476,25 @@ mod arrays__five_tests {
             allocations, 0,
             "Five::hand_rank_value({text}) made {allocations} heap allocation(s)"
         );
+    }
+
+    /// `DEFECT_077`: a hand with the same card twice used to load.
+    #[test]
+    fn deserialize__repeated_card_is_an_error() {
+        let twice = Five([
+            Card::ACE_SPADES,
+            Card::ACE_SPADES,
+            Card::KING_SPADES,
+            Card::QUEEN_SPADES,
+            Card::JACK_SPADES,
+        ]);
+        assert!(serde_json::from_str::<Five>(&serde_json::to_string(&twice).unwrap()).is_err());
+
+        let partly_dealt = Five([Card::ACE_SPADES, Card::BLANK, Card::BLANK, Card::BLANK, Card::BLANK]);
+        for good in [Five::from_str("A♠ K♠ Q♠ J♠ T♠").unwrap(), Five::default(), partly_dealt] {
+            let json = serde_json::to_string(&good).unwrap();
+            assert_eq!(good, serde_json::from_str::<Five>(&json).unwrap(), "{json}");
+        }
     }
 
     #[test]

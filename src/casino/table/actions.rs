@@ -124,8 +124,9 @@ impl Table {
 
     /// Posts the stud bring-in (EPIC-32 Phase 4). Dispatches on
     /// `game.family()`:
-    /// - `StudHi`: lowest 3rd-street upcard pays.
-    /// - `Razz`: highest 3rd-street upcard pays (EPIC-33).
+    /// - `StudHi`: lowest 3rd-street upcard pays. The lowest suit breaks a tie.
+    /// - `Razz`: highest 3rd-street upcard pays (EPIC-33). A tie goes to the
+    ///   first seat left of the button.
     /// - Other families: returns `PKError::InvalidAction`.
     ///
     /// Uses only the **first** upcard in dealing order per seat (the
@@ -149,7 +150,7 @@ impl Table {
             .third_street_extreme_upcard_seat(highest)
             .ok_or(PKError::NotDealt)?;
         let amount = self.forced.bring_in;
-        let actual = self.seats.act_forced_bet(seat_idx, amount)?;
+        let actual = self.post_forced_bet(seat_idx, amount)?;
         self.bet = self.bet.max(amount);
         self.log(TableAction::StudBringInPost(seat_idx, actual));
         Ok(())
@@ -170,14 +171,14 @@ impl Table {
         // scans highest and ranks the ace low, but keeping the axes separate
         // means a deuce-to-seven variant (highest, ace-high) stays expressible.
         let ace_low = self.game.family().ranks_ace_low();
+        // Stud breaks a tie by suit. Razz ignores suits, so there the scan
+        // order decides: the first seat left of the button (`DEFECT_073`).
+        let suits_count = !matches!(self.game.family(), GameFamily::Razz);
         let mut best: Option<(u8, u8, u8)> = None;
-        for (idx, seat) in self.seats.0.iter().enumerate() {
+        for (seat_idx, seat) in self.seats_left_of_button() {
             if seat.is_empty() || !seat.is_in_hand() {
                 continue;
             }
-            let Ok(seat_idx) = u8::try_from(idx) else {
-                continue;
-            };
             // First up-tagged card in dealing order.
             let Some(hole_card) = seat.hand.iter().find(|hc| hc.is_up()) else {
                 continue;
@@ -190,7 +191,7 @@ impl Table {
                 card.get_rank() as u8
             };
 
-            let suit = card.get_suit() as u8;
+            let suit = if suits_count { card.get_suit() as u8 } else { 0 };
             let candidate = (seat_idx, rank_key, suit);
             match best {
                 None => best = Some(candidate),
@@ -209,6 +210,16 @@ impl Table {
         best.map(|(seat, _, _)| seat)
     }
 
+    /// Posts a blind or bring-in, and returns the chips posted. A seat that the
+    /// ante put all-in has nothing left, so it posts 0 and keeps its claim on
+    /// the antes (`DEFECT_073`).
+    fn post_forced_bet(&mut self, seat_number: u8, amount: usize) -> Result<usize, PKError> {
+        if self.seats.get_seat(seat_number).is_some_and(Seat::is_all_in) {
+            return Ok(0);
+        }
+        self.seats.act_forced_bet(seat_number, amount)
+    }
+
     /// Posts the small blind.
     ///
     /// # Errors
@@ -223,7 +234,7 @@ impl Table {
         let actual = if self.is_small_blind_dead() {
             0
         } else {
-            self.seats.act_forced_bet(sb, self.forced.small_blind)?
+            self.post_forced_bet(sb, self.forced.small_blind)?
         };
         // TDA 2024 Rule 54-B (DEFECT_012): remember what was owed but never
         // posted, so the pre-flop pot-limit ceiling can assume full blinds. A
@@ -244,7 +255,7 @@ impl Table {
     /// - `PKError::InvalidSeatNumber` if the seat is not found.
     pub fn act_forced_bet_big_blind(&mut self) -> Result<(), PKError> {
         let bb = self.determine_big_blind();
-        let actual = self.seats.act_forced_bet(bb, self.forced.big_blind)?;
+        let actual = self.post_forced_bet(bb, self.forced.big_blind)?;
         // TDA 2024 Rule 54-B (DEFECT_012). Note `self.bet` below is already
         // 54-B compliant: the bet to call is the *full* big blind even when the
         // post fell short. Only the pot term needed fixing.
@@ -769,7 +780,9 @@ impl Table {
                 // cover the call is the genuine all-in-for-less handled below.
                 None => {
                     if stack > self.to_call(seat_number) {
-                        return self.act_call(seat_number);
+                        self.act_call(seat_number)?;
+                        // Chips committed, as on every other path (audit P9e).
+                        return Ok(self.seats.get_seat(seat_number).map_or(0, |s| s.player.bet));
                     }
                 }
             }
@@ -1169,5 +1182,97 @@ mod casino__table__actions_tests {
         assert_eq!(bb, t.next_to_act());
         t.act_check(bb).unwrap();
         assert_eq!(None, t.try_next_to_act());
+    }
+
+    // ── DEFECT_073: the table engine sweep ───────────────────────────────────
+
+    /// At the raise cap a deep shove is a call. It reports the chips committed
+    /// on the street, as every other all-in does, not the chips it added.
+    #[test]
+    fn act_all_in__capped_call_returns_chips_committed() {
+        let mut t = Fixture::dealt(Table::limit_holdem_from_seats(
+            Fixture::seats(&[10_000, 10_000]),
+            100,
+            200,
+            1,
+        ));
+        let sb = t.next_to_act();
+        t.act_raise(sb, 200).unwrap();
+        let bb = t.next_to_act();
+
+        assert_eq!(Ok(200), t.act_all_in(bb));
+        assert_eq!(200, t.seats.get_seat(bb).unwrap().player.bet);
+    }
+
+    /// An ante can take the last chip of a seat that also owes a blind.
+    #[test]
+    fn act_forced_bets__ante_takes_the_last_chip_of_a_blind() {
+        for short_seat in [1_usize, 2] {
+            let mut stacks = [1_000, 1_000, 1_000];
+            stacks[short_seat] = 10;
+            let forced = ForcedBets::new_with_ante_and_bring_in(50, 100, 10, 0);
+            let mut t = Table::nlh_from_seats(Fixture::seats(&stacks), forced);
+
+            assert_eq!(Ok(()), t.act_forced_bets(), "seat {short_seat}");
+
+            let player = &t.seats.0[short_seat].player;
+            assert!(player.is_all_in());
+            assert_eq!((0, 0, 10), (player.chips, player.bet, player.chips_in_play));
+            assert_eq!(100, t.bet, "the full big blind is still the bet to call");
+            assert_eq!(2_010, t.table_chip_count());
+        }
+    }
+
+    #[test]
+    fn act_forced_bets__hand_with_a_felted_blind_plays_to_the_end() {
+        let forced = ForcedBets::new_with_ante_and_bring_in(50, 100, 10, 0);
+        let mut t = Fixture::dealt(Table::nlh_from_seats(Fixture::seats(&[1_000, 1_000, 10]), forced));
+
+        for _ in 0..50 {
+            if t.is_game_over() {
+                break;
+            }
+            if let Some(seat) = t.try_next_to_act() {
+                if t.to_call(seat) > 0 {
+                    t.act_call(seat).unwrap();
+                } else {
+                    t.act_check(seat).unwrap();
+                }
+            } else {
+                t.act().unwrap();
+            }
+        }
+
+        t.end_hand().unwrap();
+        assert_eq!(2_010, t.table_chip_count());
+    }
+
+    /// The low card can be all-in for the ante. The next seat then opens.
+    #[test]
+    fn act_bring_in__seat_felted_by_the_ante_posts_nothing() {
+        let mut t = Table::stud_hi_from_seats(Fixture::seats(&[2, 2, 2]), 2, 5, 20, 40).unwrap();
+        t.act_forced_bets().unwrap();
+        t.deal_stud_3rd_street().unwrap();
+
+        assert_eq!(Ok(()), t.act_bring_in());
+        assert_eq!(5, t.bet);
+        assert_eq!(6, t.table_chip_count());
+    }
+
+    /// `from_seats` has no bet sizes for Limit Hold'em, so they come from the
+    /// big blind. They were 0, which made a raise of nothing legal.
+    #[test]
+    fn act_raise__limit_table_from_seats_has_real_bet_sizes() {
+        let seats = Fixture::seats(&[10_000, 10_000]);
+        let mut t = Fixture::dealt(Table::from_seats(
+            seats,
+            crate::games::GameType::LimitHoldem,
+            ForcedBets::new(50, 100),
+        ));
+        let sb = t.next_to_act();
+
+        assert_eq!(100, t.min_raise());
+        assert_eq!(Err(PKError::InsufficientIncrement), t.act_raise(sb, 100));
+        assert!(t.act_raise(sb, 200).is_ok());
     }
 }

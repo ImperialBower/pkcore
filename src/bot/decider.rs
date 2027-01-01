@@ -249,8 +249,8 @@ impl RuleBasedDecider {
                             Some(raise_to) if raise_to > state.current_bet => {
                                 return PlayerAction::Raise(raise_to);
                             }
-                            Some(_) => {}
-                            None => return PlayerAction::AllIn,
+                            None if Self::stack_is_short(state) => return PlayerAction::AllIn,
+                            _ => {}
                         }
                     }
                     PlayerAction::Call
@@ -280,8 +280,11 @@ impl RuleBasedDecider {
                 // for the same DEFECT_002 reason a bluff-raise does not shove.
                 let value_threshold = strategy.effective_value_threshold();
                 if equity > value_threshold {
-                    Self::sized_bet_amount(state, strategy, rng)
-                        .map_or(PlayerAction::AllIn, |n| Self::voluntary_open(state, n))
+                    match Self::sized_bet_amount(state, strategy, rng) {
+                        Some(amount) => Self::voluntary_open(state, amount),
+                        None if Self::stack_is_short(state) => PlayerAction::AllIn,
+                        None => PlayerAction::Check,
+                    }
                 } else if !state.phase.is_preflop() {
                     let bluff_roll: f64 = rng.random();
                     if bluff_roll < strategy.bluff_frequency.as_f64() {
@@ -789,6 +792,14 @@ impl RuleBasedDecider {
         }
     }
 
+    /// `true` when only the stack stops a raise. `false` when a rule does: the
+    /// raise cap, or a short all-in that does not reopen the betting.
+    fn stack_is_short(state: &TableSnapshot) -> bool {
+        !state.reopen_gated
+            && !state.betting_structure.cap_reached(state.raises_this_street)
+            && state.max_raise_to() < state.min_raise_to()
+    }
+
     /// EPIC-30 Phase 6: computes a raise target ("raise to N total") that's
     /// legal under the current betting structure, or `None` when **no voluntary
     /// raise of any size is legal** — the stack cannot reach the minimum.
@@ -912,6 +923,26 @@ mod bot__decider_tests {
         table.act_raise(table.determine_utg(), raise_to).unwrap();
         let actor = table.next_to_act();
         TableSnapshot::from_table(&table, actor)
+    }
+
+    /// `DEFECT_076`: a rule that stops the raise is not a short stack.
+    #[test]
+    fn a_strong_hand_that_may_not_raise_does_not_shove() {
+        let mut snap = short_stack_facing_a_raise(100_000, 1_600);
+        snap.hole_cards = "A♠ A♥".parse().unwrap();
+        snap.reopen_gated = true;
+        let profile = BotProfile::loose_aggressive();
+
+        for seed in 0..64u64 {
+            let action = RuleBasedDecider::decide_with_rng(&profile, &snap, &mut SmallRng::seed_from_u64(seed));
+            assert_eq!(PlayerAction::Call, action, "seed {seed}");
+        }
+
+        snap.to_call = 0;
+        for seed in 0..64u64 {
+            let action = RuleBasedDecider::decide_with_rng(&profile, &snap, &mut SmallRng::seed_from_u64(seed));
+            assert_eq!(PlayerAction::Check, action, "seed {seed}");
+        }
     }
 
     /// The exact defect: the floor was applied, then `.min(my_chips)` pulled the

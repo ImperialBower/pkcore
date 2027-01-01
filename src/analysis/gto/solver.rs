@@ -944,12 +944,14 @@ impl Solver {
     #[must_use]
     pub fn new(config: SolverConfig) -> Self {
         let tree = GameTree::build_river(&config);
-        let regrets = RegretAccumulator::new(&tree, &config.hero_range, &config.villain_range)
-            .with_floor(config.cfr_variant == CfrVariant::CfrPlus);
-        let strategy_sum = Solver::build_strategy_sum(&tree, &config.hero_range, &config.villain_range);
         let board_cards = Solver::board_cards(&config.board);
         let oop = WeightedHands::uniform(&config.hero_range, &board_cards);
         let ip = WeightedHands::uniform(&config.villain_range, &board_cards);
+        // Only hands that miss the board, so a blocked hand gets no strategy.
+        let (oop_hands, ip_hands) = (oop.twos(), ip.twos());
+        let regrets = RegretAccumulator::for_hands(&tree, &oop_hands, &ip_hands)
+            .with_floor(config.cfr_variant == CfrVariant::CfrPlus);
+        let strategy_sum = Solver::zeroed_strategy_sum(&tree, &oop_hands, &ip_hands);
         let (hand_pairs, pair_weights) = Solver::build_hand_pairs(&oop, &ip);
         let showdown_map = Solver::build_showdown_map(&hand_pairs, &config.board);
         Self {
@@ -1062,9 +1064,6 @@ impl Solver {
     #[must_use]
     pub fn new_turn(config: SolverConfig) -> Self {
         let tree = GameTree::build_turn(&config);
-        let regrets = RegretAccumulator::new(&tree, &config.hero_range, &config.villain_range)
-            .with_floor(config.cfr_variant == CfrVariant::CfrPlus);
-        let strategy_sum = Solver::build_strategy_sum(&tree, &config.hero_range, &config.villain_range);
 
         // For a turn tree the river card is unknown, so hand pairs are filtered
         // only against the 4 known board cards (flop + turn).
@@ -1076,6 +1075,11 @@ impl Solver {
         ];
         let oop = WeightedHands::uniform(&config.hero_range, &board_cards);
         let ip = WeightedHands::uniform(&config.villain_range, &board_cards);
+        // Only hands that miss the board, so a blocked hand gets no strategy.
+        let (oop_hands, ip_hands) = (oop.twos(), ip.twos());
+        let regrets = RegretAccumulator::for_hands(&tree, &oop_hands, &ip_hands)
+            .with_floor(config.cfr_variant == CfrVariant::CfrPlus);
+        let strategy_sum = Solver::zeroed_strategy_sum(&tree, &oop_hands, &ip_hands);
         let (hand_pairs, pair_weights) = Solver::build_hand_pairs(&oop, &ip);
 
         // Enumerate all river runout candidates: 52 cards minus the 4 known.
@@ -1566,23 +1570,12 @@ impl Solver {
         self.pair_weights.iter().map(|(oop, ip)| oop * ip).sum()
     }
 
-    /// Initialises the zeroed strategy-sum table from the tree and player ranges.
+    /// Initialises the zeroed strategy-sum table from the tree and the hands of each player.
     ///
     /// Structure mirrors [`RegretAccumulator`]: `NodeId → Two → Vec<f64>` where
     /// the inner `Vec` has one zero entry per action. Values accumulate
     /// `reach × strategy[a]` during each iteration and are normalised by
     /// [`Solver::equilibrium`] to produce the average strategy.
-    fn build_strategy_sum(
-        tree: &GameTree,
-        oop_range: &Combos,
-        ip_range: &Combos,
-    ) -> HashMap<NodeId, HashMap<Two, Vec<f64>>> {
-        let oop_hands: Vec<Two> = oop_range.iter().flat_map(|combo| Twos::from(*combo).to_vec()).collect();
-        let ip_hands: Vec<Two> = ip_range.iter().flat_map(|combo| Twos::from(*combo).to_vec()).collect();
-        Solver::zeroed_strategy_sum(tree, &oop_hands, &ip_hands)
-    }
-
-    /// Like [`Solver::build_strategy_sum`], for exact hands.
     fn zeroed_strategy_sum(
         tree: &GameTree,
         oop_hands: &[Two],
@@ -3055,5 +3048,26 @@ mod analysis__gto__solver__tests {
             "exploitability ({:.4}) cannot exceed half_pot ({half_pot})",
             result.exploitability
         );
+    }
+
+    /// A hand that holds a board card cannot be dealt, so it has no strategy.
+    #[test]
+    fn equilibrium_has_no_hand_that_touches_the_board() {
+        let config = SolverConfig::new(
+            Combos::from_str("JJ,AA").unwrap(),
+            Combos::from_str("88,KK").unwrap(),
+            Board::from_str("Jd 8c 5h 3s 2d").unwrap(),
+            1_000,
+            200,
+        )
+        .with_max_iterations(5);
+        let river: fn(SolverConfig) -> Solver = Solver::new;
+        for new in [river, Solver::new_turn] {
+            let solver = new(config.clone());
+            let root = solver.root_id();
+            let profile = solver.equilibrium();
+            assert!(profile.get(root, &Two::HAND_JD_JC).is_none());
+            assert!(profile.get(root, &Two::HAND_JH_JC).is_some());
+        }
     }
 }

@@ -4,7 +4,7 @@ title: GTO Range Parser & Combos
 description: How range strings like "66+, AJo, JJ-99" parse into Combo sets, expand into exact hands, and lose hands to hero and board blockers.
 tags: [gto, parsing, ranges, blockers]
 references: [src/analysis/gto/combo.rs, src/analysis/gto/combos.rs, src/analysis/gto/combo_range.rs, src/analysis/gto/twos.rs, src/analysis/gto/weighted_combos.rs, src/analysis/gto/vs.rs, src/macros.rs]
-timestamp: '2026-10-24T00:00:00Z'
+timestamp: '2026-12-31T00:00:00Z'
 ---
 
 # GTO Range Parser & Combos
@@ -58,8 +58,8 @@ the board cards. With hero `K♠ K♥`, villain `KK` falls from 6 hands to 1
 - **Higher rank first.** The lookup has no `ja` or `9t`.
 - **`+` on a connector climbs both ranks to AK.** `KQ+` is KQ and AK; `T9+`
   is T9 through AK. Standard notation reads `KQ+` as KQ alone.
-- **A span whose ends differ in shape is empty, not an error.** `AKs-AJo`
-  returns `Ok` with zero hands; so does a king-x span such as `K9s-K6s`.
+- **A span whose ends do not match is an error.** `AKs-AJo` gives
+  `InvalidRangeIndex`. Spans with the same high card work, such as `K9s-K6s`.
 - **The kernel build has no threads here.** Parsing and expansion are plain
   loops, so the same code runs in `pkgto-web` on `wasm32-unknown-unknown`.
 

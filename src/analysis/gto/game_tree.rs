@@ -683,11 +683,9 @@ impl GameTree {
     ///     Board::default(), 100, 500,
     /// ).with_bet_sizings(BetSizings::uniform(vec![BetSize::two_pot()]));
     /// let tree = GameTree::build_river(&short);
-    /// if let Node::Action(root) = tree.root() {
-    ///     if let Some(Node::Action(facing)) = tree.get(root.children[1]) {
-    ///         assert_eq!(facing.pot, 600); // 500 + an all-in of 100
-    ///     }
-    /// }
+    /// let Node::Action(root) = tree.root() else { panic!("the root is an action") };
+    /// let Some(Node::Action(facing)) = tree.get(root.children[1]) else { panic!("IP faces a bet") };
+    /// assert_eq!(facing.pot, 600); // 500 + an all-in of 100
     /// ```
     ///
     /// Every bet is capped at the chips the players have left

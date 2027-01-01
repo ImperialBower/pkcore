@@ -11,7 +11,7 @@ use crate::analysis::gto::weighted_combos::WeightedCombos;
 use crate::arrays::two::Two;
 use crate::bot::betting_strategy::Percentage;
 use crate::cards::Cards;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 // ── RangeStrategy ─────────────────────────────────────────────────────────────
 
@@ -29,6 +29,7 @@ use serde::{Deserialize, Serialize};
 /// - **Role:** value object
 /// - **Invariants:**
 ///   - `postflop_cbet_frequency` is in 0..=100
+///   - `Deserialize` refuses a range that does not parse
 ///
 /// # Examples
 ///
@@ -41,10 +42,13 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RangeStrategy {
     /// Hands the bot open-raises with from any position.
+    #[serde(deserialize_with = "RangeStrategy::deserialize_range")]
     pub open_raise: String,
     /// Hands the bot 3-bets with when facing an open raise.
+    #[serde(deserialize_with = "RangeStrategy::deserialize_range")]
     pub three_bet: String,
     /// Hands the bot calls a 3-bet with.
+    #[serde(deserialize_with = "RangeStrategy::deserialize_range")]
     pub call_three_bet: String,
     /// How often the bot continuation-bets on the flop after raising preflop,
     /// expressed as a whole-number percentage in `0..=100`.
@@ -52,6 +56,14 @@ pub struct RangeStrategy {
 }
 
 impl RangeStrategy {
+    fn deserialize_range<'de, D: Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
+        let range = String::deserialize(deserializer)?;
+        if !range.trim().is_empty() && range.parse::<WeightedCombos>().is_err() {
+            return Err(serde::de::Error::custom(format!("invalid range: {range:?}")));
+        }
+        Ok(range)
+    }
+
     /// Creates a `RangeStrategy` with explicit values.
     ///
     /// # Examples
@@ -211,8 +223,8 @@ impl RangeStrategy {
     /// Returns `true` when `hole_cards` fall within the `open_raise` range.
     ///
     /// An empty `open_raise` string is treated as "any hand opens" and always
-    /// returns `true`. A parse failure on the range string also returns `true`
-    /// (fail-open). Returns `false` for fewer than two hole cards (e.g. if cards
+    /// returns `true`. A parse failure on the range string returns `false`, so a
+    /// typo never opens every hand. Returns `false` for fewer than two hole cards (e.g. if cards
     /// have not been dealt yet). With more than two, as in Omaha, any two of
     /// them may be in the range.
     ///
@@ -236,7 +248,7 @@ impl RangeStrategy {
             return true;
         }
         let Ok(combos) = self.open_raise.parse::<Combos>() else {
-            return true;
+            return false;
         };
         let range = Twos::from(combos);
         Self::pairs_of(hole_cards).iter().any(|two| range.contains(two))
@@ -257,7 +269,7 @@ impl RangeStrategy {
     /// `1.0`. Hands absent from the range return `0.0`.
     ///
     /// An empty `open_raise` string returns `1.0` (any hand opens). A parse
-    /// failure also returns `1.0` (fail-open). Returns `0.0` for fewer than two
+    /// failure returns `0.0`, so a typo never opens every hand. Returns `0.0` for fewer than two
     /// hole cards. With more than two, as in Omaha, the best two count.
     ///
     /// # Examples
@@ -285,7 +297,7 @@ impl RangeStrategy {
             return 1.0;
         }
         let Ok(wc) = self.open_raise.parse::<WeightedCombos>() else {
-            return 1.0;
+            return 0.0;
         };
         // weighted_twos() expands plus-notation combos (e.g. QQ+) to specific
         // hands before comparing, matching the same expansion used by
@@ -307,6 +319,93 @@ impl RangeStrategy {
 mod bot__range_strategy_tests {
     use super::*;
     use std::str::FromStr;
+
+    /// `DEFECT_076`: a typo used to load, and made an opponent's range any hand.
+    #[test]
+    fn deserialize__a_broken_range_is_an_error() {
+        let good = serde_json::to_value(RangeStrategy::new("QQ+, JJ:0.7", "", "KK", 50)).unwrap();
+        assert!(serde_json::from_value::<RangeStrategy>(good.clone()).is_ok());
+        for field in ["open_raise", "three_bet", "call_three_bet"] {
+            let mut bad = good.clone();
+            bad[field] = "QQ+, AKx9".into();
+            let error = serde_json::from_value::<RangeStrategy>(bad).unwrap_err();
+            assert!(error.to_string().contains("AKx9"), "{field}: {error}");
+        }
+    }
+
+    /// A range that does not parse folds every hand, so each shipped one must parse.
+    #[test]
+    fn every_shipped_range_parses() {
+        use crate::bot::profile::{BotProfile, PlayStyle};
+        use crate::casino::position::Position;
+        use strum::IntoEnumIterator;
+
+        let mut profiles = BotProfile::default_profiles();
+        for style in [
+            PlayStyle::TightAggressive,
+            PlayStyle::LoosePassive,
+            PlayStyle::LooseAggressive,
+        ] {
+            profiles.extend([
+                BotProfile::for_limit_holdem(&style),
+                BotProfile::for_plo(&style),
+                BotProfile::for_stud_hi(&style),
+                BotProfile::for_razz(&style),
+            ]);
+        }
+        #[cfg(feature = "bot-profiles")]
+        {
+            let mut folders = vec![std::path::PathBuf::from("data/bots")];
+            while let Some(folder) = folders.pop() {
+                for entry in std::fs::read_dir(folder).unwrap() {
+                    let path = entry.unwrap().path();
+                    if path.is_dir() {
+                        folders.push(path);
+                    } else {
+                        let yaml = std::fs::read_to_string(&path).unwrap();
+                        profiles.push(BotProfile::from_yaml_str(&yaml).unwrap());
+                    }
+                }
+            }
+        }
+
+        for profile in &profiles {
+            let flat = &profile.range_strategy;
+            for range in [&flat.open_raise, &flat.three_bet, &flat.call_three_bet] {
+                assert!(
+                    range.is_empty() || range.parse::<WeightedCombos>().is_ok(),
+                    "{}: {range}",
+                    profile.name
+                );
+            }
+            for (seats, position) in (2..=10).flat_map(|seats| Position::iter().map(move |position| (seats, position)))
+            {
+                for combo in profile
+                    .range_for(seats, position, "open_raise")
+                    .iter()
+                    .flat_map(|range| range.combos())
+                {
+                    assert!(
+                        combo.range.parse::<WeightedCombos>().is_ok(),
+                        "{} {seats} {position:?}: {}",
+                        profile.name,
+                        combo.range
+                    );
+                }
+            }
+        }
+    }
+
+    /// `DEFECT_076`: one bad token used to open every hand.
+    #[test]
+    fn a_bad_open_raise_range_opens_nothing() {
+        let strategy = RangeStrategy::new("QQ+, AKx9", "AA", "KK", 50);
+        for hand in ["7♠ 2♦", "A♠ A♥"] {
+            let cards = Cards::from_str(hand).unwrap();
+            assert!(!strategy.open_raise_contains(&cards), "{hand}");
+            assert_eq!(0.0, strategy.open_raise_frequency(&cards), "{hand}");
+        }
+    }
 
     #[test]
     fn range_strategy_new_fields() {

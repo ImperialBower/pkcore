@@ -53,8 +53,10 @@ wired into any table. This epic finishes the job.
 
 Razz rules (delta from Stud Hi):
 
-- **Bring-in**: highest upcard pays. Tie break by suit (♠ > ♥ > ♦ > ♣ —
-  inverted from Stud Hi).
+- **Bring-in**: highest upcard pays. A tie goes to the first seat left
+  of the button; Razz ignores suits. (Changed in `0.28.4`,
+  [DEFECT_073](../defects/DEFECT_073_table_engine_sweep.md). This said that suit
+  breaks the tie.)
 - **Action order on 4th+**: lowest visible hand acts first (best low =
   three low unpaired cards; pairs and high cards are bad).
 - **Showdown**: A-5 lowball, aces low, straights and flushes do not

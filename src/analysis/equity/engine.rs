@@ -73,7 +73,8 @@ impl EquityEngine {
     ///
     /// # Errors
     ///
-    /// - [`PKError::NotEnoughHands`] if there are fewer than two or more than ten seats.
+    /// - [`PKError::NotEnoughHands`] if there are fewer than two seats.
+    /// - [`PKError::TooManyHands`] if there are more than ten seats.
     /// - [`PKError::InvalidCardCount`] if the board already holds more than five cards.
     /// - [`PKError::DuplicateCard`] if any known card (hole, board or dead) is repeated.
     /// - [`PKError::InvalidHand`] if a range seat has no holding compatible with the dead cards.
@@ -278,6 +279,10 @@ impl EquityEngine {
         seed.wrapping_add(i.wrapping_mul(0x9E37_79B9_7F4A_7C15))
     }
 
+    /// How many deals to try for one sample. Seats with narrow ranges that
+    /// overlap clash often. A skipped sample does not bend the odds.
+    const DEAL_TRIES: u32 = 256;
+
     /// Draws one Monte Carlo sample. Returns `None` if a collision-free assignment
     /// could not be found within the retry budget (vanishingly rare for sane
     /// inputs), in which case the sample is simply skipped.
@@ -290,27 +295,7 @@ impl EquityEngine {
         sample_seed: u64,
     ) -> Option<Tally> {
         let mut rng = SmallRng::seed_from_u64(sample_seed);
-        let mut taken: HashSet<Card> = HashSet::new();
-        let mut hands: Vec<Two> = Vec::with_capacity(n);
-
-        for seat in resolved {
-            match seat {
-                Resolved::Exact(two) => hands.push(*two),
-                Resolved::Range(candidates) => {
-                    let two = Self::pick_range(candidates, &taken, &mut rng)?;
-                    taken.insert(two.first());
-                    taken.insert(two.second());
-                    hands.push(two);
-                }
-                Resolved::Random => {
-                    let first = Self::draw(remaining, &taken, &mut rng)?;
-                    taken.insert(first);
-                    let second = Self::draw(remaining, &taken, &mut rng)?;
-                    taken.insert(second);
-                    hands.push(Two::new(first, second).ok()?);
-                }
-            }
-        }
+        let (hands, mut taken) = (0..Self::DEAL_TRIES).find_map(|_| Self::deal_seats(resolved, remaining, &mut rng))?;
 
         let mut runout = Vec::with_capacity(b);
         for _ in 0..b {
@@ -327,15 +312,37 @@ impl EquityEngine {
         Some(Self::tally_from_ranks(&ranks, n))
     }
 
-    /// Picks a range holding that doesn't collide with already-taken cards.
-    fn pick_range(candidates: &[Two], taken: &HashSet<Card>, rng: &mut SmallRng) -> Option<Two> {
-        for _ in 0..64 {
-            let two = candidates[rng.random_range(0..candidates.len())];
-            if !taken.contains(&two.first()) && !taken.contains(&two.second()) {
-                return Some(two);
+    /// Deals every seat, or `None` if two range seats want one card.
+    ///
+    /// `DEFECT_075`: a clash must throw away the whole deal. A new pick for the
+    /// later seat alone favors deals that block it. Random seats go last: every
+    /// set of range hands leaves them the same number of deals.
+    fn deal_seats(resolved: &[Resolved], remaining: &[Card], rng: &mut SmallRng) -> Option<(Vec<Two>, HashSet<Card>)> {
+        let mut taken: HashSet<Card> = HashSet::new();
+        let mut hands = vec![Two::default(); resolved.len()];
+
+        for (hand, seat) in hands.iter_mut().zip(resolved) {
+            match seat {
+                Resolved::Exact(two) => *hand = *two,
+                Resolved::Range(candidates) => {
+                    *hand = candidates[rng.random_range(0..candidates.len())];
+                    if !taken.insert(hand.first()) || !taken.insert(hand.second()) {
+                        return None;
+                    }
+                }
+                Resolved::Random => {}
             }
         }
-        None
+        for (hand, seat) in hands.iter_mut().zip(resolved) {
+            if matches!(seat, Resolved::Random) {
+                let first = Self::draw(remaining, &taken, rng)?;
+                taken.insert(first);
+                let second = Self::draw(remaining, &taken, rng)?;
+                taken.insert(second);
+                *hand = Two::new(first, second).ok()?;
+            }
+        }
+        Some((hands, taken))
     }
 
     /// Draws a single card from `remaining` that isn't already taken.
@@ -878,5 +885,36 @@ mod analysis__equity__engine_tests {
         assert_eq!(report.players.len(), 2);
         // AKs is a clear dog to a {KK, AA} range.
         assert!(report.players[1].equity > report.players[0].equity);
+    }
+
+    /// `AA` blocks most of the other seat's `AA`, and none of its `QQ`. Of the
+    /// seven ways to hold `AA,QQ` beside a given `AA`, one is `AA`.
+    #[test]
+    fn range_seats_are_uniform_over_the_deals_that_fit() {
+        let wide = PlayerSpec::Range(Combos::from_str("AA,QQ").unwrap());
+        let aces = PlayerSpec::Range(Combos::from_str("AA").unwrap());
+        for players in [vec![wide.clone(), aces.clone()], vec![aces, wide]] {
+            let mut req = EquityRequest::new(players);
+            req.opts.seed = Some(7);
+            req.opts.max_samples = 20_000;
+            let report = EquityEngine::compute(&req).unwrap();
+            let ties = report.players[0].tie;
+            assert!((ties - 1.0 / 7.0).abs() < 0.02, "{ties}");
+        }
+    }
+
+    /// A random seat must not push a later range seat off its cards.
+    #[test]
+    fn a_random_seat_gives_the_same_odds_before_or_after_a_range_seat() {
+        let aces = PlayerSpec::Range(Combos::from_str("AA").unwrap());
+        let equity = |players: Vec<PlayerSpec>, seat: usize| {
+            let mut req = EquityRequest::new(players);
+            req.opts.seed = Some(7);
+            req.opts.max_samples = 5_000;
+            EquityEngine::compute(&req).unwrap().players[seat].equity
+        };
+        let first = equity(vec![exact(Two::HAND_KS_KH), PlayerSpec::Random, aces.clone()], 1);
+        let last = equity(vec![exact(Two::HAND_KS_KH), aces, PlayerSpec::Random], 2);
+        assert!((first - last).abs() < 1e-9, "{first} {last}");
     }
 }

@@ -56,7 +56,7 @@
 //! ```
 
 use crate::analysis::gto::solver::{SolverError, SolverResult};
-use crate::analysis::gto::solver_config::{CfrVariant, SolverConfig};
+use crate::analysis::gto::solver_config::{BetSizings, CfrVariant, SolverConfig};
 use std::collections::hash_map::DefaultHasher;
 use std::fs;
 use std::hash::{Hash, Hasher};
@@ -127,7 +127,9 @@ impl SolverCache {
     /// `2`: `0.20.10` — bet sizings keyed in input order. A version-1 entry
     /// can hold actions in the other order, so it must miss.
     /// `3`: `0.26.0` — `solve` stops at its target.
-    const FORMAT_VERSION: u32 = 3;
+    /// `4`: `0.28.4` — `42` and some `+` ranges have hands, and a hand that
+    /// touches the board has no strategy (`DEFECT_074`).
+    const FORMAT_VERSION: u32 = 4;
 
     /// Opens a cache backed by `dir`, creating the directory if it does not
     /// exist.
@@ -345,45 +347,65 @@ impl SolverCache {
     /// ```
     #[must_use]
     pub fn cache_key(config: &SolverConfig) -> u64 {
+        // No `..` here: a new field must be hashed, or this does not compile.
+        let SolverConfig {
+            hero_range,
+            villain_range,
+            board,
+            effective_stack,
+            pot,
+            bet_sizings,
+            max_iterations,
+            target_exploitability,
+            check_every,
+            cfr_variant,
+        } = config;
+        let BetSizings {
+            flop,
+            turn,
+            river,
+            all_in,
+            max_raises,
+        } = bet_sizings;
         let mut hasher = DefaultHasher::new();
 
         // Ranges — sort before hashing to neutralise HashSet iteration order.
-        let mut hero: Vec<_> = config.hero_range.iter().copied().collect();
+        let mut hero: Vec<_> = hero_range.iter().copied().collect();
         hero.sort();
         hero.hash(&mut hasher);
 
-        let mut villain: Vec<_> = config.villain_range.iter().copied().collect();
+        let mut villain: Vec<_> = villain_range.iter().copied().collect();
         villain.sort();
         villain.hash(&mut hasher);
 
         // Board — hash in fixed field order (flop1, flop2, flop3, turn, river).
-        config.board.flop.first().hash(&mut hasher);
-        config.board.flop.second().hash(&mut hasher);
-        config.board.flop.third().hash(&mut hasher);
-        config.board.turn.hash(&mut hasher);
-        config.board.river.hash(&mut hasher);
+        board.flop.first().hash(&mut hasher);
+        board.flop.second().hash(&mut hasher);
+        board.flop.third().hash(&mut hasher);
+        board.turn.hash(&mut hasher);
+        board.river.hash(&mut hasher);
 
         // Bet sizings — in input order. The tree's action indices follow this
         // order, so sorting here would serve `[pot, half]`'s strategy, with its
         // actions mislabelled, to a caller who asked for `[half, pot]`.
-        config.bet_sizings.flop.hash(&mut hasher);
-        config.bet_sizings.turn.hash(&mut hasher);
-        config.bet_sizings.river.hash(&mut hasher);
-        config.bet_sizings.all_in.hash(&mut hasher);
-        config.bet_sizings.max_raises.hash(&mut hasher);
+        flop.hash(&mut hasher);
+        turn.hash(&mut hasher);
+        river.hash(&mut hasher);
+        all_in.hash(&mut hasher);
+        max_raises.hash(&mut hasher);
 
-        config.effective_stack.hash(&mut hasher);
-        config.pot.hash(&mut hasher);
+        effective_stack.hash(&mut hasher);
+        pot.hash(&mut hasher);
 
         // Convergence controls. These do not describe the *spot*, but they do
         // decide the `SolverResult` that comes back — iteration count, early-stop
         // threshold, and update rule all move the equilibrium and the reported
         // exploitability. Omitting them collides a long DCFR solve with a short
         // vanilla one.
-        config.max_iterations.hash(&mut hasher);
-        config.target_exploitability.to_bits().hash(&mut hasher);
-        config.check_every.hash(&mut hasher);
-        Self::hash_cfr_variant(&config.cfr_variant, &mut hasher);
+        max_iterations.hash(&mut hasher);
+        target_exploitability.to_bits().hash(&mut hasher);
+        check_every.hash(&mut hasher);
+        Self::hash_cfr_variant(cfr_variant, &mut hasher);
 
         hasher.finish()
     }

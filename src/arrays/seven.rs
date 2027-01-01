@@ -160,6 +160,9 @@ impl FromStr for Seven {
 
 impl HandRanker for Seven {
     fn razz_hand_rank_and_hand(&self) -> (CaliforniaHandRank, Five) {
+        if !self.is_dealt() {
+            return (CaliforniaHandRank::from(NO_RAZZ_HAND_RANK_VALUE), Five::default());
+        }
         let mut best_hrv: CaliforniaHandRankValue = NO_RAZZ_HAND_RANK_VALUE;
         let mut best_hand = Five::default();
 
@@ -267,6 +270,23 @@ mod arrays__seven_tests {
     use crate::analysis::class::HandRankClass;
     use crate::analysis::name::HandRankName;
     use crate::util::data::TestData;
+
+    #[test]
+    fn razz__a_repeated_card_has_no_rank() {
+        let seven = Seven::from([
+            Card::ACE_SPADES,
+            Card::ACE_SPADES,
+            Card::DEUCE_CLUBS,
+            Card::TREY_CLUBS,
+            Card::FOUR_CLUBS,
+            Card::FIVE_CLUBS,
+            Card::KING_CLUBS,
+        ]);
+        assert_eq!(
+            (NO_RAZZ_HAND_RANK_VALUE, Five::default()),
+            seven.razz_hand_rank_value_and_hand()
+        );
+    }
 
     /// A seven-card showdown is the single hottest operation in the library —
     /// it runs once per player per hand in equity enumeration, self-play, and

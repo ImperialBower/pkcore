@@ -17,6 +17,14 @@
 > - `fn test_` 328, `#[deprecated]` 31, no new code markers, issues unchanged
 >   (#49, #51). No pull request is open.
 >
+> **Bug speedrun:** all five areas are done in `0.28.4`
+> ([DEFECT_073](defects/DEFECT_073_table_engine_sweep.md),
+> [074](defects/DEFECT_074_solver_range_sweep.md),
+> [075](defects/DEFECT_075_odds_stats_sweep.md),
+> [076](defects/DEFECT_076_bot_sweep.md),
+> [077](defects/DEFECT_077_card_sweep.md)). What is left needs a decision. Each doc
+> has a "Not fixed here" list.
+>
 > Older pass notes are in git history.
 
 ---
@@ -86,8 +94,13 @@ Done since last pass: ~~release `0.28.1`~~,
 
 ## Release follow-through
 
-- **`0.28.2` and `0.28.3` are not released.** They have no library change, so
-  no consumer needs them. They can go out with the next release.
+- **`0.28.4` is not released.** It fixes 9 card faults (`DEFECT_077`), 8 bot faults (`DEFECT_076`),
+  10 odds and stats faults (`DEFECT_075`),
+  7 range and solver faults (`DEFECT_074`) and 16 table-engine faults
+  ([DEFECT_073](defects/DEFECT_073_table_engine_sweep.md)). It changes results,
+  not builds: `Dealer` refuses `Ready` during a hand, and Stud and Razz.
+- **`0.28.2` and `0.28.3` are not released.** They have no library change. They
+  go out with `0.28.4`.
 - **`0.28.1` is the latest release**, on GitHub and crates.io. It changes results, not builds:
   preflop odds, `shifts`, bots that use the chart, and `Bard::contains`. A
   `0.28.0` pin takes it with `cargo update`. An older pin does not: it must take
@@ -222,8 +235,6 @@ The ones that read as more than cleanup:
 - **EPIC-93 follow-ups**, all open: two readings of a recorded `call`;
   `validate()` rough edges; no cursor for partial records; fixed-limit
   replay posts no ante; Omaha results not checked.
-- **`Seats::reset_state_in_hand` still clobbers all-in seats**
-  (`src/casino/table/seats.rs:664`).
 - **🤖 2026-10-17 review, still open** — about 60 findings. The ones that
   change results are fixed in `0.26.1` and `0.26.2` (DEFECT_057 to
   DEFECT_063). (The `HashSet` order issue is fixed in `0.20.9`.)

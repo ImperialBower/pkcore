@@ -10,7 +10,7 @@ use crate::{PKError, Pile, Shifty, SuitShift};
 #[cfg(all(feature = "store", not(target_arch = "wasm32")))]
 use csv::{Reader, WriterBuilder};
 #[cfg(all(feature = "store", not(target_arch = "wasm32")))]
-use rusqlite::{Connection, Statement, named_params};
+use rusqlite::{Connection, named_params};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::fmt::{Display, Formatter};
@@ -40,19 +40,38 @@ impl HUPResult {
 
     #[cfg(all(feature = "store", not(target_arch = "wasm32")))]
     pub fn db_count(conn: &Connection) -> (usize, usize) {
-        let all = HUPResult::select_all(conn);
+        HUPResult::try_db_count(conn).unwrap_or_default()
+    }
+
+    /// All rows, and the rows that differ.
+    #[cfg(all(feature = "store", not(target_arch = "wasm32")))]
+    fn try_db_count(conn: &Connection) -> rusqlite::Result<(usize, usize)> {
+        let all = HUPResult::try_select_all(conn)?;
         let len = all.len();
-        let mut hs = HashSet::new();
-        for hup in all {
-            hs.insert(hup);
-        }
-        (len, hs.len())
+        let distinct: HashSet<HUPResult> = all.into_iter().collect();
+        Ok((len, distinct.len()))
+    }
+
+    #[cfg(all(feature = "store", not(target_arch = "wasm32")))]
+    fn try_select_all(conn: &Connection) -> rusqlite::Result<Vec<HUPResult>> {
+        let mut stmt = conn.prepare("SELECT * FROM nlh_headsup_result")?;
+        let rows = stmt.query_map((), |row| {
+            Ok(HUPResult {
+                higher: Bard::from(row.get::<_, u64>(1)?),
+                lower: Bard::from(row.get::<_, u64>(2)?),
+                odds: WinLoseDraw {
+                    wins: row.get(3)?,
+                    losses: row.get(4)?,
+                    draws: row.get(5)?,
+                },
+            })
+        })?;
+        rows.collect()
     }
 
     #[cfg(all(feature = "store", not(target_arch = "wasm32")))]
     pub fn db_is_valid(conn: &Connection) -> bool {
-        let (v, hs) = HUPResult::db_count(conn);
-        v == hs
+        HUPResult::try_db_count(conn).is_ok_and(|(rows, distinct)| rows == distinct)
     }
 
     #[cfg(all(feature = "store", not(target_arch = "wasm32")))]
@@ -241,15 +260,11 @@ impl HUPResult {
 
     /// # Errors
     ///
-    /// Unable to open connection
-    ///
-    /// # Panics
-    ///
-    /// Unable to close connection
+    /// Unable to open, read or close the database
     #[cfg(all(feature = "store", not(target_arch = "wasm32")))]
     pub fn read_db(path: &str) -> rusqlite::Result<Vec<HUPResult>> {
         let conn = Connection::open(path)?;
-        let hups = HUPResult::select_all(&conn);
+        let hups = HUPResult::try_select_all(&conn)?;
         match conn.close() {
             Ok(()) => Ok(hups),
             Err((_conn, err)) => Err(err),
@@ -258,10 +273,11 @@ impl HUPResult {
 
     /// # Errors
     ///
-    /// Returns error if db contains duplicate entries..
+    /// [`PKError::DuplicateCard`] if the db has duplicate entries,
+    /// [`PKError::SqlError`] if it cannot be read.
     #[cfg(all(feature = "store", not(target_arch = "wasm32")))]
     pub fn check_db(conn: &Connection) -> Result<usize, PKError> {
-        let (v, hs) = HUPResult::db_count(conn);
+        let (v, hs) = HUPResult::try_db_count(conn).map_err(|_| PKError::SqlError)?;
         if v == hs { Ok(v) } else { Err(PKError::DuplicateCard) }
     }
 
@@ -549,41 +565,14 @@ impl Sqlable<HUPResult, SortedHeadsUp> for HUPResult {
     ///  Q♦ J♦ (1198761) 9♠ 4♥ (498275) ties: (15268)
     /// ...
     /// ```
-    #[allow(clippy::unwrap_used)]
+    ///
+    /// An error gives an empty list. [`HUPResult::read_db`] and
+    /// [`HUPResult::check_db`] report it.
     fn select_all(conn: &Connection) -> Vec<HUPResult> {
-        log::debug!("HUPResult::select_all({conn:?})");
-
-        let mut stmt: Statement = match conn.prepare("SELECT * FROM nlh_headsup_result") {
-            Ok(statement) => statement,
-            Err(e) => {
-                log::error!("Error preparing statement: {e}");
-                return Vec::new();
-            }
-        };
-
-        let mut r: Vec<HUPResult> = Vec::new();
-        let Ok(mut hups) = stmt.query(()) else {
-            log::error!("Error running statement");
-            return r;
-        };
-        while let Ok(Some(row)) = hups.next() {
-            let higher: u64 = row.get(1).unwrap_or_default();
-            let lower: u64 = row.get(2).unwrap_or_default();
-            let higher_wins: u64 = row.get(3).unwrap_or_default();
-            let lower_wins: u64 = row.get(4).unwrap_or_default();
-            let ties: u64 = row.get(5).unwrap_or_default();
-            let hup = HUPResult {
-                higher: Bard::from(higher),
-                lower: Bard::from(lower),
-                odds: WinLoseDraw {
-                    wins: higher_wins,
-                    losses: lower_wins,
-                    draws: ties,
-                },
-            };
-            r.push(hup);
-        }
-        r
+        HUPResult::try_select_all(conn).unwrap_or_else(|e| {
+            log::error!("HUPResult::select_all: {e}");
+            Vec::new()
+        })
     }
 }
 
@@ -1225,5 +1214,19 @@ mod analysis__store__db__hupresult_tests {
         let shu = SortedHeadsUp::new(Two::HAND_AS_KS, Two::HAND_QD_JD);
         let hupr = HUPResult::try_from(&shu).unwrap();
         assert!(hupr.odds.wins > hupr.odds.losses);
+    }
+
+    /// A database with no table is not a valid, empty one.
+    #[cfg(all(feature = "store", not(target_arch = "wasm32")))]
+    #[test]
+    fn a_database_with_no_table_is_not_valid() {
+        let conn = Connection::open_in_memory().unwrap();
+        assert!(!HUPResult::db_is_valid(&conn));
+        assert_eq!(Err(PKError::SqlError), HUPResult::check_db(&conn));
+        assert!(HUPResult::read_db(":memory:").is_err());
+
+        HUPResult::create_table(&conn).unwrap();
+        assert!(HUPResult::db_is_valid(&conn));
+        assert_eq!(Ok(0), HUPResult::check_db(&conn));
     }
 }
