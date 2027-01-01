@@ -7,7 +7,11 @@
 > Standards source: `CLAUDE.md` (no `unwrap()`/`expect()`/`panic!()` in library
 > code; every public fn needs a doc test + unit test).
 >
-> **Last refreshed 2026-12-31** (second pass) against `76e4bfa3`, pkcore
+> **Last refreshed 2026-12-31** (third pass) against `29cbda5a`, pkcore
+> `0.28.3`. One item closed (the 47,008 count in CI). `fn test_` 328, no new
+> markers, 31 `#[deprecated]`. No new items. Review not re-run.
+>
+> **Refreshed 2026-12-31** (second pass) against `76e4bfa3`, pkcore
 > `0.28.2`. The only change is `smallvec` in `perf/Cargo.lock`. `fn test_` 328,
 > no new markers, 31 `#[deprecated]`. No new items. Review not re-run.
 >

@@ -1,18 +1,19 @@
 # Backlog
 
-> Refreshed by the `/backlog` skill on **2026-12-31** (second pass) against
-> `76e4bfa3`, pkcore **`0.28.2`** (merged in PR #199, **not tagged**; the latest
-> release is `0.28.1`). `CHANGELOG.md` has no `[Unreleased]` section (house
-> rule). Items tagged 🤖 are machine-proposed — review before adopting.
-> Tech-debt detail lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
+> Refreshed by the `/backlog` skill on **2026-12-31** (third pass) against
+> `29cbda5a`, pkcore **`0.28.3`** (pushed on `ci/distinct-count`, **no pull
+> request yet**; the latest release is `0.28.1`). `CHANGELOG.md` has no
+> `[Unreleased]` section (house rule). Items tagged 🤖 are machine-proposed —
+> review before adopting. Tech-debt detail lives in
+> [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 >
-> **What changed since the first pass today (`e2b50071`):**
+> **What changed since the second pass today (`76e4bfa3`):**
 >
-> - **`0.28.1` is released**, on GitHub and crates.io. The preflop chart fix
->   ([DEFECT_072](defects/DEFECT_072_preflop_chart_wrong_rows.md)) is out, so
->   the consumer audit is now first.
-> - **`0.28.2` changes only `perf/Cargo.lock`:** `smallvec` 1.16.7, for two
->   medium Aikido findings. No library code changed.
+> - **`0.28.3` runs the 47,008 matchup count with the normal tests.** When it
+>   merges, every [RCA_072](defects/RCA_072_preflop_chart_wrong_rows.md#prevention)
+>   action is closed.
+> - **`pkgto-web` is on `0.28.1`**, so it has the corrected preflop chart. It is
+>   the first consumer to take it.
 > - `fn test_` 328, `#[deprecated]` 31, no new code markers, issues unchanged
 >   (#49, #51). No pull request is open.
 >
@@ -31,7 +32,8 @@ one with `/goal`.
 
 Bugs first, then blockers, then planned EPICs, then debt.
 
-1. **Audit the consumers for `0.28.1`, then bump their pins.** It has the chart
+1. **Audit the consumers for `0.28.1`, then bump their pins.** `pkgto-web` is
+   done. `0.28.1` has the chart
    fix, but `0.28.0` came first, and that breaks code
    that uses `Pile::add`, `swap` or `the_nuts`, or builds `BetSizings` by name.
    Run `/audit-release`. The pins are under
@@ -121,9 +123,9 @@ Done since last pass: ~~release `0.28.1`~~,
   that use `store` must move to `rusqlite` 0.43 when they bump.
 - **Missing tags:** `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`, `v0.25.4`,
   `v0.27.3`.
-- **Consumer pins** (read 2026-12-31, no change): pkcore.py, bowery, pktoy
+- **Consumer pins** (read 2026-12-31): pkgto-web `0.28.1`; pkcore.py, bowery, pktoy
   `0.27.1`; pkdealer, pktui, pkarena0-web, bower
-  `0.25.1`; pkkuhn-mental `0.27`; pkgto-web, pkcore.js `0.11.0`. pkmental
+  `0.25.1`; pkkuhn-mental `0.27`; pkcore.js `0.11.0`. pkmental
   and pksrv follow the source. Paused: pkwasm, pkodds, pkrange.
 - **`0.21.0` changes results, not builds:** `act_*` now returns
   `NoActionPending` / `BettingNotReopened`; equal blinds start at UTG; a
