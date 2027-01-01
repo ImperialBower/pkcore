@@ -4,9 +4,9 @@
 **Date:** 2026-12-31  
 **Severity:** Medium — bots play wrong, the table stays right  
 **Status:** Fixed in `0.28.4`  
-**Fixed in:** `0.28.4` (`e8117676`; 8 not yet committed)  
+**Fixed in:** `0.28.4` (`e8117676`; 8 in `20b784d7`)  
 **Found by:** automated review, in [`TECHNICAL_DEBT.md`](../TECHNICAL_DEBT.md)  
-**Root cause analysis:** [RCA_076](RCA_076_bot_sweep.md)
+**Root cause analysis:** [RCA_076](RCA_076_bot_sweep.md). Fault 8: [RCA](RCA_076_broken_range_loads.md)
 
 ---
 

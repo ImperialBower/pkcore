@@ -79,11 +79,38 @@ pub static SORTED_HEADS_UP_UNIQUE_TYPE_EIGHT: std::sync::LazyLock<HashSet<Sorted
 /// - **Role:** value object
 /// - **Invariants:**
 ///   - INV-37: `new` puts the higher `Two` first
+///   - `Deserialize` refuses the wrong order, and a card that is in both hands
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
-#[serde(rename_all = "PascalCase")]
+#[serde(rename_all = "PascalCase", try_from = "UncheckedHeadsUp")]
 pub struct SortedHeadsUp {
     pub higher: Two,
     pub lower: Two,
+}
+
+/// The fields of a [`SortedHeadsUp`] as they are in a file, before the check.
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct UncheckedHeadsUp {
+    higher: Two,
+    lower: Two,
+}
+
+impl TryFrom<UncheckedHeadsUp> for SortedHeadsUp {
+    type Error = PKError;
+
+    fn try_from(unchecked: UncheckedHeadsUp) -> Result<Self, Self::Error> {
+        let UncheckedHeadsUp { higher, lower } = unchecked;
+        let shared = [lower.first(), lower.second()]
+            .iter()
+            .any(|card| card.is_dealt() && (*card == higher.first() || *card == higher.second()));
+        if shared {
+            return Err(PKError::DuplicateCard);
+        }
+        if higher < lower {
+            return Err(PKError::InvalidHand);
+        }
+        Ok(SortedHeadsUp { higher, lower })
+    }
 }
 
 impl SortedHeadsUp {
@@ -956,6 +983,24 @@ mod arrays__matchups__sorted_heads_up_tests {
         higher: Two::HAND_7D_7C,
         lower: Two::HAND_6S_6H,
     };
+
+    /// `DEFECT_077`: the order and the cards were not checked on load.
+    #[test]
+    fn deserialize__impossible_matchup_is_an_error() {
+        let bad = [
+            (Two::HAND_6S_6H, Two::HAND_7D_7C),
+            (Two::HAND_AS_AH, Two::HAND_AS_KH),
+            (Two::HAND_AS_AH, Two::HAND_AS_AH),
+        ];
+        for (higher, lower) in bad {
+            let json = serde_json::to_string(&SortedHeadsUp { higher, lower }).unwrap();
+            assert!(serde_json::from_str::<SortedHeadsUp>(&json).is_err(), "{json}");
+        }
+        for good in [HANDS_7D_7C_V_6S_6H, SortedHeadsUp::default()] {
+            let json = serde_json::to_string(&good).unwrap();
+            assert_eq!(good, serde_json::from_str::<SortedHeadsUp>(&json).unwrap(), "{json}");
+        }
+    }
 
     #[test]
     #[ignore = "initializes 812k-element set; run explicitly with -- --ignored"]

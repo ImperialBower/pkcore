@@ -81,11 +81,13 @@ Eight faults in the bot layer
 - A PokerBench card string that is not ASCII is an error, not a panic.
 - `Terminal::receive_range` reads the input, and `RandomOrdering` can give `Greater`.
 
-Eight faults in the card kernel
+Nine faults in the card kernel
 ([DEFECT_077](docs/defects/DEFECT_077_card_sweep.md)):
 
 - A damaged `Two` is an error when it loads. It was two blank cards.
 - A `Five` with the same card twice is an error when it loads.
+- `SortedHeadsUp` is an error when it loads with the lower hand first, or with one
+  card in both hands.
 - `Six` and `Seven` give no Razz rank to a hand with the same card twice.
 - `Boxes::are_unique` ignores empty slots. `Boxes::box_up_horizontal` gives
   `Misaligned` when a card is left over.
