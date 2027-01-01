@@ -1,20 +1,19 @@
 # Backlog
 
-> Refreshed by the `/backlog` skill on **2027-01-01** (third pass) against
-> `main` @ `c16b39e8`, pkcore **`0.30.0`** (released). `CHANGELOG.md` has no
-> `[Unreleased]` section (house rule). Items tagged 🤖 are machine-proposed —
-> review before adopting.
+> Refreshed by the `/backlog` skill on **2027-01-01** (fourth pass) against
+> `main` @ `1423519f`, pkcore **`0.31.0`** (merged, not released; the latest
+> release is `0.30.0`). `CHANGELOG.md` has no `[Unreleased]` section (house
+> rule). Items tagged 🤖 are machine-proposed — review before adopting.
 > Tech-debt detail lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 >
-> **What changed since the last pass (`7068b3f0`):**
+> **What changed since the last pass (`c16b39e8`):**
 >
-> - `v0.30.0` is released, on GitHub and crates.io. It fixes
->   [DEFECT_078](defects/DEFECT_078_pluribus_export_joins_hands.md) and
->   [DEFECT_079](defects/DEFECT_079_streets_join_hands.md), and the sampling
->   solvers have `table()`.
-> - `pkkuhn-mental` is on `0.30.0`. That opens the way for `pktoy`.
+> - EPIC-140 is merged (PR #212) as `0.31.0`. It has no tag and is not on
+>   crates.io. It only adds APIs.
+> - `pktoy` is on `0.30.0`, on its branch `mental-goal`, not on its `main`.
 > - `fn test_` 328, `#[deprecated]` 31, no new code markers, issues unchanged
->   (#49, #51). No pull request is open. CI on `main` is green.
+>   (#49, #51). No pull request is open. Two CI jobs on `main` (Basic Checks,
+>   CodeQL) were still running at this pass; the rest are green.
 >
 > Older pass notes are in git history.
 
@@ -31,15 +30,14 @@ one with `/goal`.
 
 Bugs first, then blockers, then planned EPICs, then debt.
 
-1. **Bump the consumers to `0.30.0`.** Follow
+1. **Release `0.31.0`.** Tag the merge commit `1423519f` when CI is green. Then
+   the consumers need one bump, not two.
+2. **Bump the consumers.** Follow
    [`RELEASE_AUDIT_0.29.0`](releases/RELEASE_AUDIT_0.29.0.md#recommended-actions).
    First `pktui`, `pkarena0-web` and `pkdealer`: on `0.25.1` they have wrong odds
    or wrong bot play. `pktui` and `pkarena0-web` each have one test to change.
-   `pktoy` is free to go, and its EPIC-170 waits on it. `bowery` goes before
-   `bower`. `pkkuhn-mental` is done.
-2. **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)** —
-   Complete in `0.31.0`, not released. What "optimal" means is deferred; see
-   [`EPIC-140_RESULTS`](EPIC-140_RESULTS.md).
+   `bowery` goes before `bower`. `pktoy` has the bump on its branch
+   `mental-goal`; merge that. `pkkuhn-mental` is done.
 3. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
    criterion 3 (F1–F6 are not raised again).
 4. **Fourth-block EPICs** — all still Planned, asked for by bowery:
@@ -72,7 +70,7 @@ Bugs first, then blockers, then planned EPICs, then debt.
 12. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
     Phase 0, EPIC-86.
 
-Done since last pass: ~~release `0.30.0`~~. Before that: ~~the Pluribus export~~ (`0.30.0`, DEFECT_078 and DEFECT_079), ~~release `0.29.0` and `0.29.1`~~, ~~EPIC-141~~ (`0.29.0`), ~~release `0.28.4`~~, ~~the bug speedrun~~ (`0.28.4`), ~~release `0.28.1`~~,
+Done since last pass: ~~EPIC-140~~ (`0.31.0`). Before that: ~~release `0.30.0`~~, ~~the Pluribus export~~ (`0.30.0`, DEFECT_078 and DEFECT_079), ~~release `0.29.0` and `0.29.1`~~, ~~EPIC-141~~ (`0.29.0`), ~~release `0.28.4`~~, ~~the bug speedrun~~ (`0.28.4`), ~~release `0.28.1`~~,
 ~~run the 47,008 count in CI~~ (`0.28.3`), ~~`Bard::contains_blank()`~~ (DEFECT_071),
 ~~the `preflop` example does not save suit twins~~,
 ~~wrong rows in the preflop chart~~ (DEFECT_072),
@@ -83,6 +81,8 @@ Done since last pass: ~~release `0.30.0`~~. Before that: ~~the Pluribus export~~
 
 ## Release follow-through
 
+- **`0.31.0`** is merged, not released. It adds `games::ladder`, `games::measure`,
+  `tabular::solvability` and `PKError::StateLimitReached`.
 - **`0.30.0` is the latest release.** `table()` on the sampling solvers is new.
   `Pluribus::try_from(&Table)` and `Streets::from_event_log` read only the latest
   hand. No consumer audit has run on it.
@@ -131,7 +131,7 @@ Done since last pass: ~~release `0.30.0`~~. Before that: ~~the Pluribus export~~
 - **Missing tags:** `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`, `v0.25.4`,
   `v0.27.3`.
 - **Consumer pins** (read 2027-01-01): pkcore.py `0.29.1`; pkgto-web `0.28.1`;
-  bowery, pktoy `0.27.1`; pkkuhn-mental `0.30`; pkdealer, pktui, pkarena0-web,
+  bowery `0.27.1`; pktoy (branch `mental-goal`) and pkkuhn-mental `0.30`; pkdealer, pktui, pkarena0-web,
   bower `0.25.1`; pkcore.js `0.11.0`. pkmental
   and pksrv follow the source. Paused: pkwasm, pkodds, pkrange.
 - **`0.21.0` changes results, not builds:** `act_*` now returns
@@ -158,10 +158,6 @@ Read each EPIC before trusting it as a plan.
 - The fourth block is full. The next free
   number is in pkdocs
   [`epic-numbering.md`](https://github.com/ImperialBower/pkdocs/blob/main/reference/epic-numbering.md).
-- **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)** —
-  Complete in `0.31.0`. A game with dials
-  and a harness that compares small poker variants: size, cost to solve,
-  and hands before a solver's edge shows over luck. Opens the fifth block.
 - **EPIC-125 — Dioxus Spike** — Planned, nothing built. Spike: example apps
   and a verdict, no pkcore API.
 - **EPIC-130–139 — the pksolver block** — Planned, see **Do next** #6. EPIC-130
@@ -195,7 +191,8 @@ Read each EPIC before trusting it as a plan.
 ## Shipped, not `-CLOSED`-suffixed
 
 EPIC-18, 29, 32, 36, 39, 83, 85, 87, 88, 93 (`0.17.0`), 123 (`0.20.0`),
-124 (`0.25.0`), 124a (`0.25.1`), 127, 128 and 129 (`0.26.0`), 127a, 141 (`0.29.0`). The ontology CI gate is deferred by
+124 (`0.25.0`), 124a (`0.25.1`), 127, 128 and 129 (`0.26.0`), 127a, 141 (`0.29.0`),
+140 (`0.31.0`; what "optimal" means is deferred, see [`EPIC-140_RESULTS`](EPIC-140_RESULTS.md)). The ontology CI gate is deferred by
 decision.
 Cosmetic.
 
@@ -264,7 +261,7 @@ Not authored by the user. Keep, edit, or delete.
 - 🤖 **Make three old `/deconstruct` vector files again** (Razz order, ladder,
   seeded sample). See [`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 - 🤖 **Tag `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`, `v0.25.4`, `v0.27.3`.**
-- 🤖 **Review the new `0.28.0`, `0.28.1`, `0.29.0` and `0.30.0` code**, first `src/analysis/gto/river_solver.rs`
+- 🤖 **Review the new `0.28.0`, `0.28.1`, `0.29.0`, `0.30.0` and `0.31.0` code**, first `src/analysis/gto/river_solver.rs`
   (917 lines). No `/backlog` review pass has seen it.
 - 🤖 **Turn on the ignored suit-shift tests again.** Their reason, "iterates
   812k matchups", is not true since `0.28.1`. See
@@ -277,7 +274,7 @@ Not authored by the user. Keep, edit, or delete.
 - 🤖 **Remove the 5 pre-`0.16.0` deprecations** (`0.0.2`, `0.0.3`, `0.8.0`)
   in the same breaking release as the 25.
 - 🤖 **Rename `EPIC-93`, `EPIC-123`, `EPIC-124a`, `EPIC-127`, `EPIC-128`,
-  `EPIC-129` and `EPIC-141` with `-CLOSED`.**
+  `EPIC-129`, `EPIC-140` and `EPIC-141` with `-CLOSED`.**
 - 🤖 **Tag the merge commit, not the branch commit, when a PR is squashed.**
   `v0.27.1` is off `main` (see **Release follow-through**). Leave that tag
   where it is: it is published.

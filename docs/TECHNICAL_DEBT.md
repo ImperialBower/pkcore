@@ -10,7 +10,11 @@
 > **Bug sweep of `src/casino/`, 2026-12-31**, in `0.28.4`: 7 items closed, 6
 > partly fixed ([DEFECT_073](defects/DEFECT_073_table_engine_sweep.md)).
 >
-> **Last refreshed 2027-01-01** (third pass) against `main` @ `c16b39e8`, pkcore
+> **Last refreshed 2027-01-01** (fourth pass) against `main` @ `1423519f`, pkcore
+> `0.31.0`. `fn test_` 328, no new markers, 31 `#[deprecated]`. No new items.
+> Review not re-run: it has not seen the `0.29.0` to `0.31.0` code.
+>
+> **Refreshed 2027-01-01** (third pass) against `main` @ `c16b39e8`, pkcore
 > `0.30.0`. `fn test_` 328, no new markers, 31 `#[deprecated]`. No new items.
 > Review not re-run: it has not seen the `0.29.0` and `0.30.0` code.
 >
