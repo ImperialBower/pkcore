@@ -5,6 +5,33 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.28.4] - 2026-12-31
+
+### Fixed
+
+Thirteen faults in the table engine
+([DEFECT_073](docs/defects/DEFECT_073_table_engine_sweep.md)):
+
+- **A hand starts when the ante takes the last chip of a blind**, or of the seat
+  that owes the bring-in. That seat posts 0 and is all-in for the antes. Before,
+  the hand failed with `InsufficientChips`.
+- **`Table::from_seats` gives Limit Hold'em real bet sizes:** one and two big
+  blinds. They were 0, so a raise of nothing was legal.
+- **Eight-handed Razz names the winning hand** when 7th street is a shared card.
+- **`Dealer` refuses `Ready` from any seat during a hand** (`HandInProgress`). A
+  folded seat could come back into the hand. `start_hand` still deals in every
+  seat with chips.
+- **`Dealer::start_hand` refuses Stud and Razz** (`InvalidAction`). It dealt them a
+  flop. Use `PokerSession`.
+- `act_all_in` returns the chips committed when a raise cap turns it into a call.
+- A refused `bring_it_in` or `deal_card_to_seat` changes nothing.
+- `restore` reads the version first, so an old snapshot gives `SnapshotVersion`,
+  not `SnapshotCorrupt`.
+- `PlayerState` `Ord` agrees with `Eq`: states with one amount are sorted by
+  variant.
+- `Seats::reset_state_in_hand` leaves all-in seats all-in.
+- `next_occupied_seat_after(start, 0)` gives `start` and does not panic.
+
 ## [0.28.3] - 2026-12-31
 
 ### Changed

@@ -172,6 +172,26 @@ pub struct TableState {
 
 // Card <-> index-string conversions used by the snapshot round trip.
 impl TableState {
+    /// Reads only the version, which is the first field of a table and of a
+    /// session payload. An old payload may not decode as the current shape, so
+    /// this runs before the full decode (`DEFECT_073`).
+    ///
+    /// # Errors
+    ///
+    /// - [`PKError::SnapshotCorrupt`] if the bytes do not start with a version.
+    /// - [`PKError::SnapshotVersion`] if it is not [`SNAPSHOT_VERSION`].
+    pub(crate) fn check_version(bytes: &[u8]) -> Result<(), PKError> {
+        let (found, _) = postcard::take_from_bytes::<u16>(bytes).map_err(|_| PKError::SnapshotCorrupt)?;
+        if found == SNAPSHOT_VERSION {
+            Ok(())
+        } else {
+            Err(PKError::SnapshotVersion {
+                found,
+                expected: SNAPSHOT_VERSION,
+            })
+        }
+    }
+
     fn pile_to_strings(cards: &Cards) -> Vec<String> {
         cards.iter().map(Card::to_string).collect()
     }
@@ -646,5 +666,22 @@ mod casino__table__snapshot_tests {
         assert_eq!(table.hand_chip_total, resumed.hand_chip_total);
         assert_eq!(20_000, resumed.hand_chip_total);
         assert!(resumed.audit_chip_total().is_ok());
+    }
+
+    /// `DEFECT_073`: an old payload may not decode in this build, and must
+    /// still be named as old, not as corrupt.
+    #[test]
+    fn restore_reads_the_version_before_the_rest() {
+        let old = [1, 0xff, 0xff, 0xff];
+
+        let expected = PKError::SnapshotVersion {
+            found: 1,
+            expected: SNAPSHOT_VERSION,
+        };
+        assert_eq!(Some(expected), Table::restore(&old).err());
+        assert_eq!(
+            Some(expected),
+            crate::casino::session::PokerSession::restore(&old).err()
+        );
     }
 }

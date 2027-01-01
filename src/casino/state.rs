@@ -47,6 +47,24 @@ pub enum PlayerState {
 }
 
 impl PlayerState {
+    /// Place of the variant in the enum, which breaks a tie in `Ord`.
+    fn variant_order(self) -> u8 {
+        match self {
+            PlayerState::Ready => 0,
+            PlayerState::YetToAct => 1,
+            PlayerState::Check => 2,
+            PlayerState::Blind(_) => 3,
+            PlayerState::Bet(_) => 4,
+            PlayerState::Call(_) => 5,
+            PlayerState::Raise(_) => 6,
+            PlayerState::ReRaise(_) => 7,
+            PlayerState::AllIn(_) => 8,
+            PlayerState::Showdown(_) => 9,
+            PlayerState::Fold => 10,
+            PlayerState::Out => 11,
+        }
+    }
+
     #[must_use]
     pub fn amount(&self) -> usize {
         match self {
@@ -76,7 +94,7 @@ impl PlayerState {
                 return false;
             } else if self.is_blind() {
                 // The player who pays out the smaller blind acts first.
-                return self <= other;
+                return self.amount() <= other.amount();
             }
         }
 
@@ -283,7 +301,7 @@ impl Agency for PlayerState {
         }
 
         // An action can't be performed if their bet value is less, equal to what they bet before.
-        if next <= self && next.is_active() {
+        if next.amount() <= self.amount() && next.is_active() {
             return false;
         }
         matches!(
@@ -332,7 +350,7 @@ impl Agency for PlayerState {
             }
             // Against another player, the amount of the action needs to be at least as much
             // as the other players.
-            if next < other {
+            if next.amount() < other.amount() {
                 return false;
             }
             matches!(
@@ -390,9 +408,13 @@ impl PartialOrd for PlayerState {
     }
 }
 
+/// By amount, then by variant in the order of the enum, so that two states are
+/// equal here only when `Eq` says so (`DEFECT_073`).
 impl Ord for PlayerState {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        self.amount().cmp(&other.amount())
+        self.amount()
+            .cmp(&other.amount())
+            .then_with(|| self.variant_order().cmp(&other.variant_order()))
     }
 }
 
@@ -808,5 +830,29 @@ mod casino__state_tests {
             calculate_hash(&PlayerState::Bet(100)),
             calculate_hash(&PlayerState::Bet(200))
         );
+    }
+
+    /// `DEFECT_073`: `Ord` says equal only when `Eq` does.
+    #[test]
+    fn ord_agrees_with_eq() {
+        let states = [
+            PlayerState::Ready,
+            PlayerState::YetToAct,
+            PlayerState::Check,
+            PlayerState::Blind(100),
+            PlayerState::Bet(100),
+            PlayerState::Call(100),
+            PlayerState::Raise(100),
+            PlayerState::ReRaise(100),
+            PlayerState::AllIn(100),
+            PlayerState::Showdown(100),
+            PlayerState::Fold,
+            PlayerState::Out,
+        ];
+        for left in &states {
+            for right in &states {
+                assert_eq!(left == right, left.cmp(right).is_eq(), "{left} and {right}");
+            }
+        }
     }
 }

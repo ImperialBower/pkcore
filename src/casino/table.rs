@@ -712,7 +712,16 @@ impl Table {
         }
 
         let name = format!("{game} Table");
-        let betting = game.betting();
+        // `GameType` has no bet sizes. Limit Hold'em takes them from the big
+        // blind: a small bet of one, a big bet of two (`DEFECT_073`).
+        let betting = match (game, game.betting()) {
+            (GameType::LimitHoldem, BettingStructure::FixedLimit { raise_cap, .. }) => BettingStructure::FixedLimit {
+                small_bet: forced.big_blind,
+                big_bet: forced.big_blind.saturating_mul(2),
+                raise_cap,
+            },
+            (_, betting) => betting,
+        };
 
         Table {
             id,
@@ -785,12 +794,16 @@ impl Table {
         self.seats.count_occupied() as usize
     }
 
-    /// Returns the index of the Nth occupied seat after `start`, wrapping.
+    /// Returns the index of the Nth occupied seat after `start`, wrapping. Zero
+    /// steps is `start` itself.
     #[must_use]
     pub fn next_occupied_seat_after(&self, start: u8, n: usize) -> u8 {
         let size = self.seats.0.len();
         if size == 0 {
             return 0;
+        }
+        if n == 0 {
+            return start;
         }
         let occupied: Vec<u8> = (1..=size)
             .filter_map(|step| {
@@ -2004,12 +2017,17 @@ impl Table {
         seat_number: u8,
         visibility: Visibility,
     ) -> Result<bool, PKError> {
-        let card = self.deck.draw_one()?;
-        self.log(TableAction::Dealt(seat_number, Bard::from(&card)));
+        // `DEFECT_073`: check the seat first, so a refusal draws no card.
         let seat = self.seats.get_seat_mut(seat_number).ok_or(PKError::InvalidSeatNumber)?;
+        if !seat.cards.as_slice().contains(&Card::BLANK) {
+            return Err(PKError::NoBlankSlots);
+        }
+        let card = self.deck.draw_one()?;
         seat.cards.deal(card)?;
         seat.hand.push(card, visibility);
-        Ok(seat.cards.is_dealt())
+        let is_dealt = seat.cards.is_dealt();
+        self.log(TableAction::Dealt(seat_number, Bard::from(&card)));
+        Ok(is_dealt)
     }
 
     /// Deals Stud 3rd street to every active seat (EPIC-32 Phase 3):
@@ -2274,12 +2292,14 @@ impl Table {
     /// # Errors
     ///
     /// - `PKError::InvalidAction` if the hand is already over.
+    /// - `PKError::ActionIsntFinished` if betting is not complete. The table is
+    ///   left untouched.
     pub fn bring_it_in(&mut self) -> Result<usize, PKError> {
         if self.is_game_over() {
             return Err(PKError::InvalidAction);
         }
-        self.bet = 0;
         let collected = self.seats.bring_it_in()?;
+        self.bet = 0;
         self.raise_increment = 0;
         // EPIC-30 Phase 2: reset per-street raise counter at the street
         // boundary so Fixed-Limit raise-cap accounting starts fresh on the
@@ -2766,10 +2786,7 @@ impl Table {
         let Some(seat) = self.seats.get_seat(seat_number) else {
             return Eval::default();
         };
-        if !seat.cards.is_dealt() {
-            return Eval::default();
-        }
-        let Ok(seven) = Seven::try_from(seat.cards.cards()) else {
+        let Ok(seven) = self.stud_showdown_seven(seat) else {
             return Eval::default();
         };
         Eval::from_seven_razz(&seven).unwrap_or_default()
@@ -3271,6 +3288,7 @@ impl Table {
     /// assert!(Table::restore(&[0xff, 0xff, 0xff]).is_err());
     /// ```
     pub fn restore(bytes: &[u8]) -> Result<Self, PKError> {
+        TableState::check_version(bytes)?;
         let state: TableState = postcard::from_bytes(bytes).map_err(|_| PKError::SnapshotCorrupt)?;
         Table::try_from(&state)
     }
@@ -6039,4 +6057,64 @@ mod casino__table_tests {
     }
 
     // endregion EPIC-83 Phase 3
+
+    // region DEFECT_073: the table engine sweep
+
+    #[test]
+    fn bring_it_in__refusal_changes_nothing() {
+        let mut table = make_three_player_table();
+        table.act_forced_bets().unwrap();
+        table.deal_cards_to_seats().unwrap();
+        let before = table.clone();
+
+        assert_eq!(Err(PKError::ActionIsntFinished), table.bring_it_in());
+        assert_eq!(before, table);
+    }
+
+    #[test]
+    fn deal_card_to_seat__refusal_keeps_the_card_in_the_deck() {
+        let mut table = make_two_player_table();
+        let before = table.clone();
+        assert_eq!(Err(PKError::InvalidSeatNumber), table.deal_card_to_seat(9));
+        assert_eq!(before, table);
+
+        table.deal_cards_to_seats().unwrap();
+        let before = table.clone();
+        assert_eq!(Err(PKError::NoBlankSlots), table.deal_card_to_seat(0));
+        assert_eq!(before, table);
+    }
+
+    #[test]
+    fn next_occupied_seat_after__zero_steps_is_the_start() {
+        assert_eq!(1, make_three_player_table().next_occupied_seat_after(1, 0));
+    }
+
+    /// The hand named in the result, which also places the odd chip, must
+    /// count the shared 7th-street card, as the showdown itself does.
+    #[test]
+    fn build_eval_for_seat__razz_counts_the_community_card() {
+        let seats = Seats::new(
+            (0..8)
+                .map(|i| Seat::new(Player::new_with_chips(format!("P{i}"), 10_000)))
+                .collect(),
+        );
+        let mut table = Table::razz_from_seats(seats, 2, 5, 20, 40).unwrap();
+        table.act_forced_bets().unwrap();
+        table.deal_stud_3rd_street().unwrap();
+        for street in [
+            GamePhase::Stud4th,
+            GamePhase::Stud5th,
+            GamePhase::Stud6th,
+            GamePhase::Stud7th,
+        ] {
+            table.deal_stud_street(street).unwrap();
+        }
+
+        let showdown = table.razz_river_case_eval();
+        for seat in 0..8_u8 {
+            assert_eq!(showdown.get(seat as usize), Some(&table.build_eval_for_seat(seat)));
+        }
+    }
+
+    // endregion DEFECT_073
 }

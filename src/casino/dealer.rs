@@ -38,6 +38,7 @@ use crate::casino::table::Seat;
 use crate::casino::table::Seats;
 use crate::casino::table::Table;
 use crate::casino::winnings::Winnings;
+use crate::games::GameFamily;
 use crate::prelude::{BoxedCards, PlayerState};
 use std::fmt;
 use uuid::Uuid;
@@ -307,13 +308,19 @@ impl Dealer {
     ///
     /// - [`DealerError::NotEnoughPlayers`] — fewer than 2 occupied seats.
     /// - [`DealerError::IllegalAction`] — a hand is already in progress.
-    /// - [`DealerError::TableError`] — a table operation failed.
+    /// - [`DealerError::TableError`] — a table operation failed, or the game is
+    ///   Stud or Razz. `Dealer` deals a board; use
+    ///   [`PokerSession`](crate::casino::session::PokerSession) for those.
     pub fn start_hand(&mut self) -> Result<(), DealerError> {
         if self.hand_in_progress {
             return Err(DealerError::IllegalAction {
                 action: DealerAction::DealHand,
                 reason: "A hand is already in progress".to_string(),
             });
+        }
+
+        if matches!(self.table.game.family(), GameFamily::StudHi | GameFamily::Razz) {
+            return Err(DealerError::TableError(PKError::InvalidAction));
         }
 
         self.set_funded_players_to_yet_to_act()?;
@@ -575,7 +582,7 @@ impl Dealer {
     /// - [`DealerError::NoSuchSeat`] — `seat` is out of range.
     /// - [`DealerError::EmptySeat`] — `seat` is empty.
     /// - [`DealerError::PlayerIsTappedOut`] — player in `seat` has 0 chips.
-    /// - [`DealerError::HandInProgress`] — player in `seat` is active in a hand that is currently in progress.
+    /// - [`DealerError::HandInProgress`] — a hand is in progress, or the player in `seat` is active in one.
     /// - [`DealerError::IllegalAction`] — player in `seat` is in an unexpected state that is not Ready or Out.
     pub fn do_ready(&mut self, seat: u8) -> Result<Player, DealerError> {
         match self.table.seats.get_seat_mut(seat) {
@@ -583,6 +590,9 @@ impl Dealer {
             Some(s) if s.is_empty() => Err(DealerError::EmptySeat),
             Some(s) if s.player.is_tapped_out() => Err(DealerError::PlayerIsTappedOut),
             Some(s) if s.player.is_active() => Err(DealerError::HandInProgress),
+            // `DEFECT_073`: a folded seat marked `Ready` is in the hand again.
+            // `start_hand` deals in every funded seat, so it can wait.
+            Some(_) if self.hand_in_progress => Err(DealerError::HandInProgress),
             // Some(s) if s.player.is_ready() || s.player.is_out() => {
             //     s.player.state.set(PlayerState::Ready);
             //     Ok(s.player.clone())
@@ -1344,5 +1354,45 @@ mod casino__dealer_tests {
         dealer.start_hand().unwrap();
 
         assert_eq!((first + 1) % 4, dealer.table.determine_big_blind());
+    }
+
+    /// `DEFECT_073`: a folded seat that says it is ready must not come back
+    /// into the hand and be asked to act.
+    #[test]
+    fn act_ready__folded_seat_waits_for_the_next_hand() {
+        let mut dealer = two_player_dealer();
+        dealer
+            .seat_player(Player::new_with_chips("Carol".to_string(), 10_000))
+            .unwrap();
+        dealer.start_hand().unwrap();
+        let seat = dealer.table.next_to_act();
+        dealer.act(DealerAction::Fold { seat }).unwrap();
+
+        assert_eq!(
+            Err(DealerError::HandInProgress),
+            dealer.act(DealerAction::Ready { seat })
+        );
+        assert_eq!(Err(DealerError::HandInProgress), dealer.do_ready(seat).map(|_| ()));
+        assert_eq!(
+            PlayerState::Fold,
+            dealer.table.seats.get_seat(seat).unwrap().player.state
+        );
+    }
+
+    /// `DEFECT_073`: `Dealer` deals a flop, which Stud and Razz do not have.
+    #[test]
+    fn start_hand__stud_table_is_refused() {
+        let seats = Seats::new(vec![
+            Seat::new(Player::new_with_chips("A".to_string(), 1_000)),
+            Seat::new(Player::new_with_chips("B".to_string(), 1_000)),
+        ]);
+        let mut dealer = Dealer::from_table(Table::stud_hi_from_seats(seats, 2, 5, 20, 40).unwrap());
+        let before = dealer.table.clone();
+
+        assert_eq!(
+            Err(DealerError::TableError(PKError::InvalidAction)),
+            dealer.start_hand()
+        );
+        assert_eq!(before, dealer.table);
     }
 }
