@@ -1,19 +1,17 @@
 # Backlog
 
-> Refreshed by the `/backlog` skill on **2026-12-31** (fourth pass) against
-> `main` @ `30c7d75f`, pkcore **`0.28.4`** (released). `CHANGELOG.md` has no `[Unreleased]` section (house
+> Refreshed by the `/backlog` skill on **2027-01-01** against `main` @
+> `1c002e6b`, pkcore **`0.29.0`** (merged, **not released**; the latest release is
+> `0.28.4`). `CHANGELOG.md` has no `[Unreleased]` section (house
 > rule). Items tagged 🤖 are machine-proposed — review before adopting.
 > Tech-debt detail lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 >
-> **What changed since the third pass today (`29cbda5a`):**
+> **What changed since the last pass (`30c7d75f`):**
 >
-> - **The bug speedrun is merged** (PR #201, `0.28.4`): 50 faults in five areas
->   ([DEFECT_073](defects/DEFECT_073_table_engine_sweep.md),
->   [074](defects/DEFECT_074_solver_range_sweep.md),
->   [075](defects/DEFECT_075_odds_stats_sweep.md),
->   [076](defects/DEFECT_076_bot_sweep.md),
->   [077](defects/DEFECT_077_card_sweep.md)), each with a root cause analysis. CI
->   on `main` is green. Each doc has a "Not fixed here" list.
+> - **[EPIC-141](epics/EPIC-141_The_Sampling_Family.md) is merged** (PR #202,
+>   `0.29.0`): three sampling solvers in `analysis::tabular`, and the pkdocs
+>   numbers.
+> - `v0.28.4` is released, on GitHub and crates.io.
 > - `fn test_` 328, `#[deprecated]` 31, no new code markers, issues unchanged
 >   (#49, #51). No pull request is open.
 >
@@ -32,15 +30,14 @@ one with `/goal`.
 
 Bugs first, then blockers, then planned EPICs, then debt.
 
-1. **Audit the consumers for `0.28.4`, then bump their pins.** Run
-   `/audit-release`. `0.28.0` breaks code that uses `Pile::add`, `swap` or
-   `the_nuts`, or builds `BetSizings` by name. Only `pkgto-web` is past it. The
-   pins are under [Release follow-through](#release-follow-through). `bowery`
-   `main` is on `0.27.1`, but its last tag (`v0.4.0`) is not: publish it, then
-   bump `bower`.
+1. **Release `0.29.0`, then bump the consumers.** The audit is done
+   ([`RELEASE_AUDIT_0.29.0`](releases/RELEASE_AUDIT_0.29.0.md#recommended-actions)):
+   nothing stops the release. `pkkuhn-mental` goes before `pktoy`, and `bowery`
+   before `bower`. `pktui` and `pkarena0-web` each have one test to change.
+   `pktoy` EPIC-170 waits for the release.
 2. **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)** —
    Planned, not blocked. `LadderGame` should override `public_outcomes`, which
-   EPIC-141 added. `pktoy` EPIC-170 is free to start when `0.29.0` is released.
+   EPIC-141 added. Its first step is Phase 0.
 3. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
    criterion 3 (F1–F6 are not raised again).
 4. **Fourth-block EPICs** — all still Planned, asked for by bowery:
@@ -73,7 +70,7 @@ Bugs first, then blockers, then planned EPICs, then debt.
 12. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
     Phase 0, EPIC-86.
 
-Done since last pass: ~~EPIC-141~~ (`0.29.0`), ~~the bug speedrun~~ (`0.28.4`). Earlier today: ~~release `0.28.1`~~,
+Done since last pass: ~~EPIC-141~~ (`0.29.0`), ~~release `0.28.4`~~. Before that: ~~the bug speedrun~~ (`0.28.4`), ~~release `0.28.1`~~,
 ~~run the 47,008 count in CI~~ (`0.28.3`), ~~`Bard::contains_blank()`~~ (DEFECT_071),
 ~~the `preflop` example does not save suit twins~~,
 ~~wrong rows in the preflop chart~~ (DEFECT_072),
@@ -84,7 +81,7 @@ Done since last pass: ~~EPIC-141~~ (`0.29.0`), ~~the bug speedrun~~ (`0.28.4`). 
 
 ## Release follow-through
 
-- **`0.29.0` is not released.** EPIC-141. It breaks code that implements
+- **`0.29.0` is merged, not released.** EPIC-141. It breaks code that implements
   `TabularSolver` or builds `ConvergencePoint`; no consumer does.
 - **`0.28.4` is the latest release.** It fixes 9 card faults (`DEFECT_077`), 8 bot faults (`DEFECT_076`),
   10 odds and stats faults (`DEFECT_075`),
@@ -137,12 +134,10 @@ Done since last pass: ~~EPIC-141~~ (`0.29.0`), ~~the bug speedrun~~ (`0.28.4`). 
 - **`0.20.9` / `0.20.10` orphan every `SolverCache` entry.** A miss and a
   re-solve, not a wrong answer. `0.20.7` changes solver output where a bet
   tops the stack.
-- **pkgto-web** still builds with default features on; switch to
-  `default-features = false`. It becomes the pksolver app (EPIC-137).
-- **pkdealer took `0.25.1` without settling `--preflop-charts solver`.**
-  `pkdealer_agent_rules` does not turn on the `equity` feature, so the flag
-  falls back in silence and does nothing. Add `equity` or refuse the flag
-  ([`audits/RELEASE_AUDIT_0.12.1.md`](audits/RELEASE_AUDIT_0.12.1.md#recommended-actions)).
+- **pkgto-web** does not say `default-features = false`. No fault: the default
+  has no thread pool since `0.15.0`. It becomes the pksolver app (EPIC-137).
+- ~~pkdealer's `--preflop-charts solver` does nothing~~: not true since `0.15.0`,
+  when `equity` became a default feature.
 
 ---
 
@@ -209,7 +204,7 @@ documentation. **EPIC-19a** is an exploratory note.
 
 Full detail in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md). ~~Remove the `RUSTSEC-2026-0543` (`chrono`) ignore in
 `deny.toml` by dropping the `clap-repl` dev-dependency~~ — done in `0.20.11`. No new
-markers (2026-12-31). The six
+markers (2027-01-01). The six
 findings of the 2026-12-28 review are closed. **🤖 Last full re-check
 2026-12-19:** of 73 open findings, 0 fixed, several partly fixed (rescoped
 in place); 6 new. The two confirmed by hand are fixed in `0.25.1`:
@@ -264,7 +259,7 @@ Not authored by the user. Keep, edit, or delete.
 - 🤖 **Make three old `/deconstruct` vector files again** (Razz order, ladder,
   seeded sample). See [`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 - 🤖 **Tag `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`, `v0.25.4`, `v0.27.3`.**
-- 🤖 **Review the new `0.28.0` and `0.28.1` code**, first `src/analysis/gto/river_solver.rs`
+- 🤖 **Review the new `0.28.0`, `0.28.1` and `0.29.0` code**, first `src/analysis/gto/river_solver.rs`
   (917 lines). No `/backlog` review pass has seen it.
 - 🤖 **Turn on the ignored suit-shift tests again.** Their reason, "iterates
   812k matchups", is not true since `0.28.1`. See
@@ -275,8 +270,8 @@ Not authored by the user. Keep, edit, or delete.
   (`docs/epics/EPIC-124a_TableAction_Event_Log.md:109`). Phase 4 is done.
 - 🤖 **Remove the 5 pre-`0.16.0` deprecations** (`0.0.2`, `0.0.3`, `0.8.0`)
   in the same breaking release as the 25.
-- 🤖 **Rename `EPIC-93`, `EPIC-123`, `EPIC-124a`, `EPIC-127`, `EPIC-128` and
-  `EPIC-129` with `-CLOSED`.**
+- 🤖 **Rename `EPIC-93`, `EPIC-123`, `EPIC-124a`, `EPIC-127`, `EPIC-128`,
+  `EPIC-129` and `EPIC-141` with `-CLOSED`.**
 - 🤖 **Tag the merge commit, not the branch commit, when a PR is squashed.**
   `v0.27.1` is off `main` (see **Release follow-through**). Leave that tag
   where it is: it is published.
