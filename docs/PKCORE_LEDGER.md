@@ -10,21 +10,21 @@ What the kernel already enforces. A shell does not check these again.
 
 | ID | Guarantee | Scope | Pinned by |
 |---|---|---|---|
-| INV-1 | chips are conserved across a hand (`audit_chip_total`) | `Table` | `src/casino/table.rs:4411`, `tests/kernel_determinism.rs:120` |
+| INV-1 | chips are conserved across a hand (`audit_chip_total`) | `Table` | `src/casino/table.rs:4508`, `tests/kernel_determinism.rs:120` |
 | INV-2 | every action in `legal_actions` is accepted by `apply_action` | `Table` | `src/casino/table/transition.rs:318`, `src/casino/table/transition.rs:407`, `src/casino/table/transition.rs:428` |
 | INV-3 | raise count is capped per street under fixed limit | `Table` | `src/casino/table/transition.rs:428`, `src/casino/table/transition.rs:457` |
 | INV-4 | street counters reset at each street | `Table` | `src/casino/table/transition.rs:480`, `tests/tda_conformance.rs:592` |
-| INV-5 | a blind change during a hand waits for the next `start_hand` | `PokerSession` | `src/casino/session.rs:2241`, `src/casino/session.rs:2254` |
-| INV-6 | `forced_at_hand_start` is the blinds this hand posted | `PokerSession` | `src/casino/session.rs:2271` |
-| INV-7 | `shuffled_deck_str` is the deck before any card is drawn | `PokerSession` | `src/casino/session.rs:1449` |
-| INV-8 | `hand_number` counts hands started without error | `PokerSession` | `src/casino/session.rs:1478`, `src/casino/session.rs:1544`, `src/casino/session.rs:1805` |
-| INV-9 | `hole_cards` is `None` unless the viewer owns the seat | `SeatView` | `src/casino/session.rs:2290`, `src/casino/session.rs:2338` |
-| INV-10 | carries no deck | `SessionView` | `src/casino/session.rs:2352` |
-| INV-11 | one `PlayerEquity` per request seat, in input order | `EquityReport` | `src/analysis/equity/engine.rs:731` |
+| INV-5 | a blind change during a hand waits for the next `start_hand` | `PokerSession` | `src/casino/session.rs:2236`, `src/casino/session.rs:2249` |
+| INV-6 | `forced_at_hand_start` is the blinds this hand posted | `PokerSession` | `src/casino/session.rs:2266` |
+| INV-7 | `shuffled_deck_str` is the deck before any card is drawn | `PokerSession` | `src/casino/session.rs:1444` |
+| INV-8 | `hand_number` counts hands started without error | `PokerSession` | `src/casino/session.rs:1473`, `src/casino/session.rs:1539`, `src/casino/session.rs:1800` |
+| INV-9 | `hole_cards` is `None` unless the viewer owns the seat | `SeatView` | `src/casino/session.rs:2285`, `src/casino/session.rs:2333` |
+| INV-10 | carries no deck | `SessionView` | `src/casino/session.rs:2347` |
+| INV-11 | one `PlayerEquity` per request seat, in input order | `EquityReport` | `src/analysis/equity/engine.rs:738` |
 | INV-12 | entries with equal chips are merged | `TableEquity` | `src/casino/equity/table_equity.rs:417` |
 | INV-13 | bit `n` is seat `n` | `Seatbit` | `src/casino/equity/seatbit.rs:297` |
-| INV-14 | ratios return `None` when there were no opportunities | `PlayerStats` | `src/analysis/player_stats.rs:1037` |
-| INV-15 | `Low` below 50 hands, `Medium` below 200, `High` otherwise | `Confidence` | `src/analysis/player_stats.rs:1054` |
+| INV-14 | ratios return `None` when there were no opportunities | `PlayerStats` | `src/analysis/player_stats.rs:1049` |
+| INV-15 | `Low` below 50 hands, `Medium` below 200, `High` otherwise | `Confidence` | `src/analysis/player_stats.rs:1066` |
 | INV-16 | equal and ordered by `hand_rank` only; the cards are ignored | `Eval` | `src/analysis/eval.rs:421`, `src/analysis/eval.rs:446`, `src/analysis/eval.rs:481` |
 | INV-17 | equal when `hand_rank` is equal | `SevenEval` | `src/analysis/eval.rs:638`, `src/analysis/eval.rs:650` |
 | INV-18 | lower is stronger | `HandRankValue` | `src/analysis/hand_rank.rs:124` |
@@ -32,36 +32,36 @@ What the kernel already enforces. A shell does not check these again.
 | INV-20 | `From<HandRankValue>` yields the default when the value has no valid name or class | `HandRank` | `src/analysis/hand_rank.rs:133` |
 | INV-21 | lower `value` orders higher; invalid ranks order below valid ones | `HandRank` | `src/analysis/hand_rank.rs:124` |
 | INV-22 | holds at most one `Eval` per `HandRankClass`; later pushes of a seen class are dropped | `TheNuts` | `src/analysis/the_nuts.rs:506` |
-| INV-23 | a hand plays exactly two hole cards and three board cards | `OmahaHigh` | `src/games/omaha.rs:300` |
-| INV-24 | exactly two card slots | `Two` | `src/arrays/two.rs:2272` |
-| INV-25 | `new` rejects blanks and duplicates | `Two` | `src/arrays/two.rs:1852`, `src/arrays/two.rs:2302` |
-| INV-26 | exactly three card slots | `Three` | `src/arrays/three.rs:348` |
-| INV-27 | exactly four card slots | `Four` | `src/arrays/four.rs:394` |
-| INV-28 | exactly five card slots | `Five` | `src/arrays/five.rs:2666`, `src/arrays/five.rs:2675` |
-| INV-29 | ranked only when dealt | `Five` | `src/arrays/five.rs:2776` |
+| INV-23 | a hand plays exactly two hole cards and three board cards | `OmahaHigh` | `src/games/omaha.rs:280` |
+| INV-24 | exactly two card slots | `Two` | `src/arrays/two.rs:2275` |
+| INV-25 | `new` rejects blanks and duplicates | `Two` | `src/arrays/two.rs:1855`, `src/arrays/two.rs:2305` |
+| INV-26 | exactly three card slots | `Three` | `src/arrays/three.rs:335` |
+| INV-27 | exactly four card slots | `Four` | `src/arrays/four.rs:381` |
+| INV-28 | exactly five card slots | `Five` | `src/arrays/five.rs:2683`, `src/arrays/five.rs:2692` |
+| INV-29 | ranked only when dealt | `Five` | `src/arrays/five.rs:2793` |
 | INV-30 | exactly six card slots | `Six` | `src/arrays/six.rs:266` |
 | INV-31 | ranked only when dealt | `Six` | `src/arrays/six.rs:330` |
-| INV-32 | exactly seven card slots | `Seven` | `src/arrays/seven.rs:348` |
-| INV-33 | ranked only when dealt | `Seven` | `src/arrays/seven.rs:417` |
-| INV-34 | at most nine hands | `StartingHands` | `src/arrays/hole_cards/twos.rs:489`, `src/arrays/hole_cards/twos.rs:496`, `src/arrays/hole_cards/twos.rs:507` |
-| INV-35 | unused slots are blank | `StartingHands` | `src/arrays/hole_cards/twos.rs:447` |
-| INV-36 | a blank marks an undealt slot | `BoxedCards` | `src/arrays/sliced.rs:820` |
-| INV-37 | `new` puts the higher `Two` first | `SortedHeadsUp` | `src/arrays/matchups/sorted_heads_up.rs:986` |
-| INV-38 | masks are derived from `shu` | `Masked` | `src/arrays/matchups/masked.rs:1018` |
-| INV-39 | no blanks | `Cards` | `src/cards.rs:1634`, `src/cards.rs:1763`, `src/cards.rs:2022` |
-| INV-40 | no duplicates | `Cards` | `src/cards.rs:1573` |
-| INV-41 | insertion order kept | `Cards` | `src/cards.rs:1473` |
-| INV-42 | a valid CKC number or blank | `Card` | `src/card.rs:1004` |
-| INV-43 | blank is `0` | `Card` | `src/card.rs:1011` |
+| INV-32 | exactly seven card slots | `Seven` | `src/arrays/seven.rs:349` |
+| INV-33 | ranked only when dealt | `Seven` | `src/arrays/seven.rs:418` |
+| INV-34 | at most nine hands | `StartingHands` | `src/arrays/hole_cards/twos.rs:478`, `src/arrays/hole_cards/twos.rs:485`, `src/arrays/hole_cards/twos.rs:496` |
+| INV-35 | unused slots are blank | `StartingHands` | `src/arrays/hole_cards/twos.rs:436` |
+| INV-36 | a blank marks an undealt slot | `BoxedCards` | `src/arrays/sliced.rs:832` |
+| INV-37 | `new` puts the higher `Two` first | `SortedHeadsUp` | `src/arrays/matchups/sorted_heads_up.rs:1035` |
+| INV-38 | masks are derived from `shu` | `Masked` | `src/arrays/matchups/masked.rs:1022` |
+| INV-39 | no blanks | `Cards` | `src/cards.rs:1643`, `src/cards.rs:1772`, `src/cards.rs:2025` |
+| INV-40 | no duplicates | `Cards` | `src/cards.rs:1582` |
+| INV-41 | insertion order kept | `Cards` | `src/cards.rs:1482` |
+| INV-42 | a valid CKC number or blank | `Card` | `src/card.rs:983` |
+| INV-43 | blank is `0` | `Card` | `src/card.rs:990` |
 | INV-44 | only the 52 valid CKC numbers | `CardNumber` | `src/card_number.rs:202` |
-| INV-45 | one bit per card | `Bard` | `src/bard.rs:991` |
+| INV-45 | one bit per card | `Bard` | `src/bard.rs:1022` |
 | INV-46 | blank is `0` | `Bard` | `src/bard.rs:640` |
-| INV-47 | `BLANK` is no suit | `Suit` | `src/card.rs:564`, `src/suit.rs:130` |
+| INV-47 | `BLANK` is no suit | `Suit` | `src/card.rs:555`, `src/suit.rs:130` |
 | INV-48 | the 52 cards in canonical order | `Deck` | `src/deck.rs:219` |
 | INV-49 | only instance is `POKER_DECK` (Held by the compiler: Deck's field is private and it has no public constructor. Pinned by a `compile_fail` doc test on `Deck` (src/deck.rs), not by trybuild.) | `Deck` | `src/deck.rs:37` |
-| INV-50 | no voluntary action is accepted when no seat owes one (`NoActionPending`) | `Table` | `src/casino/table/actions.rs:1080`, `src/casino/table/actions.rs:1096`, `src/casino/table/actions.rs:1113` |
-| INV-51 | a seat gated by TDA 47-A cannot raise, however the raise is spelled (`BettingNotReopened`) | `Table` | `src/casino/table/actions.rs:1007`, `src/casino/table/actions.rs:1016` |
-| INV-52 | a full-stack `Bet` or `Raise` obeys the structure ceiling unless the stack is under it | `Table` | `src/casino/table/actions.rs:1027`, `src/casino/table/actions.rs:1037`, `src/casino/table/actions.rs:1052` |
+| INV-50 | no voluntary action is accepted when no seat owes one (`NoActionPending`) | `Table` | `src/casino/table/actions.rs:1093`, `src/casino/table/actions.rs:1109`, `src/casino/table/actions.rs:1126` |
+| INV-51 | a seat gated by TDA 47-A cannot raise, however the raise is spelled (`BettingNotReopened`) | `Table` | `src/casino/table/actions.rs:1020`, `src/casino/table/actions.rs:1029` |
+| INV-52 | a full-stack `Bet` or `Raise` obeys the structure ceiling unless the stack is under it | `Table` | `src/casino/table/actions.rs:1040`, `src/casino/table/actions.rs:1050`, `src/casino/table/actions.rs:1065` |
 
 ### TR-from_seats_with_id — `casino::table::Table::from_seats_with_id`
 
@@ -209,6 +209,8 @@ Arguments the shell must source with care:
 - `util` — console, CSV and test-data helpers; no domain rule
 - `games::kuhn` — Kuhn poker, a separate toy game with its own rules
 - `games::leduc` — Leduc hold'em, a separate toy game with its own rules
+- `games::ladder` — a toy game whose rules are dials; Kuhn and Leduc are two settings of it
+- `games::measure` — the size of a toy game and one strategy against another; no table rule
 - `games::extensive` — a trait and an exact best response for the toy games; no table rule
 - `analysis::gto` — heads-up GTO solver; a sibling engine that reads hands and never changes a table
 - `analysis::tabular` — textbook equilibrium solvers for the toy games; behind the opt-in `tabular` feature

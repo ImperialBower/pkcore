@@ -38,8 +38,8 @@ Bugs first, then blockers, then planned EPICs, then debt.
    `pktoy` is free to go, and its EPIC-170 waits on it. `bowery` goes before
    `bower`. `pkkuhn-mental` is done.
 2. **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)** —
-   Planned, not blocked. `LadderGame` should override `public_outcomes`, which
-   EPIC-141 added. Its first step is Phase 0.
+   Complete in `0.31.0`, not released. What "optimal" means is deferred; see
+   [`EPIC-140_RESULTS`](EPIC-140_RESULTS.md).
 3. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
    criterion 3 (F1–F6 are not raised again).
 4. **Fourth-block EPICs** — all still Planned, asked for by bowery:
@@ -159,7 +159,7 @@ Read each EPIC before trusting it as a plan.
   number is in pkdocs
   [`epic-numbering.md`](https://github.com/ImperialBower/pkdocs/blob/main/reference/epic-numbering.md).
 - **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)** —
-  Planned, nothing built. A game with dials
+  Complete in `0.31.0`. A game with dials
   and a harness that compares small poker variants: size, cost to solve,
   and hands before a solver's edge shows over luck. Opens the fifth block.
 - **EPIC-125 — Dioxus Spike** — Planned, nothing built. Spike: example apps

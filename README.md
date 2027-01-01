@@ -31,6 +31,9 @@ Or run the solvers from a clone of this repo:
 # How fast each textbook algorithm solves Kuhn poker
 cargo run --features full --example toy_bench -- --game kuhn
 
+# What each rule of a small poker game does to how hard it is to solve
+cargo run --release --features full --example variant_ladder
+
 # pkcore's river solver beside noambrown/poker_solver
 make oracle-river
 ```

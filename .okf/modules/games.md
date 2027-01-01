@@ -1,10 +1,10 @@
 ---
 type: Rust Module
 title: Games
-description: Variant definitions — GameType, BettingStructure, GameFamily, streets, game phases, and the Kuhn and Leduc toy games.
+description: Variant definitions — GameType, BettingStructure, GameFamily, streets, game phases, and the Kuhn, Leduc and ladder toy games.
 resource: https://github.com/ImperialBower/pkcore/tree/main/src/games
 tags: [variants, holdem, omaha, stud, razz, kuhn, leduc]
-timestamp: '2026-12-24T00:00:00Z'
+timestamp: '2027-01-01T00:00:00Z'
 ---
 
 # Overview
@@ -22,15 +22,24 @@ mechanics in the [casino module](/modules/casino.md):
 
 # Toy games
 
-Two small games are here for solver work. They are not table variants, and
+Three small games are here for solver work. They are not table variants, and
 `GameType` does not list them.
 
 * `kuhn` — Kuhn poker: 3 cards, 12 information sets, a closed-form equilibrium.
 * `leduc` — Leduc hold'em: 6 cards, 2 rounds, 288 information sets.
   `LeducRules::southey()` is the published game. `LeducRules::half_bet()` is
   the one `noambrown/poker_solver` solves.
+* `ladder` — a game whose rules are dials: ranks, copies, board card, bets and
+  raise cap. Kuhn and Leduc are two settings of it. It deals by rank, so it has
+  fewer states than `leduc` and the same information sets.
 
-Both implement `ExtensiveGame` (`games::extensive`). `BestResponse` works on
+`measure` has two exact measures of any of them: `GameSize` counts a game, and
+`Matchup` plays one strategy against another. `examples/variant_ladder.rs` joins
+them with the cost to solve, from the [analysis module](/modules/analysis.md)
+(EPIC-140). **Pitfall:** `Matchup::spread` leaves out the part of a result that
+comes from the seat.
+
+All three implement `ExtensiveGame` (`games::extensive`). `BestResponse` works on
 any game behind that trait. `NashGap` carries both meanings of
 "exploitability": `nash_conv` is the sum, `exploitability` is half of it.
 `ProfileValue` says what a profile earns when both players follow it, and what
