@@ -37,47 +37,44 @@ Bugs first, then blockers, then planned EPICs, then debt.
    Run `/audit-release`. The pins are under
    [Release follow-through](#release-follow-through). `bowery` `main` is on
    `0.27.1`, but its last tag (`v0.4.0`) is not: publish it, then bump `bower`.
-2. **Run the 47,008 count in CI** — the last open action of
-   [RCA_072](defects/RCA_072_preflop_chart_wrong_rows.md#prevention).
-   `distinct__count` (`src/arrays/matchups/masked.rs`) takes 10 seconds in a
-   debug build (measured 2026-12-31), so it can lose its `#[ignore]`.
-3. **[EPIC-141 — The Sampling Family](epics/EPIC-141_The_Sampling_Family.md)** —
+2. **[EPIC-141 — The Sampling Family](epics/EPIC-141_The_Sampling_Family.md)** —
    Planned, not blocked. `pktoy` EPIC-170 waits for it. Then
    **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)**,
    also not blocked. `LadderGame` should override EPIC-141's
    `public_outcomes`, so 141 first is the easier order.
-4. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
+3. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
    criterion 3 (F1–F6 are not raised again).
-5. **Fourth-block EPICs** — all still Planned, asked for by bowery:
+4. **Fourth-block EPICs** — all still Planned, asked for by bowery:
    [EPIC-120](epics/EPIC-120_Suit_Specific_Ranges.md),
    [EPIC-121](epics/EPIC-121_Hand_Categories.md),
    [EPIC-122](epics/EPIC-122_Exact_Equity.md). EPIC-122 Phase 4 is the
    same issue as the 🤖 "sequential seat sampling is not uniform" finding.
-6. **[EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Phase 0 is a
+5. **[EPIC-126 Lean Proofs](epics/EPIC-126_Lean_Proofs.md)** — Phase 0 is a
    toolchain spike. Independent of the rest.
    [EPIC-125](epics/EPIC-125_Dioxus_Spike.md) is also free to start.
-7. **[EPIC-130 — Reference Spot](epics/EPIC-130_Reference_Spot.md)** — opens the
+6. **[EPIC-130 — Reference Spot](epics/EPIC-130_Reference_Spot.md)** — opens the
    pksolver block (EPIC-130 to 139), which no goal parks now. It needs the
    `pksolver` repo (Work Item 0a), which is not made.
-8. **EPIC-79d — Adversarial Kuhn** — decide Decision 5 (timing / group,
+7. **EPIC-79d — Adversarial Kuhn** — decide Decision 5 (timing / group,
    with EPIC-79a) and Decision 10 (external review). Then Phase 1 in
    `pkkuhn-mental`. Work is outside pkcore, except one pkcore item:
    `KuhnState::new` (`src/games/kuhn.rs`) takes both cards up front, which
    no seat has before showdown (noted in EPIC-79).
-9. **EPIC-81 — ckc-rs** — 16 rows Planned; blocker row is stale.
-10. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
+8. **EPIC-81 — ckc-rs** — 16 rows Planned; blocker row is stale.
+9. **Remove the deprecated wrappers.** 31 `#[deprecated]` attributes in
     `src/` (25 from `0.16.0`, the rest older). Breaking; `0.28.0` did not take
     them, so pair it with the next breaking release.
-11. **Kernel-purity fixes** #5, #6, #7, #13, and batch #9–#12
+10. **Kernel-purity fixes** #5, #6, #7, #13, and batch #9–#12
     ([`audits/KERNEL_PURITY_AUDIT.md`](audits/KERNEL_PURITY_AUDIT.md#ranked-fixes)).
-12. **Advice from the
+11. **Advice from the
     [pageant report](analysis/PAGEANT_PKCORE_VS_POKER_SOLVER.md)**, no longer
     parked: split `src/games/razz/california.rs` (17,601 lines); give `pktoy` a
     changelog, Dependabot, and a deploy that waits for the tests.
-13. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
+12. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
     Phase 0, EPIC-86.
 
-Done since last pass: ~~release `0.28.1`~~. Earlier today: ~~`Bard::contains_blank()`~~ (DEFECT_071),
+Done since last pass: ~~release `0.28.1`~~,
+~~run the 47,008 count in CI~~ (`0.28.3`). Earlier today: ~~`Bard::contains_blank()`~~ (DEFECT_071),
 ~~the `preflop` example does not save suit twins~~,
 ~~wrong rows in the preflop chart~~ (DEFECT_072),
 ~~`distinct_masked_shus.csv` misses matchups~~ and
@@ -87,8 +84,8 @@ Done since last pass: ~~release `0.28.1`~~. Earlier today: ~~`Bard::contains_bla
 
 ## Release follow-through
 
-- **`0.28.2` is merged but not released.** It has no library change, so no
-  consumer needs it. It can go out with the next release.
+- **`0.28.2` and `0.28.3` are not released.** They have no library change, so
+  no consumer needs them. They can go out with the next release.
 - **`0.28.1` is the latest release**, on GitHub and crates.io. It changes results, not builds:
   preflop odds, `shifts`, bots that use the chart, and `Bard::contains`. A
   `0.28.0` pin takes it with `cargo update`. An older pin does not: it must take
@@ -147,7 +144,7 @@ Done since last pass: ~~release `0.28.1`~~. Earlier today: ~~`Bard::contains_bla
 
 Read each EPIC before trusting it as a plan.
 
-- **EPIC-120 / 121 / 122** — fourth block, see **Do next** #5.
+- **EPIC-120 / 121 / 122** — fourth block, see **Do next** #4.
 - **EPIC-126 — Lean Proofs** — Planned, nothing built. A Lean 4
   model of one hand's betting in `proofs/lean/`, outside the cargo build.
   Proves INV-1–4 and INV-50–52. Phase 7 (Aeneas) is gated on Phase 6.
@@ -163,7 +160,7 @@ Read each EPIC before trusting it as a plan.
   chance sampling behind `tabular`, plus a count of public states.
 - **EPIC-125 — Dioxus Spike** — Planned, nothing built. Spike: example apps
   and a verdict, no pkcore API.
-- **EPIC-130–139 — the pksolver block** — Planned, see **Do next** #7. EPIC-130
+- **EPIC-130–139 — the pksolver block** — Planned, see **Do next** #6. EPIC-130
   gates it; EPIC-129 supplies its items 1b and 1d. EPIC-131 and EPIC-132 have
   notes on what pkcore `0.28.0` already does. 139 waits on pkmine Phase 5.
 - **EPIC-81 — ckc-rs kernel** — 16 rows Planned, unblocked.
@@ -185,7 +182,7 @@ Read each EPIC before trusting it as a plan.
 
 - **EPIC-79 — Mental Poker** — spike; work lands in `pkmental`.
 - **EPIC-79d — Adversarial Play-Money Kuhn** — design only (2026-12-13);
-  Decisions 2 and 9 made, 5 and 10 pending (see **Do next** #8). Work lands in `pkkuhn-mental`
+  Decisions 2 and 9 made, 5 and 10 pending (see **Do next** #7). Work lands in `pkkuhn-mental`
   (Phase 1), `pkmental` (Phase 2) and a new `pkkuhn` crate. **EPIC-79d-A**
   (real money) is parked, reference only.
 - **EPIC-82 — The Betting Kernel** — drafted on `origin/EPIC-79b`, never

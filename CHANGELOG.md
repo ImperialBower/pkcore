@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.28.3] - 2026-12-31
+
+### Changed
+
+- **The count of 47,008 different preflop matchups now runs with the normal
+  tests, so it also runs in CI.** `distinct__count` was ignored as slow, but
+  takes about 13 seconds in a debug build. It fails if the suit-twin rule is
+  wrong again. This closes the last open action of
+  [RCA_072](docs/defects/RCA_072_preflop_chart_wrong_rows.md#prevention).
+
 ## [0.28.2] - 2026-12-31
 
 ### Security

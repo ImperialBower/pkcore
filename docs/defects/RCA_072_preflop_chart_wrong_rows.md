@@ -131,7 +131,7 @@ the causes:
 | Check one chart row in 97 against its twins | No outside check | test | done, `ad5747ec` |
 | `make audit-hups`: counts one matchup from each of the 47,008 groups, with its own hand ranker, and compares the chart | No outside check | tool, run when the chart changes | done 2026-12-31, `examples/audit_hups.rs` |
 | Pin a checksum of `generated/hups.bin` in a test, so that a new chart fails until the tool above has passed | Old rows, no outside check | test | done 2026-12-31, `chart_is_the_audited_one` |
-| Run the 47,008 count in CI | No outside check | CI | open |
+| Run the 47,008 count in CI | No outside check | CI | done 2026-12-31 in `0.28.3`, `distinct__count` is no longer ignored |
 | Make `distinct_masked_shus.csv` again | Audit cannot pick 3,003 matchups | data | done 2026-12-31, `distinct_from_csv_has_every_matchup_once` |
 | Delete five unused databases in `data/`; correct `sample_hups.db` | Old rows copied again | data | done 2026-12-31, `sample_db_agrees_with_the_chart` |
 
