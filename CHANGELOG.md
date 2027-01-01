@@ -60,7 +60,8 @@ Ten faults in odds, stats and stores
   results change for these requests.
 - **Player stats:** a preflop all-in over the bet is a raise. A check-raise counts
   once per street, and an all-in can be one. A 4-bet count is never more than its
-  chances. A player who did not act had no chance to raise.
+  chances. A player who did not act had no chance to raise. PFR counts every
+  preflop raise, once per hand. It counted only the open raise before.
 - A cut-off `bcm.zst` is an error, not a smaller map.
 - `SevenFiveBCM::insert` gives `Ok(false)` for a record that is there.
 - `HUPResult::read_db` and `check_db` report a database they cannot read, and

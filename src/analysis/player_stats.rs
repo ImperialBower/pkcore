@@ -77,7 +77,7 @@ pub struct PlayerStats {
 
     /// Hands where the player acted preflop, so could have raised.
     pub pfr_opportunities: u64,
-    /// Hands where the player raised preflop.
+    /// Hands where the player raised preflop: an open, a 3-bet or any later raise.
     pub pfr_count: u64,
     /// Hands where the player faced a single open raise preflop.
     pub three_bet_opportunities: u64,
@@ -444,6 +444,7 @@ impl StatsRegistry {
         let mut open_raiser_seat: Option<u8> = None;
         let mut last_raiser_seat: Option<u8> = None;
         let mut acted_voluntarily: HashSet<u8> = HashSet::new();
+        let mut raised: HashSet<u8> = HashSet::new();
         let mut faced_raise: HashSet<u8> = HashSet::new();
         let mut faced_three_bet: HashSet<u8> = HashSet::new();
         let mut street_bet = StreetBet::default();
@@ -489,8 +490,10 @@ impl StatsRegistry {
 
             match action.action {
                 ActionType::Raise | ActionType::AllIn if is_raise => {
-                    if raises_seen == 1 {
+                    if raised.insert(seat) {
                         stats.pfr_count += 1;
+                    }
+                    if raises_seen == 1 {
                         open_raiser_seat = Some(seat);
                     } else if raises_seen == 2 {
                         stats.three_bet_count += 1;
@@ -1667,6 +1670,26 @@ mod tests {
             &[],
         );
         assert_eq!((1, 1), (btn.three_bet_count, btn.three_bet_opportunities));
+    }
+
+    /// A 3-bet, a 4-bet and a raise after a limp each count, once per hand.
+    #[test]
+    fn pfr_counts_any_preflop_raise_once_per_hand() {
+        use ActionType::{Call, Fold, Raise};
+        let line = [
+            (0, Raise, 300.0),
+            (1, Raise, 900.0),
+            (2, Fold, 0.0),
+            (0, Raise, 2000.0),
+            (1, Call, 2000.0),
+        ];
+        let [btn, sb, bb] = Line::stats(&line, &[]);
+        assert_eq!([1, 1, 0], [&btn, &sb, &bb].map(|stats| stats.pfr_count));
+
+        let line = [(0, Call, 100.0), (1, Fold, 0.0), (2, Raise, 400.0), (0, Raise, 1000.0)];
+        let [btn, _, bb] = Line::stats(&line, &[]);
+        assert_eq!([1, 1], [&btn, &bb].map(|stats| stats.pfr_count));
+        assert_eq!([1, 1], [btn.pfr_opportunities, bb.pfr_opportunities]);
     }
 
     /// The big blind who wins a walk had no chance to raise.

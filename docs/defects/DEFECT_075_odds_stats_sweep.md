@@ -43,6 +43,10 @@ does not. It must be less likely, because fewer deals have it.
   `select_all` an empty list, because they cannot return an error.
 - The `regex` dependency is gone. `split_once` does its one job.
 
+**PFR counts every preflop raise**, once per hand: an open, a 3-bet or a later
+raise. Before, only the open counted. The owner chose this on 2026-12-31, and most
+trackers do the same. Test: `pfr_counts_any_preflop_raise_once_per_hand`.
+
 Saved stats keep their old counts. Only new hands use the new rules.
 
 ## Not a defect
@@ -52,7 +56,5 @@ than two cards, and it asks for two.
 
 ## Not fixed here
 
-- **`pfr_count` does not count a 3-bet.** Many trackers do. It is a choice, so it is
-  not changed here.
 - **Three `/deconstruct` vector files** are out of date.
 - `CaseEvals::from_holdem_at_*` drops a runout that gives an error.
