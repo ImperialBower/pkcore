@@ -8,6 +8,7 @@
 use crate::PKError;
 use crate::analysis::tabular::TabularSolver;
 use crate::analysis::tabular::chance_walk::{ChanceSampler, Draw};
+use crate::analysis::tabular::info_table::InfoTable;
 use crate::analysis::tabular::trace::{Traced, WalkTrace};
 use crate::games::extensive::{ExtensiveGame, TabularProfile};
 
@@ -61,6 +62,22 @@ impl<G: ExtensiveGame> ChanceSampling<G> {
     /// ```
     pub fn new(game: G, seed: u64) -> Result<Self, PKError> {
         Ok(ChanceSampling(ChanceSampler::new(game, seed, Draw::EveryDeal)?))
+    }
+
+    /// The regrets and strategy sums so far. One run is noisy: only the mean of
+    /// many seeds nears the regrets of vanilla CFR.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::tabular::chance_sampling::ChanceSampling;
+    /// use pkcore::games::kuhn::KuhnGame;
+    ///
+    /// assert_eq!(ChanceSampling::new(KuhnGame, 7).unwrap().table().len(), 12);
+    /// ```
+    #[must_use]
+    pub fn table(&self) -> &InfoTable<G::InfoSet> {
+        &self.0.table
     }
 }
 

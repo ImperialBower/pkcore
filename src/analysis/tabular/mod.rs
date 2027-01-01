@@ -177,3 +177,88 @@ pub trait TabularSolver<G: ExtensiveGame> {
     /// ```
     fn label(&self) -> String;
 }
+
+#[cfg(test)]
+#[allow(non_snake_case)]
+mod analysis__tabular__sampler_table_tests {
+    use super::*;
+    use crate::analysis::gto::solver_config::CfrVariant;
+    use crate::analysis::tabular::cfr::{Cfr, CfrConfig, UpdateOrder};
+    use crate::analysis::tabular::chance_sampling::ChanceSampling;
+    use crate::analysis::tabular::external_sampling::ExternalSampling;
+    use crate::analysis::tabular::info_table::InfoTable;
+    use crate::analysis::tabular::outcome_sampling::OutcomeSampling;
+    use crate::analysis::tabular::public_chance_sampling::PublicChanceSampling;
+    use crate::games::kuhn::{KuhnCard, KuhnGame, KuhnHistory, KuhnInfoSet};
+
+    const SEEDS: u32 = 20_000;
+
+    struct Fixture;
+
+    impl Fixture {
+        /// Player 0's regrets with a King, before anyone has acted. Player 0
+        /// walks first, so after one iteration they come from an even plan.
+        fn king(table: &InfoTable<KuhnInfoSet>) -> Vec<f64> {
+            let info_set = KuhnInfoSet::new(KuhnCard::King, KuhnHistory::new());
+            table.node(&info_set).unwrap().regret().to_vec()
+        }
+
+        /// The mean regrets over many first iterations, against vanilla CFR's.
+        fn check(first_step: impl Fn(u64) -> Vec<f64>) {
+            let config = CfrConfig {
+                variant: CfrVariant::Vanilla,
+                order: UpdateOrder::Alternating,
+            };
+            let mut vanilla = Cfr::new(KuhnGame, config).unwrap();
+            vanilla.run(1).unwrap();
+            let full = Self::king(vanilla.table());
+            assert!(full.iter().any(|regret| regret.abs() > 0.05), "{full:?}");
+
+            let mut mean = vec![0.0; full.len()];
+            for seed in 1..=SEEDS {
+                for (total, regret) in mean.iter_mut().zip(first_step(u64::from(seed))) {
+                    *total += regret / f64::from(SEEDS);
+                }
+            }
+            for (sampled, exact) in mean.iter().zip(&full) {
+                assert!((sampled - exact).abs() < 0.03, "{mean:?}, vanilla {full:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn chance_sampling_regrets_average_to_vanilla() {
+        Fixture::check(|seed| {
+            let mut solver = ChanceSampling::new(KuhnGame, seed).unwrap();
+            solver.run(1).unwrap();
+            Fixture::king(solver.table())
+        });
+    }
+
+    #[test]
+    fn public_chance_sampling_regrets_average_to_vanilla() {
+        Fixture::check(|seed| {
+            let mut solver = PublicChanceSampling::new(KuhnGame, seed).unwrap();
+            solver.run(1).unwrap();
+            Fixture::king(solver.table())
+        });
+    }
+
+    #[test]
+    fn external_sampling_regrets_average_to_vanilla() {
+        Fixture::check(|seed| {
+            let mut solver = ExternalSampling::new(KuhnGame, seed, false).unwrap();
+            solver.run(1).unwrap();
+            Fixture::king(solver.table())
+        });
+    }
+
+    #[test]
+    fn outcome_sampling_regrets_average_to_vanilla() {
+        Fixture::check(|seed| {
+            let mut solver = OutcomeSampling::new(KuhnGame, seed, 0.6).unwrap();
+            solver.run(1).unwrap();
+            Fixture::king(solver.table())
+        });
+    }
+}

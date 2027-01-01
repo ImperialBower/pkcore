@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.30.0] - 2027-01-01
 
+### Added
+
+- **The sampling solvers show their regrets.** `ChanceSampling`,
+  `PublicChanceSampling`, `ExternalSampling` and `OutcomeSampling` have `table()`,
+  as `Cfr` has. Before, only their average strategy was public, so a page could not
+  show that one sampled step is noisy but right on average. Tests check that on
+  Kuhn for each solver. All of it is in the opt-in `tabular` feature
+  ([EPIC-141](docs/epics/EPIC-141_The_Sampling_Family.md)).
+
 ### Fixed
 
 Faults in `Pluribus::try_from(&Table)`
