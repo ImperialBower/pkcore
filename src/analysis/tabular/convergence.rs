@@ -27,6 +27,8 @@ pub struct ConvergencePoint {
     pub iterations: u64,
     /// Game states visited so far.
     pub states_visited: u64,
+    /// Public states visited so far, each counted once per walk.
+    pub public_states_visited: u64,
     /// How far the average strategy is from equilibrium.
     pub gap: NashGap,
 }
@@ -78,6 +80,82 @@ impl Convergence {
         for checkpoint in checkpoints {
             let more = checkpoint.checked_sub(solver.iteration()).ok_or(PKError::Misaligned)?;
             solver.run(more)?;
+            points.push(Self::measure(solver)?);
+        }
+        Ok(points)
+    }
+
+    /// Runs `solver` until it has visited each budget of states in turn, and
+    /// measures it there. An iteration of one method can cost a thousand times an
+    /// iteration of another, so this is the fair way to compare them.
+    ///
+    /// A solver stops after the iteration that reaches the budget, so it can go
+    /// over. If it is already there, it is measured as it is.
+    ///
+    /// # Errors
+    ///
+    /// - [`PKError::InsufficientIncrement`] if an iteration visits nothing
+    /// - any error from the solver or from [`BestResponse::nash_gap`]
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::tabular::chance_sampling::ChanceSampling;
+    /// use pkcore::analysis::tabular::convergence::Convergence;
+    /// use pkcore::games::kuhn::KuhnGame;
+    ///
+    /// let mut solver = ChanceSampling::new(KuhnGame, 7).unwrap();
+    /// let points = Convergence::at_states(&mut solver, &[1_000, 1_001]).unwrap();
+    /// // One iteration is two walks of ten states.
+    /// assert_eq!((points[0].iterations, points[1].iterations), (50, 51));
+    /// ```
+    pub fn at_states<G, S>(solver: &mut S, budgets: &[u64]) -> Result<Vec<ConvergencePoint>, PKError>
+    where
+        G: ExtensiveGame,
+        S: TabularSolver<G>,
+    {
+        Self::at_cost(solver, budgets, S::states_visited)
+    }
+
+    /// The same as [`at_states`](Self::at_states), counted in public states.
+    ///
+    /// # Errors
+    ///
+    /// The same as [`at_states`](Self::at_states).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::tabular::convergence::Convergence;
+    /// use pkcore::analysis::tabular::public_chance_sampling::PublicChanceSampling;
+    /// use pkcore::games::leduc::LeducGame;
+    ///
+    /// let mut solver = PublicChanceSampling::new(LeducGame::default(), 7).unwrap();
+    /// let points = Convergence::at_public_states(&mut solver, &[1_000]).unwrap();
+    /// assert_eq!(points[0].public_states_visited, 6 * 2 * 91);
+    /// ```
+    pub fn at_public_states<G, S>(solver: &mut S, budgets: &[u64]) -> Result<Vec<ConvergencePoint>, PKError>
+    where
+        G: ExtensiveGame,
+        S: TabularSolver<G>,
+    {
+        Self::at_cost(solver, budgets, S::public_states_visited)
+    }
+
+    fn at_cost<G, S>(solver: &mut S, budgets: &[u64], cost: fn(&S) -> u64) -> Result<Vec<ConvergencePoint>, PKError>
+    where
+        G: ExtensiveGame,
+        S: TabularSolver<G>,
+    {
+        let mut points = Vec::with_capacity(budgets.len());
+        for budget in budgets {
+            while cost(solver) < *budget {
+                let before = cost(solver);
+                solver.run(1)?;
+                if cost(solver) == before {
+                    return Err(PKError::InsufficientIncrement);
+                }
+            }
             points.push(Self::measure(solver)?);
         }
         Ok(points)
@@ -135,6 +213,7 @@ impl Convergence {
         Ok(ConvergencePoint {
             iterations: solver.iteration(),
             states_visited: solver.states_visited(),
+            public_states_visited: solver.public_states_visited(),
             gap: BestResponse::nash_gap(solver.game(), &solver.average_profile())?,
         })
     }
@@ -146,7 +225,8 @@ mod analysis__tabular__convergence_tests {
     use super::*;
     use crate::analysis::gto::solver_config::CfrVariant;
     use crate::analysis::tabular::cfr::{Cfr, CfrConfig, UpdateOrder};
-    use crate::games::kuhn::KuhnGame;
+    use crate::games::extensive::TabularProfile;
+    use crate::games::kuhn::{KuhnGame, KuhnInfoSet};
 
     struct Fixture;
 
@@ -167,6 +247,59 @@ mod analysis__tabular__convergence_tests {
         assert_eq!(iterations, [25, 50, 100, 200, 400, 800, 1_600]);
         assert_eq!(points[0].states_visited, 25 * 2 * 55);
         assert!(points[6].gap.exploitability < points[0].gap.exploitability);
+    }
+
+    #[test]
+    fn at_states_stops_at_each_budget() {
+        // One iteration is two walks: 110 states, 20 public states.
+        let points = Convergence::at_states(&mut Fixture::solver(), &[1, 110, 111, 1_000]).unwrap();
+        let states: Vec<u64> = points.iter().map(|point| point.states_visited).collect();
+        assert_eq!(states, [110, 110, 220, 1_100]);
+
+        let points = Convergence::at_public_states(&mut Fixture::solver(), &[20, 21]).unwrap();
+        let public: Vec<u64> = points.iter().map(|point| point.public_states_visited).collect();
+        assert_eq!(public, [20, 40]);
+    }
+
+    /// A solver that never does anything must not run for ever.
+    struct Idle;
+
+    impl TabularSolver<KuhnGame> for Idle {
+        fn game(&self) -> &KuhnGame {
+            &KuhnGame
+        }
+
+        fn run(&mut self, _: u64) -> Result<(), PKError> {
+            Ok(())
+        }
+
+        fn iteration(&self) -> u64 {
+            0
+        }
+
+        fn states_visited(&self) -> u64 {
+            0
+        }
+
+        fn public_states_visited(&self) -> u64 {
+            0
+        }
+
+        fn average_profile(&self) -> TabularProfile<KuhnInfoSet> {
+            TabularProfile::default()
+        }
+
+        fn label(&self) -> String {
+            String::new()
+        }
+    }
+
+    #[test]
+    fn at_states_refuses_a_solver_that_stands_still() {
+        assert_eq!(
+            Convergence::at_states(&mut Idle, &[1]),
+            Err(PKError::InsufficientIncrement)
+        );
     }
 
     #[test]

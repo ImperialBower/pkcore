@@ -484,4 +484,24 @@ mod heavy_tests {
         );
         assert_eq!(stalled, 0, "an all-in run-out never paid its pot (DEFECT_025)");
     }
+
+    /// EPIC-141, criterion 5: the longest row. 100 million states. The other rows
+    /// are in `tests/toy_convergence.rs`.
+    #[test]
+    #[ignore = "walks 100 million states"]
+    #[cfg(feature = "tabular")]
+    fn public_chance_sampling__gets_close_on_leduc() {
+        use pkcore::analysis::tabular::convergence::Convergence;
+        use pkcore::analysis::tabular::public_chance_sampling::PublicChanceSampling;
+        use pkcore::games::leduc::LeducGame;
+
+        let total: f64 = (1..=10)
+            .map(|seed| {
+                let mut solver = PublicChanceSampling::new(LeducGame::default(), seed).unwrap();
+                let points = Convergence::table(&mut solver, &[1_450]).unwrap();
+                points[0].gap.exploitability
+            })
+            .sum();
+        assert!(total / 10.0 < 0.2, "{}", total / 10.0);
+    }
 }

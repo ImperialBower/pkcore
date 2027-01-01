@@ -27,7 +27,7 @@
   weighted by their odds, add up to one vanilla walk. With no public deal,
   public chance sampling equals vanilla. Each one solves Kuhn and Leduc
   within a measured bound.
-- **Status:** Planned. Nothing built.
+- **Status:** Complete in `0.29.0`. See [As built](#as-built).
 
 ---
 
@@ -116,15 +116,15 @@
 
 | Component | Status |
 |---|---|
-| `ExtensiveGame::public_outcomes` and Leduc's override | Planned |
-| Public states in `GameTree` | Planned |
-| `TabularSolver::public_states_visited` | Planned |
-| `ChanceSampling` | Planned |
-| `PublicChanceSampling` | Planned |
-| `OutcomeSampling` | Planned |
-| `Traced`, `WalkTrace` and `GamePath` | Planned |
-| `Convergence::at_states`, and the three rows in `examples/toy_bench.rs` | Planned |
-| Convergence tests, Kuhn and Leduc | Planned |
+| `ExtensiveGame::public_outcomes` and Leduc's override | ✅ done |
+| Public states in `GameTree` | ✅ done |
+| `TabularSolver::public_states_visited` | ✅ done |
+| `ChanceSampling` | ✅ done |
+| `PublicChanceSampling` | ✅ done |
+| `OutcomeSampling` | ✅ done |
+| `Traced`, `WalkTrace` and `GamePath` | ✅ done |
+| `Convergence::at_states`, and the three rows in `examples/toy_bench.rs` | ✅ done |
+| Convergence tests, Kuhn and Leduc | ✅ done |
 
 ---
 
@@ -213,17 +213,17 @@ near 1.
 
 | Domain concept | Code construct | Status |
 |---|---|---|
-| A deal everyone sees | `ExtensiveGame::public_outcomes` | ❌ |
-| What a spectator can tell apart | A public state id per node, in `GameTree` | ❌ |
-| One deal, every action | `ChanceSampling` | ❌ |
-| One board, every hand | `PublicChanceSampling` | ❌ |
-| One played hand | `OutcomeSampling` | ❌ |
+| A deal everyone sees | `ExtensiveGame::public_outcomes` | ✅ |
+| What a spectator can tell apart | A public state id per node, in `GameTree` | ✅ |
+| One deal, every action | `ChanceSampling` | ✅ |
+| One board, every hand | `PublicChanceSampling` | ✅ |
+| One played hand | `OutcomeSampling` | ✅ |
 | One deal, one reply | `ExternalSampling` | ✅ |
 | Everything | `Cfr` | ✅ |
 | Cost of a walk, state by state | `TabularSolver::states_visited` | ✅ |
-| Cost of a walk, in public states | `TabularSolver::public_states_visited` | ❌ |
-| What one walk entered | `WalkTrace`, from `Traced::trace_iteration` | ❌ |
-| An end of the game, as the way to it | `GamePath` | ❌ |
+| Cost of a walk, in public states | `TabularSolver::public_states_visited` | ✅ |
+| What one walk entered | `WalkTrace`, from `Traced::trace_iteration` | ✅ |
+| An end of the game, as the way to it | `GamePath` | ✅ |
 
 ---
 
@@ -472,89 +472,89 @@ table by iteration says nothing about these solvers.
 
 ### Phase 0 — Prerequisites
 
-- [ ] **0a.** EPIC-128 is done: `TabularSolver`, `Cfr`, `ExternalSampling`,
+- [x] **0a.** EPIC-128 is done: `TabularSolver`, `Cfr`, `ExternalSampling`,
   `Convergence` (`docs/epics/EPIC-128_The_Algorithm_Bench.md:99-112`).
-- [ ] **0b.** Copy the tables of pkdocs `cfr-sampling-reference.md` § 3
+- [x] **0b.** Copy the tables of pkdocs `cfr-sampling-reference.md` § 3
   into `tests/fixtures/sampling/spike_2026-12-28.md`. They are the numbers the
   bounds below come from.
 
 ### Phase 1 — What is public
 
-- [ ] **1a.** `ExtensiveGame::public_outcomes`, with the default. Doc test
+- [x] **1a.** `ExtensiveGame::public_outcomes`, with the default. Doc test
   with the coin game of `src/games/extensive.rs:77`.
-- [ ] **1b.** `LeducGame` overrides it (`src/games/leduc.rs:418`). Tests
+- [x] **1b.** `LeducGame` overrides it (`src/games/leduc.rs:418`). Tests
   `the_private_deal_shows_nothing` and `two_kings_show_one_outcome`.
-- [ ] **1c.** `GameTree` holds public states and public deals. Tests
+- [x] **1c.** `GameTree` holds public states and public deals. Tests
   `kuhn_has_10_public_states`, `leduc_has_241_public_states`,
   `each_public_rank_of_leduc_has_odds_one_third`,
   `a_wrong_number_of_keys_is_an_error`.
-- [ ] **1d.** `TabularSolver::public_states_visited` on `Cfr`,
+- [x] **1d.** `TabularSolver::public_states_visited` on `Cfr`,
   `ExternalSampling` and `FictitiousPlay`. Test
   `one_vanilla_walk_enters_every_public_state`.
-- [ ] **1e.** `cargo test --features full --lib -- analysis::tabular games`
+- [x] **1e.** `cargo test --features full --lib -- analysis::tabular games`
   green. No existing number changes.
 
 ### Phase 2 — Chance sampling
 
-- [ ] **2a.** `Picks`, with `SmallRng` and a scripted form. Move
+- [x] **2a.** `Picks`, with `SmallRng` and a scripted form. Move
   `ExternalSampling::pick` to it. `same_seed_same_result` for
   `ExternalSampling` must still pass with its old values.
-- [ ] **2b.** The shared walk and `ChanceSampling`. Test
+- [x] **2b.** The shared walk and `ChanceSampling`. Test
   `one_walk_enters_one_deal`: 10 states on Kuhn, 91 on Leduc.
-- [ ] **2c.** Test `every_deal_weighted_by_its_odds_adds_up_to_vanilla`, on
+- [x] **2c.** Test `every_deal_weighted_by_its_odds_adds_up_to_vanilla`, on
   Kuhn and on Leduc, within `1e-12`.
-- [ ] **2d.** Tests `same_seed_same_result` and `chance_sampling_solves_kuhn`.
+- [x] **2d.** Tests `same_seed_same_result` and `chance_sampling_solves_kuhn`.
 
 ### Phase 3 — Public chance sampling
 
-- [ ] **3a.** `PublicChanceSampling`. Test
+- [x] **3a.** `PublicChanceSampling`. Test
   `one_walk_enters_one_board_and_every_deal`: 3,451 states and 91 public
   states on Leduc.
-- [ ] **3b.** Test `without_a_public_deal_it_is_vanilla`: on Kuhn, every
+- [x] **3b.** Test `without_a_public_deal_it_is_vanilla`: on Kuhn, every
   regret equals that of `Cfr` (`Vanilla`, `Alternating`) within `1e-12`,
   after 1, 2 and 50 iterations. This also pins Scope rule 2, because Kuhn
   meets each information set through two deals.
-- [ ] **3c.** Test `every_board_weighted_by_its_odds_adds_up_to_vanilla`, on
+- [x] **3c.** Test `every_board_weighted_by_its_odds_adds_up_to_vanilla`, on
   Leduc, within `1e-12`. This is the test the crate's second mistake fails.
-- [ ] **3d.** Tests `same_seed_same_result` and
+- [x] **3d.** Tests `same_seed_same_result` and
   `public_chance_sampling_solves_leduc`.
 
 ### Phase 4 — Outcome sampling
 
-- [ ] **4a.** `OutcomeSampling`. Tests `exploration_must_be_above_zero` and
+- [x] **4a.** `OutcomeSampling`. Tests `exploration_must_be_above_zero` and
   `one_walk_is_one_path`.
-- [ ] **4b.** Test `every_path_weighted_by_its_odds_adds_up_to_vanilla`, on
+- [x] **4b.** Test `every_path_weighted_by_its_odds_adds_up_to_vanilla`, on
   Kuhn, within `1e-12`. The scripted `Picks` makes each of the paths in turn.
-- [ ] **4c.** Tests `same_seed_same_result` and `outcome_sampling_solves_kuhn`.
+- [x] **4c.** Tests `same_seed_same_result` and `outcome_sampling_solves_kuhn`.
 
 ### Phase 5 — The trace and the bench
 
-- [ ] **5a.** `GamePath::state`. Tests `an_empty_path_is_the_root`,
+- [x] **5a.** `GamePath::state`. Tests `an_empty_path_is_the_root`,
   `a_path_plays_to_its_state` and `a_position_past_the_end_is_an_error`.
-- [ ] **5b.** `WalkTrace` and `Traced`, on `Cfr` and the four sampling
+- [x] **5b.** `WalkTrace` and `Traced`, on `Cfr` and the four sampling
   solvers. Tests `tracing_leaves_the_same_bits_as_running`, and per solver
   `the_ends_of_one_walk`: vanilla reaches every end; chance sampling reaches
   ends of one deal and one board; public chance sampling reaches ends of every
   deal and boards of one rank; outcome sampling reaches one end.
-- [ ] **5c.** `Convergence::at_states`, and the new field on
+- [x] **5c.** `Convergence::at_states`, and the new field on
   `ConvergencePoint`.
-- [ ] **5d.** The three rows and the two views in `examples/toy_bench.rs`.
-- [ ] **5e.** Run the bench on Kuhn and Leduc, by states and by public
+- [x] **5d.** The three rows and the two views in `examples/toy_bench.rs`.
+- [x] **5e.** Run the bench on Kuhn and Leduc, by states and by public
   states, with seeds 1 to 10. Put the tables beside the crate's in pkdocs
   `cfr-sampling-reference.md` § 3. Where they differ by more than the spread
   between seeds, say why.
-- [ ] **5f.** Integration tests in `tests/toy_convergence.rs`, one per row of
+- [x] **5f.** Integration tests in `tests/toy_convergence.rs`, one per row of
   [Verification](#verification) criterion 5. Long runs go in
   `tests/heavy_tests.rs`.
 
 ### Phase 6 — Records
 
-- [ ] **6a.** Run `make ontology`. `ExtensiveGame` has one more method.
-- [ ] **6b.** Add the three solvers to `.okf/modules/analysis.md:63-64`. Run
+- [x] **6a.** Run `make ontology`. `ExtensiveGame` has one more method.
+- [x] **6b.** Add the three solvers to `.okf/modules/analysis.md:63-64`. Run
   `/okf:validate .okf --strict`.
-- [ ] **6c.** Bump the version (minor), add the `CHANGELOG.md` entry, flip
+- [x] **6c.** Bump the version (minor), add the `CHANGELOG.md` entry, flip
   this document's Status rows.
-- [ ] **6d.** In pkdocs: update `cfr-sampling-reference.md` § 5, which lists
+- [x] **6d.** In pkdocs: update `cfr-sampling-reference.md` § 5, which lists
   what pkcore lacks.
 
 ---
@@ -677,6 +677,44 @@ Exit criteria:
 
 6. `make lint` and `make check-purity` are green. Every test that passed
    before still passes with the same numbers.
+
+---
+
+## As built
+
+Where the code differs from the plan above, the code is right.
+
+1. **One deal is drawn once per walk, whatever the betting before it.** Leduc
+   has five ways to bet the first round, so the public card is five chance nodes.
+   The plan says "one deal and one board" per walk, but "pick one branch" at each
+   node gives up to five boards. `GameTree` gives these nodes one number, and a
+   walk draws once for each number. The same holds for a public deal.
+2. **It makes chance sampling better on Leduc.** At 10⁵ states the mean gap is
+   0.570, and the spike had 0.813. Kuhn has one deal, and there the two agree to
+   four decimals. Likely: with one board, a walk compares two bets on the same
+   card, so there is less noise.
+3. **`ChanceSampling` keeps its regret changes back until the walk ends.** That
+   holds Scope rule 2 for a game with hidden moves too, where one deal can meet
+   an information set twice.
+4. **Averages have an exact test too**, `every_path_weighted_by_its_odds_averages_like_vanilla`
+   and `every_draw_weighted_by_its_odds_averages_like_vanilla`. Without them, a
+   wrong weight in the average of outcome sampling passed every test.
+5. **`Picks::pick` takes an iterator**, not a slice, so a pick needs no new list.
+6. **More than planned:** `Convergence::at_public_states`, for `--by public`.
+   Test 4b also runs on Leduc.
+7. **`info_sets_updated` counts the sets that got an update**, also when the
+   update is 0.
+
+**Measured** (2026-12-31, mean of seeds 1 to 10, published Leduc rules). The full
+tables are in pkdocs `cfr-sampling-reference.md` § 3.8.
+
+| Leduc, by states | 10⁵ | 10⁶ | 10⁷ | 10⁸ |
+|---|---|---|---|---|
+| Vanilla | 1.3047 | 0.1725 | 0.0214 | 0.0037 |
+| Public chance sampling | 1.6840 | 0.4454 | 0.0869 | 0.0226 |
+| Chance sampling | 0.5702 | 0.1355 | 0.0373 | 0.0110 |
+| External sampling | 0.4286 | 0.0924 | 0.0270 | 0.0087 |
+| Outcome sampling | 1.0359 | 0.3172 | 0.0806 | 0.0200 |
 
 ---
 

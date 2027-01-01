@@ -9,12 +9,14 @@
 //! to such a node with that player's own probability, so adding the strategy with
 //! weight 1 gives the reach-weighted average.
 
+use rand::SeedableRng;
 use rand::rngs::SmallRng;
-use rand::{RngExt, SeedableRng};
 
 use crate::PKError;
 use crate::analysis::tabular::TabularSolver;
-use crate::analysis::tabular::info_table::InfoTable;
+use crate::analysis::tabular::info_table::{InfoNode, InfoTable};
+use crate::analysis::tabular::picks::Picks;
+use crate::analysis::tabular::trace::{Footprint, Traced, WalkTrace};
 use crate::analysis::tabular::tree::{GameTree, TreeNode};
 use crate::games::extensive::{ExtensiveGame, TabularProfile};
 
@@ -86,59 +88,75 @@ impl<G: ExtensiveGame> ExternalSampling<G> {
         })
     }
 
-    /// One position, picked with the given probabilities.
-    fn pick(rng: &mut SmallRng, probs: impl Iterator<Item = f64>) -> usize {
-        let mut left: f64 = rng.random();
-        let mut last = 0;
-        for (position, prob) in probs.enumerate() {
-            if prob > 0.0 {
-                if left < prob {
-                    return position;
-                }
-                left -= prob;
-                last = position;
-            }
+    /// One walk for each player. Reports them if `traced`.
+    fn iterate(&mut self, traced: bool) -> Vec<WalkTrace> {
+        self.iteration += 1;
+        // Exact below 2^53 iterations.
+        #[allow(clippy::cast_precision_loss)]
+        let weight = if self.linear { self.iteration as f64 } else { 1.0 };
+        let mut walks = vec![];
+        for updating in [0, 1] {
+            let mut sample = Sample {
+                tree: &self.tree.nodes,
+                table: &mut self.table.nodes,
+                rng: &mut self.rng,
+                updating,
+                weight,
+                visited: 0,
+                footprint: traced.then(Footprint::default),
+            };
+            sample.visit(self.tree.root);
+            let (states, footprint) = (sample.visited, sample.footprint);
+            self.states_visited += states;
+            walks.extend(footprint.map(|footprint| footprint.report(&self.tree, Some(updating), states, states)));
         }
-        // Rounding can leave a crumb. The last possible branch takes it.
-        last
+        walks
     }
 }
 
 /// One sampled pass over the tree, for one player.
-struct Sample<'a, I: Ord> {
+struct Sample<'a> {
     tree: &'a [TreeNode],
-    table: &'a mut InfoTable<I>,
+    table: &'a mut [InfoNode],
     rng: &'a mut SmallRng,
     updating: usize,
     weight: f64,
     visited: u64,
+    footprint: Option<Footprint>,
 }
 
-impl<I: Ord> Sample<'_, I> {
+impl Sample<'_> {
     /// The sampled value of `position` to the player being updated.
-    fn visit<G: ExtensiveGame<InfoSet = I>>(&mut self, position: usize) -> f64 {
+    fn visit(&mut self, position: usize) -> f64 {
         self.visited += 1;
         let tree = self.tree;
         match &tree[position] {
-            TreeNode::Terminal(value) if self.updating == 0 => *value,
-            TreeNode::Terminal(value) => -value,
-            TreeNode::Chance(children) => {
-                let branch = ExternalSampling::<G>::pick(self.rng, children.iter().map(|(_, prob)| *prob));
-                self.visit::<G>(children[branch].0)
+            TreeNode::Terminal(value) => {
+                if let Some(footprint) = &mut self.footprint {
+                    footprint.ends.push(position);
+                }
+                if self.updating == 0 { *value } else { -value }
+            }
+            TreeNode::Chance { children, .. } => {
+                let branch = self.rng.pick(children.iter().map(|(_, prob)| *prob));
+                self.visit(children[branch].0)
             }
             TreeNode::Decision { player, info, children } => {
-                let strategy = self.table.nodes[*info].current_strategy();
+                let strategy = self.table[*info].current_strategy();
                 if *player != self.updating {
-                    for (sum, prob) in self.table.nodes[*info].strategy_sum.iter_mut().zip(&strategy) {
+                    for (sum, prob) in self.table[*info].strategy_sum.iter_mut().zip(&strategy) {
                         *sum += self.weight * prob;
                     }
-                    let branch = ExternalSampling::<G>::pick(self.rng, strategy.into_iter());
-                    return self.visit::<G>(children[branch]);
+                    let branch = self.rng.pick(strategy.into_iter());
+                    return self.visit(children[branch]);
                 }
-                let values: Vec<f64> = children.iter().map(|child| self.visit::<G>(*child)).collect();
+                let values: Vec<f64> = children.iter().map(|child| self.visit(*child)).collect();
                 let node_value: f64 = values.iter().zip(&strategy).map(|(value, prob)| value * prob).sum();
-                for (regret, value) in self.table.nodes[*info].regret.iter_mut().zip(values) {
+                for (regret, value) in self.table[*info].regret.iter_mut().zip(values) {
                     *regret += self.weight * (value - node_value);
+                }
+                if let Some(footprint) = &mut self.footprint {
+                    footprint.info_sets.insert(*info);
                 }
                 node_value
             }
@@ -153,22 +171,7 @@ impl<G: ExtensiveGame> TabularSolver<G> for ExternalSampling<G> {
 
     fn run(&mut self, iterations: u64) -> Result<(), PKError> {
         for _ in 0..iterations {
-            self.iteration += 1;
-            // Exact below 2^53 iterations.
-            #[allow(clippy::cast_precision_loss)]
-            let weight = if self.linear { self.iteration as f64 } else { 1.0 };
-            for updating in [0, 1] {
-                let mut sample = Sample {
-                    tree: &self.tree.nodes,
-                    table: &mut self.table,
-                    rng: &mut self.rng,
-                    updating,
-                    weight,
-                    visited: 0,
-                };
-                sample.visit::<G>(self.tree.root);
-                self.states_visited += sample.visited;
-            }
+            self.iterate(false);
         }
         Ok(())
     }
@@ -181,12 +184,23 @@ impl<G: ExtensiveGame> TabularSolver<G> for ExternalSampling<G> {
         self.states_visited
     }
 
+    fn public_states_visited(&self) -> u64 {
+        // One deal enters each public state through one state.
+        self.states_visited
+    }
+
     fn average_profile(&self) -> TabularProfile<G::InfoSet> {
         self.table.average_profile()
     }
 
     fn label(&self) -> String {
         if self.linear { "mccfr (linear)" } else { "mccfr" }.to_string()
+    }
+}
+
+impl<G: ExtensiveGame> Traced<G> for ExternalSampling<G> {
+    fn trace_iteration(&mut self) -> Result<Vec<WalkTrace>, PKError> {
+        Ok(self.iterate(true))
     }
 }
 
@@ -274,17 +288,6 @@ mod analysis__tabular__external_sampling_tests {
         let plain = Fixture::mean(&game, false, 5_000);
         let linear = Fixture::mean(&game, true, 5_000);
         assert!(linear <= plain, "linear {linear}, plain {plain}");
-    }
-
-    #[test]
-    fn pick_follows_the_probabilities() {
-        let mut rng = SmallRng::seed_from_u64(1);
-        let mut counts = [0_u32; 3];
-        for _ in 0..10_000 {
-            counts[ExternalSampling::<KuhnGame>::pick(&mut rng, [0.2, 0.0, 0.8].into_iter())] += 1;
-        }
-        assert_eq!(counts[1], 0);
-        assert!((1_800..2_200).contains(&counts[0]), "{counts:?}");
     }
 
     #[test]

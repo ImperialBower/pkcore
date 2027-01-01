@@ -474,6 +474,20 @@ impl ExtensiveGame for LeducGame {
             .collect()
     }
 
+    /// The rank of each public card. Both Kings look the same.
+    fn public_outcomes(&self, state: &LeducState) -> Option<Vec<u32>> {
+        if state.private.is_none() || self.turn(state) != Turn::Chance {
+            return None;
+        }
+        let shown = self.chance_outcomes(state);
+        Some(
+            shown
+                .iter()
+                .filter_map(|(next, _)| next.public.map(|rank| rank as u32))
+                .collect(),
+        )
+    }
+
     fn legal_actions(&self, state: &LeducState) -> Vec<LeducAction> {
         if !matches!(self.turn(state), Turn::Player(_)) {
             return vec![];
@@ -578,6 +592,11 @@ mod games__leduc__tests {
                 .map(|(child, _)| child)
                 .find(|child| child.public() == Some(public))
                 .unwrap()
+        }
+
+        fn keys_after_check_check(first: LeducRank, second: LeducRank) -> Option<Vec<u32>> {
+            let game = Self::southey();
+            game.public_outcomes(&Self::play(&game, &Self::deal(first, second), &[Check, Check]))
         }
 
         fn play(game: &LeducGame, state: &LeducState, actions: &[LeducAction]) -> LeducState {
@@ -860,5 +879,19 @@ mod games__leduc__tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn the_private_deal_shows_nothing() {
+        let game = Fixture::southey();
+        assert_eq!(game.public_outcomes(&game.root()), None);
+        // Not a deal at all.
+        assert_eq!(game.public_outcomes(&Fixture::deal(Jack, Queen)), None);
+    }
+
+    #[test]
+    fn two_kings_show_one_outcome() {
+        assert_eq!(Fixture::keys_after_check_check(Jack, Jack), Some(vec![1, 1, 2, 2]));
+        assert_eq!(Fixture::keys_after_check_check(Jack, King), Some(vec![0, 1, 1, 2]));
     }
 }

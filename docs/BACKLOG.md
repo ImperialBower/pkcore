@@ -1,8 +1,7 @@
 # Backlog
 
 > Refreshed by the `/backlog` skill on **2026-12-31** (fourth pass) against
-> `main` @ `30c7d75f`, pkcore **`0.28.4`** (merged, **not tagged**; the latest
-> release is `0.28.1`). `CHANGELOG.md` has no `[Unreleased]` section (house
+> `main` @ `30c7d75f`, pkcore **`0.28.4`** (released). `CHANGELOG.md` has no `[Unreleased]` section (house
 > rule). Items tagged 🤖 are machine-proposed — review before adopting.
 > Tech-debt detail lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 >
@@ -33,18 +32,15 @@ one with `/goal`.
 
 Bugs first, then blockers, then planned EPICs, then debt.
 
-1. **Release `0.28.4`, then audit the consumers and bump their pins.** Tag
-   `30c7d75f` on `main`; it takes `0.28.2` and `0.28.3` with it. Then run
+1. **Audit the consumers for `0.28.4`, then bump their pins.** Run
    `/audit-release`. `0.28.0` breaks code that uses `Pile::add`, `swap` or
    `the_nuts`, or builds `BetSizings` by name. Only `pkgto-web` is past it. The
    pins are under [Release follow-through](#release-follow-through). `bowery`
    `main` is on `0.27.1`, but its last tag (`v0.4.0`) is not: publish it, then
    bump `bower`.
-2. **[EPIC-141 — The Sampling Family](epics/EPIC-141_The_Sampling_Family.md)** —
-   Planned, not blocked. `pktoy` EPIC-170 waits for it. Then
-   **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)**,
-   also not blocked. `LadderGame` should override EPIC-141's
-   `public_outcomes`, so 141 first is the easier order.
+2. **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)** —
+   Planned, not blocked. `LadderGame` should override `public_outcomes`, which
+   EPIC-141 added. `pktoy` EPIC-170 is free to start when `0.29.0` is released.
 3. **Run a new Aikido pentest of `main`** to check DEFECT_051 exit
    criterion 3 (F1–F6 are not raised again).
 4. **Fourth-block EPICs** — all still Planned, asked for by bowery:
@@ -77,7 +73,7 @@ Bugs first, then blockers, then planned EPICs, then debt.
 12. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
     Phase 0, EPIC-86.
 
-Done since last pass: ~~the bug speedrun~~ (`0.28.4`). Earlier today: ~~release `0.28.1`~~,
+Done since last pass: ~~EPIC-141~~ (`0.29.0`), ~~the bug speedrun~~ (`0.28.4`). Earlier today: ~~release `0.28.1`~~,
 ~~run the 47,008 count in CI~~ (`0.28.3`), ~~`Bard::contains_blank()`~~ (DEFECT_071),
 ~~the `preflop` example does not save suit twins~~,
 ~~wrong rows in the preflop chart~~ (DEFECT_072),
@@ -88,14 +84,15 @@ Done since last pass: ~~the bug speedrun~~ (`0.28.4`). Earlier today: ~~release 
 
 ## Release follow-through
 
-- **`0.28.4` is merged, not released.** It fixes 9 card faults (`DEFECT_077`), 8 bot faults (`DEFECT_076`),
+- **`0.29.0` is not released.** EPIC-141. It breaks code that implements
+  `TabularSolver` or builds `ConvergencePoint`; no consumer does.
+- **`0.28.4` is the latest release.** It fixes 9 card faults (`DEFECT_077`), 8 bot faults (`DEFECT_076`),
   10 odds and stats faults (`DEFECT_075`),
   7 range and solver faults (`DEFECT_074`) and 16 table-engine faults
   ([DEFECT_073](defects/DEFECT_073_table_engine_sweep.md)). It changes results,
   not builds: `Dealer` refuses `Ready` during a hand, and Stud and Razz.
-- **`0.28.2` and `0.28.3` are not released.** They have no library change. They
-  go out with `0.28.4`.
-- **`0.28.1` is the latest release**, on GitHub and crates.io. It changes results, not builds:
+- `0.28.2` and `0.28.3` have no tag. They went out with `0.28.4`.
+- **`0.28.1`** changes results, not builds:
   preflop odds, `shifts`, bots that use the chart, and `Bard::contains`. A
   `0.28.0` pin takes it with `cargo update`. An older pin does not: it must take
   the breaking `0.28.0` changes first. pkcore.py, pktui and pkdealer use the
@@ -164,9 +161,6 @@ Read each EPIC before trusting it as a plan.
   Planned, nothing built. A game with dials
   and a harness that compares small poker variants: size, cost to solve,
   and hands before a solver's edge shows over luck. Opens the fifth block.
-- **[EPIC-141 — The Sampling Family](epics/EPIC-141_The_Sampling_Family.md)** —
-  Planned, nothing built. Chance sampling, outcome sampling and public
-  chance sampling behind `tabular`, plus a count of public states.
 - **EPIC-125 — Dioxus Spike** — Planned, nothing built. Spike: example apps
   and a verdict, no pkcore API.
 - **EPIC-130–139 — the pksolver block** — Planned, see **Do next** #6. EPIC-130
@@ -200,7 +194,7 @@ Read each EPIC before trusting it as a plan.
 ## Shipped, not `-CLOSED`-suffixed
 
 EPIC-18, 29, 32, 36, 39, 83, 85, 87, 88, 93 (`0.17.0`), 123 (`0.20.0`),
-124 (`0.25.0`), 124a (`0.25.1`), 127, 128 and 129 (`0.26.0`), 127a. The ontology CI gate is deferred by
+124 (`0.25.0`), 124a (`0.25.1`), 127, 128 and 129 (`0.26.0`), 127a, 141 (`0.29.0`). The ontology CI gate is deferred by
 decision.
 Cosmetic.
 

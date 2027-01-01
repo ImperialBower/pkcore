@@ -5,11 +5,16 @@
 //! the numbers of `noambrown/poker_solver` under each row that has them. See
 //! `docs/epics/EPIC-128_The_Algorithm_Bench.md`.
 //!
+//! One iteration of one algorithm can cost a thousand times an iteration of
+//! another. `--by states` and `--by public` give each one the same work instead.
+//! See `docs/epics/EPIC-141_The_Sampling_Family.md`.
+//!
 //! # Usage
 //!
 //! ```bash
 //! cargo run --features full --example toy_bench -- --game kuhn --algo cfr+ --alternating
 //! cargo run --features full --example toy_bench -- --game leduc --oracle
+//! cargo run --features full --example toy_bench -- --game leduc --algo pcs --by public
 //! ```
 
 use clap::{Parser, ValueEnum};
@@ -17,9 +22,12 @@ use pkcore::PKError;
 use pkcore::analysis::gto::solver_config::CfrVariant;
 use pkcore::analysis::tabular::TabularSolver;
 use pkcore::analysis::tabular::cfr::{Cfr, CfrConfig, UpdateOrder};
+use pkcore::analysis::tabular::chance_sampling::ChanceSampling;
 use pkcore::analysis::tabular::convergence::Convergence;
 use pkcore::analysis::tabular::external_sampling::ExternalSampling;
 use pkcore::analysis::tabular::fictitious_play::{FictitiousPlay, FpConfig};
+use pkcore::analysis::tabular::outcome_sampling::OutcomeSampling;
+use pkcore::analysis::tabular::public_chance_sampling::PublicChanceSampling;
 use pkcore::games::extensive::ExtensiveGame;
 use pkcore::games::kuhn::KuhnGame;
 use pkcore::games::leduc::{LeducGame, LeducRules};
@@ -46,8 +54,45 @@ enum Algo {
     /// Monte Carlo CFR. One iteration is one sampled deal per player, so its
     /// columns do not compare with the others.
     Mccfr,
+    /// Chance sampling: one deal, every action.
+    Cs,
+    /// Public chance sampling: one board, every hand.
+    Pcs,
+    /// Outcome sampling: one played hand.
+    Os,
     /// Fictitious Play, in every form.
     Fp,
+}
+
+/// What the columns count.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
+enum By {
+    Iterations,
+    /// Game states entered.
+    States,
+    /// Public states entered, each once per walk.
+    Public,
+}
+
+impl By {
+    const BUDGETS: [u64; 5] = [1_000, 10_000, 100_000, 1_000_000, 10_000_000];
+
+    fn columns(self) -> &'static [u64] {
+        match self {
+            By::Iterations => &Convergence::CHECKPOINTS,
+            By::States => &Self::BUDGETS,
+            // A full walk of Leduc is 39 states for each public one.
+            By::Public => &Self::BUDGETS[..4],
+        }
+    }
+
+    fn unit(self) -> &'static str {
+        match self {
+            By::Iterations => "iterations",
+            By::States => "states visited",
+            By::Public => "public states visited",
+        }
+    }
 }
 
 /// One row of the table.
@@ -55,6 +100,9 @@ enum Algo {
 enum Entry {
     Cfr(CfrConfig),
     Mccfr { linear: bool },
+    Cs,
+    Pcs,
+    Os,
     Fp(FpConfig),
 }
 
@@ -66,6 +114,9 @@ impl Algo {
             Algo::Linear => CfrVariant::linear(),
             Algo::Dcfr => CfrVariant::default(),
             Algo::Mccfr => return [false, true].map(|linear| Entry::Mccfr { linear }).to_vec(),
+            Algo::Cs => return vec![Entry::Cs],
+            Algo::Pcs => return vec![Entry::Pcs],
+            Algo::Os => return vec![Entry::Os],
             Algo::Fp => {
                 let mut entries = vec![];
                 for (linear, optimistic) in [(false, false), (true, false), (false, true), (true, true)] {
@@ -102,19 +153,24 @@ struct Args {
     /// The algorithm to run. Without it: all of them, in both update orders.
     #[arg(long, value_enum)]
     algo: Option<Algo>,
-    /// Update one player at a time. MCCFR always does.
+    /// What the columns count.
+    #[arg(long, value_enum, default_value_t = By::Iterations)]
+    by: By,
+    /// Update one player at a time. The sampling algorithms always do.
     #[arg(long)]
     alternating: bool,
-    /// Where the random numbers of MCCFR start.
+    /// Where the random numbers of the sampling algorithms start.
     #[arg(long, default_value_t = 7)]
     seed: u64,
-    /// Print the reference solver's row under each row.
+    /// Print the reference solver's row under each row. It counts iterations, so
+    /// it does not go with `--by`.
     #[arg(long)]
     oracle: bool,
 }
 
 struct Bench {
     entries: Vec<Entry>,
+    by: By,
     seed: u64,
     oracle: Option<Value>,
 }
@@ -130,13 +186,14 @@ impl Bench {
             (false, None) => vec![UpdateOrder::Simultaneous, UpdateOrder::Alternating],
         };
         let entries = algos.into_iter().flat_map(|algo| algo.entries(&orders)).collect();
-        let oracle = if args.oracle {
+        let oracle = if args.oracle && args.by == By::Iterations {
             Some(serde_json::from_str(ORACLE)?)
         } else {
             None
         };
         Ok(Bench {
             entries,
+            by: args.by,
             seed: args.seed,
             oracle,
         })
@@ -146,15 +203,22 @@ impl Bench {
     fn print<G: ExtensiveGame + Clone>(&self, title: &str, key: Option<&str>, game: &G) -> Result<(), PKError> {
         println!("**{title}**");
         println!();
-        let header: Vec<String> = Convergence::CHECKPOINTS.iter().map(ToString::to_string).collect();
+        let header: Vec<String> = self.by.columns().iter().map(ToString::to_string).collect();
         println!("| Algorithm | {} |", header.join(" | "));
         println!("|---|{}", "---|".repeat(header.len()));
         for entry in &self.entries {
             let game = game.clone();
             let (label, cells) = match entry {
-                Entry::Cfr(config) => Self::measure(Cfr::new(game, config.clone())?)?,
-                Entry::Mccfr { linear } => Self::measure(ExternalSampling::new(game, self.seed, *linear)?)?,
-                Entry::Fp(config) => Self::measure(FictitiousPlay::new(game, *config)?)?,
+                Entry::Cfr(config) => self.measure(Cfr::new(game, config.clone())?)?,
+                Entry::Mccfr { linear } => self.measure(ExternalSampling::new(game, self.seed, *linear)?)?,
+                Entry::Cs => self.measure(ChanceSampling::new(game, self.seed)?)?,
+                Entry::Pcs => self.measure(PublicChanceSampling::new(game, self.seed)?)?,
+                Entry::Os => self.measure(OutcomeSampling::new(
+                    game,
+                    self.seed,
+                    OutcomeSampling::<G>::EXPLORATION,
+                )?)?,
+                Entry::Fp(config) => self.measure(FictitiousPlay::new(game, *config)?)?,
             };
             Self::row(&label, cells.into_iter());
             if let (Some(oracle), Some(key)) = (&self.oracle, key)
@@ -167,8 +231,13 @@ impl Bench {
         Ok(())
     }
 
-    fn measure<G: ExtensiveGame, S: TabularSolver<G>>(mut solver: S) -> Result<(String, Vec<f64>), PKError> {
-        let points = Convergence::table(&mut solver, &Convergence::CHECKPOINTS)?;
+    fn measure<G: ExtensiveGame, S: TabularSolver<G>>(&self, mut solver: S) -> Result<(String, Vec<f64>), PKError> {
+        let columns = self.by.columns();
+        let points = match self.by {
+            By::Iterations => Convergence::table(&mut solver, columns),
+            By::States => Convergence::at_states(&mut solver, columns),
+            By::Public => Convergence::at_public_states(&mut solver, columns),
+        }?;
         let cells = points.iter().map(|point| point.gap.exploitability).collect();
         Ok((solver.label(), cells))
     }
@@ -182,7 +251,10 @@ impl Bench {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = Args::parse();
     let bench = Bench::new(&args)?;
-    println!("Exploitability in chips a hand, after this many iterations. Lower is better.");
+    println!(
+        "Exploitability in chips a hand, after this many {}. Lower is better.",
+        args.by.unit()
+    );
     println!();
     for game in args
         .game

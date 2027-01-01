@@ -66,9 +66,12 @@ See `docs/defects/DEFECT_043_dead_cards_reach_only_the_turn.md`.
   the tree for a whole range. `Solver` walks once for each pair of hands. It is the
   check on the fast one, and the only one for the turn.
 * `analysis::tabular` — textbook CFR, CFR+, Linear CFR, DCFR, Monte Carlo
-  CFR and Fictitious Play for the toy games in the [games module](/modules/games.md). Opt-in, feature `tabular`.
+  CFR (external, chance, public chance and outcome sampling) and Fictitious
+  Play for the toy games in the [games module](/modules/games.md). Opt-in, feature `tabular`.
   It is the correct-and-slow reference, not a hold'em solver. See
-  `examples/toy_bench.rs` and EPIC-128.
+  `examples/toy_bench.rs`, EPIC-128 and EPIC-141. **Pitfall:** a public
+  outcome is not a chance branch. Two cards can show the same rank, so a game
+  gives keys in `ExtensiveGame::public_outcomes`.
 
 # Player statistics
 

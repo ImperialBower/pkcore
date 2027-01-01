@@ -20,6 +20,7 @@ use crate::PKError;
 use crate::analysis::gto::solver_config::CfrVariant;
 use crate::analysis::tabular::TabularSolver;
 use crate::analysis::tabular::info_table::{InfoNode, InfoTable};
+use crate::analysis::tabular::trace::{Footprint, Traced, WalkTrace};
 use crate::analysis::tabular::tree::{GameTree, TreeNode};
 use crate::games::extensive::{ExtensiveGame, TabularProfile};
 
@@ -98,6 +99,7 @@ pub struct Cfr<G: ExtensiveGame> {
     table: InfoTable<G::InfoSet>,
     iteration: u64,
     states_visited: u64,
+    public_states_visited: u64,
 }
 
 impl<G: ExtensiveGame> Cfr<G> {
@@ -135,6 +137,7 @@ impl<G: ExtensiveGame> Cfr<G> {
             table,
             iteration: 0,
             states_visited: 0,
+            public_states_visited: 0,
         })
     }
 
@@ -169,6 +172,7 @@ impl<G: ExtensiveGame> Cfr<G> {
         };
         walk.visit(self.tree.root, [1.0, 1.0], 1.0);
         self.states_visited += walk.visited;
+        self.public_states_visited += self.tree.public_states as u64;
 
         match self.config.variant {
             CfrVariant::Vanilla => {}
@@ -193,6 +197,27 @@ impl<G: ExtensiveGame> Cfr<G> {
                 }
             }
         }
+    }
+
+    /// The players that each walk of one iteration updates.
+    fn walks(&self) -> &'static [[bool; 2]] {
+        match self.config.order {
+            UpdateOrder::Simultaneous => &[[true, true]],
+            UpdateOrder::Alternating => &[[true, false], [false, true]],
+        }
+    }
+
+    /// One vanilla walk from `start`, which only changes the sets of `updating`.
+    #[cfg(test)]
+    pub(super) fn vanilla_walk(game: G, start: &[InfoNode], updating: usize) -> Vec<InfoNode> {
+        let config = CfrConfig {
+            variant: CfrVariant::Vanilla,
+            order: UpdateOrder::Alternating,
+        };
+        let mut solver = Cfr::new(game, config).unwrap();
+        solver.table.nodes = start.to_vec();
+        solver.walk_and_settle(solver.walks()[updating]);
+        solver.table.nodes
     }
 
     /// `t^e / (t^e + 1)`, written so that a large `t^e` gives 1 and not NaN.
@@ -221,12 +246,8 @@ impl<G: ExtensiveGame> TabularSolver<G> for Cfr<G> {
     fn run(&mut self, iterations: u64) -> Result<(), PKError> {
         for _ in 0..iterations {
             self.iteration += 1;
-            match self.config.order {
-                UpdateOrder::Simultaneous => self.walk_and_settle([true, true]),
-                UpdateOrder::Alternating => {
-                    self.walk_and_settle([true, false]);
-                    self.walk_and_settle([false, true]);
-                }
+            for updates in self.walks() {
+                self.walk_and_settle(*updates);
             }
         }
         Ok(())
@@ -238,6 +259,10 @@ impl<G: ExtensiveGame> TabularSolver<G> for Cfr<G> {
 
     fn states_visited(&self) -> u64 {
         self.states_visited
+    }
+
+    fn public_states_visited(&self) -> u64 {
+        self.public_states_visited
     }
 
     fn average_profile(&self) -> TabularProfile<G::InfoSet> {
@@ -255,6 +280,27 @@ impl<G: ExtensiveGame> TabularSolver<G> for Cfr<G> {
             UpdateOrder::Simultaneous => name.to_string(),
             UpdateOrder::Alternating => format!("{name} (alt)"),
         }
+    }
+}
+
+impl<G: ExtensiveGame> Traced<G> for Cfr<G> {
+    fn trace_iteration(&mut self) -> Result<Vec<WalkTrace>, PKError> {
+        self.run(1)?;
+        // A full walk enters everything, so there is nothing to write down.
+        let walks = self.walks().iter().map(|updates| {
+            let footprint = Footprint {
+                ends: self.tree.ends().collect(),
+                info_sets: self.table.positions_of(*updates).collect(),
+            };
+            let updating = match updates {
+                [true, false] => Some(0),
+                [false, true] => Some(1),
+                _ => None,
+            };
+            let (states, public_states) = (self.tree.nodes.len() as u64, self.tree.public_states as u64);
+            footprint.report(&self.tree, updating, states, public_states)
+        });
+        Ok(walks.collect())
     }
 }
 
@@ -277,7 +323,7 @@ impl Walk<'_> {
         let tree = self.tree;
         match &tree[position] {
             TreeNode::Terminal(value) => *value,
-            TreeNode::Chance(children) => children
+            TreeNode::Chance { children, .. } => children
                 .iter()
                 .map(|(child, prob)| prob * self.visit(*child, reach, chance * prob))
                 .sum(),
@@ -489,6 +535,21 @@ mod analysis__tabular__cfr_tests {
         assert_eq!(once.states_visited(), 10 * 55);
         assert_eq!(twice.states_visited(), 2 * once.states_visited());
         assert_eq!((once.iteration(), twice.iteration()), (10, 10));
+    }
+
+    #[test]
+    fn one_vanilla_walk_enters_every_public_state() {
+        assert_eq!(
+            Fixture::kuhn(CfrVariant::Vanilla, UpdateOrder::Simultaneous, 1).public_states_visited(),
+            10
+        );
+        let config = CfrConfig {
+            variant: CfrVariant::Vanilla,
+            order: UpdateOrder::Alternating,
+        };
+        let mut leduc = Cfr::new(LeducGame::default(), config).unwrap();
+        leduc.run(3).unwrap();
+        assert_eq!(leduc.public_states_visited(), 3 * 2 * 241);
     }
 
     #[test]

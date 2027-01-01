@@ -6,8 +6,8 @@ Only the latest published minor release of `pkcore` receives security fixes.
 
 | Version | Supported |
 | ------- | --------- |
-| 0.28.x  | Yes       |
-| < 0.28  | No        |
+| 0.29.x  | Yes       |
+| < 0.29  | No        |
 
 ## Reporting a Vulnerability
 

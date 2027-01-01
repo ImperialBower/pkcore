@@ -5,6 +5,18 @@
 //! use [`Solver`](crate::analysis::gto::solver::Solver). See
 //! `docs/epics/EPIC-128_The_Algorithm_Bench.md`.
 //!
+//! The sampling solvers draw a part of the game and walk the rest. On average,
+//! each one does what vanilla CFR does. See
+//! `docs/epics/EPIC-141_The_Sampling_Family.md`.
+//!
+//! | Solver | Private deals | Public deals | Their actions | My actions |
+//! |---|---|---|---|---|
+//! | [`Cfr`](cfr::Cfr) | all | all | all | all |
+//! | [`PublicChanceSampling`](public_chance_sampling::PublicChanceSampling) | all | one | all | all |
+//! | [`ChanceSampling`](chance_sampling::ChanceSampling) | one | one | all | all |
+//! | [`ExternalSampling`](external_sampling::ExternalSampling) | one | one | one | all |
+//! | [`OutcomeSampling`](outcome_sampling::OutcomeSampling) | one | one | one | one |
+//!
 //! # Examples
 //!
 //! ```
@@ -26,10 +38,16 @@ use crate::PKError;
 use crate::games::extensive::{ExtensiveGame, TabularProfile};
 
 pub mod cfr;
+pub mod chance_sampling;
+mod chance_walk;
 pub mod convergence;
 pub mod external_sampling;
 pub mod fictitious_play;
 pub mod info_table;
+pub mod outcome_sampling;
+mod picks;
+pub mod public_chance_sampling;
+pub mod trace;
 mod tree;
 
 /// Anything that improves a strategy one iteration at a time.
@@ -112,6 +130,25 @@ pub trait TabularSolver<G: ExtensiveGame> {
     /// assert_eq!(solver.states_visited(), 2 * 55);
     /// ```
     fn states_visited(&self) -> u64;
+
+    /// How many public states all walks have entered, each counted once per
+    /// walk. A public state is what someone who sees no private card can tell
+    /// apart. This is the fair unit for a method that handles every private hand
+    /// at one public state together.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::analysis::tabular::TabularSolver;
+    /// use pkcore::analysis::tabular::cfr::{Cfr, CfrConfig};
+    /// use pkcore::games::kuhn::KuhnGame;
+    ///
+    /// let mut solver = Cfr::new(KuhnGame, CfrConfig::default()).unwrap();
+    /// solver.run(2).unwrap();
+    /// // The deal, then nine betting sequences.
+    /// assert_eq!(solver.public_states_visited(), 2 * 10);
+    /// ```
+    fn public_states_visited(&self) -> u64;
 
     /// The average strategy so far. This is the one that converges.
     ///

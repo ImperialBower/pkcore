@@ -182,6 +182,15 @@ impl<I: Ord + Clone> InfoTable<I> {
             .map(|(node, _)| node)
     }
 
+    /// The positions of the players that `chosen` marks.
+    pub(super) fn positions_of(&self, chosen: [bool; 2]) -> impl Iterator<Item = usize> {
+        self.owners
+            .iter()
+            .enumerate()
+            .filter(move |(_, owner)| chosen[**owner])
+            .map(|(position, _)| position)
+    }
+
     /// The row for `info_set`, or `None` if the game has no such info set.
     ///
     /// # Examples
