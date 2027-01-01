@@ -5,7 +5,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.29.2] - 2027-01-01
+## [0.30.0] - 2027-01-01
 
 ### Fixed
 
@@ -21,6 +21,13 @@ Faults in `Pluribus::try_from(&Table)`
   wrong when a player did not start the hand with 10,000 chips.
 - **A table whose latest hand was aborted gives `NotEnoughCards`.** Before, it
   exported the aborted hand.
+
+Fault in `Streets::from_event_log` and `from_event_log_with_seat_ids`
+([DEFECT_079](docs/defects/DEFECT_079_streets_join_hands.md)):
+
+- **A log with more than one hand gives the streets of the latest hand.** Before,
+  the actions of all the hands came out as one hand. A log of one hand gives the
+  same result as before. A hand that was aborted gives no streets.
 
 ## [0.29.1] - 2027-01-01
 

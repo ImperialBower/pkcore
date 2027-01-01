@@ -554,10 +554,6 @@ impl From<&Table> for Harvest {
     fn from(table: &Table) -> Self {
         let size = Pluribus::TABLE_SIZE as usize;
         let mut hand = Harvest::new(size);
-        // `end_hand` logs `ResetTable` after the hand it closes, so that hand
-        // stays until the next one posts or deals. `NewHand` is not enough:
-        // `SimTable` and callers of a bare `Table` do not log it.
-        let mut is_closed = false;
 
         // `end_hand` mucks every hand and resets the table, so a finished
         // `Table` no longer holds the cards it was played with. The event log
@@ -570,26 +566,8 @@ impl From<&Table> for Harvest {
         // exactly, as do the hole cards, which are logged one `Dealt` per
         // card. A re-exported flop therefore comes back in canonical order,
         // not dealt order.
-        for action in &table.event_log {
-            let is_opening = matches!(
-                action,
-                TableAction::ForcedBetSmallBlind(_, _)
-                    | TableAction::ForcedBetBigBlind(_, _)
-                    | TableAction::Dealt(_, _)
-            );
-            if is_closed && is_opening {
-                hand = Harvest::new(size);
-                is_closed = false;
-            }
-
+        for action in TableAction::latest_hand(&table.event_log) {
             match action {
-                // The log holds every hand (`DEFECT_078`). An aborted hand
-                // gave its chips back, so there is nothing to export.
-                TableAction::NewHand | TableAction::HandAborted(_) => {
-                    hand = Harvest::new(size);
-                    is_closed = false;
-                }
-                TableAction::ResetTable => is_closed = true,
                 TableAction::ForcedBetSmallBlind(seat, amount) => {
                     hand.small_blind = Some(*seat);
                     hand.commit(*seat, *amount);
@@ -636,6 +614,9 @@ impl From<&Table> for Harvest {
                 // Explicitly nothing: the format cannot express any of these.
                 TableAction::TableOpen(_)
                 | TableAction::PlayerSeated(_, _)
+                | TableAction::NewHand
+                | TableAction::HandAborted(_)
+                | TableAction::ResetTable
                 | TableAction::ShuffleDeck
                 | TableAction::MoveButton(_)
                 | TableAction::BetAnteForced(_, _)
@@ -2466,7 +2447,8 @@ mod analysis__nubibus__unum_tests {
     #[test]
     fn export__the_hand_after_an_aborted_hand() {
         let mut session = Ring::session();
-        session.start_hand_with(&mut SmallRng::seed_from_u64(7)).unwrap();
+        // Not the seed of the next hand: equal cards would hide the aborted ones.
+        session.start_hand_with(&mut SmallRng::seed_from_u64(8)).unwrap();
         session.abort_hand().unwrap();
         Ring::play_raise_and_folds(&mut session, 300);
 

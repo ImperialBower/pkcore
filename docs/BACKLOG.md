@@ -12,7 +12,7 @@
 >   changes CI only.
 > - `pkcore.py` is on `0.29.1`. The other consumers wait.
 > - Three EPIC-94 rows look stale: Phases 2 and 3 look done, and 4 half done.
-> - The Pluribus export is fixed in `0.29.2`, not released
+> - The Pluribus export is fixed in `0.30.0`, not released
 >   ([DEFECT_078](defects/DEFECT_078_pluribus_export_joins_hands.md)).
 > - `fn test_` 328, `#[deprecated]` 31, no new code markers, issues unchanged
 >   (#49, #51). No pull request is open.
@@ -32,7 +32,7 @@ one with `/goal`.
 
 Bugs first, then blockers, then planned EPICs, then debt.
 
-1. **Release `0.29.2`, then bump the consumers.** Follow
+1. **Release `0.30.0`, then bump the consumers.** Follow
    [`RELEASE_AUDIT_0.29.0`](releases/RELEASE_AUDIT_0.29.0.md#recommended-actions).
    `pkkuhn-mental` goes before `pktoy`, and `bowery` before `bower`. `pktui` and
    `pkarena0-web` each have one test to change. `pktoy` EPIC-170 is no longer
@@ -72,7 +72,7 @@ Bugs first, then blockers, then planned EPICs, then debt.
 12. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
     Phase 0, EPIC-86.
 
-Done since last pass: ~~the Pluribus export~~ (`0.29.2`, DEFECT_078), ~~release `0.29.0` and `0.29.1`~~. Before that: ~~EPIC-141~~ (`0.29.0`), ~~release `0.28.4`~~, ~~the bug speedrun~~ (`0.28.4`), ~~release `0.28.1`~~,
+Done since last pass: ~~the Pluribus export~~ (`0.30.0`, DEFECT_078 and DEFECT_079), ~~release `0.29.0` and `0.29.1`~~. Before that: ~~EPIC-141~~ (`0.29.0`), ~~release `0.28.4`~~, ~~the bug speedrun~~ (`0.28.4`), ~~release `0.28.1`~~,
 ~~run the 47,008 count in CI~~ (`0.28.3`), ~~`Bard::contains_blank()`~~ (DEFECT_071),
 ~~the `preflop` example does not save suit twins~~,
 ~~wrong rows in the preflop chart~~ (DEFECT_072),

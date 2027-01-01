@@ -3,9 +3,10 @@
 **File:** `docs/defects/DEFECT_078_pluribus_export_joins_hands.md`  
 **Date:** 2027-01-01  
 **Severity:** Medium — wrong or no export for a live table; replayed logs were right  
-**Status:** Fixed in `0.29.2`  
-**Fixed in:** `0.29.2` (not yet committed)  
-**Found by:** automated review (2026-12-19), in [`TECHNICAL_DEBT.md`](../TECHNICAL_DEBT.md)
+**Status:** Fixed in `0.30.0`  
+**Fixed in:** `0.30.0` (`d3a57569`)  
+**Found by:** automated review (2026-12-19), in [`TECHNICAL_DEBT.md`](../TECHNICAL_DEBT.md)  
+**Root cause analysis:** [RCA_078](RCA_078_pluribus_export_joins_hands.md)
 
 ---
 
