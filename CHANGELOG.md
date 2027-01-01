@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.29.1] - 2027-01-01
+
+No change to the library code or the public API.
+
+### Changed
+
+- **Newer GitHub Actions in CI.** All `codeql-action` steps now use one version,
+  and Dependabot updates them as one group, so they cannot drift apart.
+
 ## [0.29.0] - 2026-12-31
 
 The sampling family
