@@ -4,6 +4,10 @@ updates:
     directory: '/'
     schedule:
       interval: 'monthly'
+    groups:
+      # init and analyze must be the same version, or the CodeQL job fails.
+      codeql-action:
+        patterns: ['github/codeql-action*']
   - package-ecosystem: 'cargo'
     directory: '/'
     schedule:
