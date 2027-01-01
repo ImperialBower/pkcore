@@ -353,15 +353,18 @@ mod bot__range_strategy_tests {
                 BotProfile::for_razz(&style),
             ]);
         }
-        let mut folders = vec![std::path::PathBuf::from("data/bots")];
-        while let Some(folder) = folders.pop() {
-            for entry in std::fs::read_dir(folder).unwrap() {
-                let path = entry.unwrap().path();
-                if path.is_dir() {
-                    folders.push(path);
-                } else {
-                    let yaml = std::fs::read_to_string(&path).unwrap();
-                    profiles.push(BotProfile::from_yaml_str(&yaml).unwrap());
+        #[cfg(feature = "bot-profiles")]
+        {
+            let mut folders = vec![std::path::PathBuf::from("data/bots")];
+            while let Some(folder) = folders.pop() {
+                for entry in std::fs::read_dir(folder).unwrap() {
+                    let path = entry.unwrap().path();
+                    if path.is_dir() {
+                        folders.push(path);
+                    } else {
+                        let yaml = std::fs::read_to_string(&path).unwrap();
+                        profiles.push(BotProfile::from_yaml_str(&yaml).unwrap());
+                    }
                 }
             }
         }
