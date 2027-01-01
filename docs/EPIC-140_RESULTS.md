@@ -27,46 +27,46 @@ states.
 
 | Rules | Info sets | States | Iterations | States visited | Edge, uniform | Hands, uniform | Edge, early | Hands, early | Mixed | Class | Target |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| ranks 3, copies 1, board 0, ante 1, bets 1 and 1, cap 1 | 12 | 55 | 1370 | 150700 | 0.1426 | 254 | 0.0004 | 35275174 | 42% | C5-H2 | reached |
-| ranks 4, copies 1, board 0, ante 1, bets 1 and 1, cap 1 | 16 | 109 | 435 | 94830 | 0.1416 | 272 | 0.0006 | 15098339 | 44% | C4-H2 | reached |
-| ranks 5, copies 1, board 0, ante 1, bets 1 and 1, cap 1 | 20 | 181 | 435 | 157470 | 0.1502 | 250 | 0.0004 | 27607971 | 40% | C5-H2 | reached |
-| ranks 6, copies 1, board 0, ante 1, bets 1 and 1, cap 1 | 24 | 271 | 255 | 138210 | 0.1502 | 255 | 0.0008 | 8838607 | 42% | C5-H2 | reached |
-| ranks 8, copies 1, board 0, ante 1, bets 1 and 1, cap 1 | 32 | 505 | 390 | 393900 | 0.1690 | 204 | 0.0013 | 3275027 | 38% | C5-H2 | reached |
-| ranks 13, copies 1, board 0, ante 1, bets 1 and 1, cap 1 | 52 | 1405 | 80 | 224800 | 0.1812 | 182 | 0.0005 | 29468129 | 33% | C5-H2 | reached |
+| ranks 3, copies 1, board 0, ante 1, bets 1 and 1, cap 1 | 12 | 55 | 1370 | 150700 | 0.1426 | 254 | 0.0004 | 35275174 | 42% | C5-H7 | reached |
+| ranks 4, copies 1, board 0, ante 1, bets 1 and 1, cap 1 | 16 | 109 | 435 | 94830 | 0.1416 | 272 | 0.0006 | 15098339 | 44% | C4-H7 | reached |
+| ranks 5, copies 1, board 0, ante 1, bets 1 and 1, cap 1 | 20 | 181 | 435 | 157470 | 0.1502 | 250 | 0.0004 | 27607971 | 40% | C5-H7 | reached |
+| ranks 6, copies 1, board 0, ante 1, bets 1 and 1, cap 1 | 24 | 271 | 255 | 138210 | 0.1502 | 255 | 0.0008 | 8838607 | 42% | C5-H6 | reached |
+| ranks 8, copies 1, board 0, ante 1, bets 1 and 1, cap 1 | 32 | 505 | 390 | 393900 | 0.1690 | 204 | 0.0013 | 3275027 | 38% | C5-H6 | reached |
+| ranks 13, copies 1, board 0, ante 1, bets 1 and 1, cap 1 | 52 | 1405 | 80 | 224800 | 0.1812 | 182 | 0.0005 | 29468129 | 33% | C5-H7 | reached |
 
 ### Copies of each rank, from Leduc
 
 | Rules | Info sets | States | Iterations | States visited | Edge, uniform | Hands, uniform | Edge, early | Hands, early | Mixed | Class | Target |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| ranks 3, copies 2, board 1, ante 1, bets 2 and 4, cap 2 | 288 | 1936 | 1295 | 5014240 | 0.7133 | 103 | 0.0264 | 49595 | 35% | C6-H2 | reached |
-| ranks 3, copies 3, board 1, ante 1, bets 2 and 4, cap 2 | 288 | 2161 | 1270 | 5488940 | 0.8137 | 87 | 0.0297 | 51267 | 33% | C6-H1 | reached |
-| ranks 3, copies 4, board 1, ante 1, bets 2 and 4, cap 2 | 288 | 2161 | 1260 | 5445720 | 0.8462 | 81 | 0.0381 | 33482 | 31% | C6-H1 | reached |
+| ranks 3, copies 2, board 1, ante 1, bets 2 and 4, cap 2 | 288 | 1936 | 1295 | 5014240 | 0.7133 | 103 | 0.0264 | 49595 | 35% | C6-H4 | reached |
+| ranks 3, copies 3, board 1, ante 1, bets 2 and 4, cap 2 | 288 | 2161 | 1270 | 5488940 | 0.8137 | 87 | 0.0297 | 51267 | 33% | C6-H4 | reached |
+| ranks 3, copies 4, board 1, ante 1, bets 2 and 4, cap 2 | 288 | 2161 | 1260 | 5445720 | 0.8462 | 81 | 0.0381 | 33482 | 31% | C6-H4 | reached |
 
 ### Board card, from Kuhn and from Leduc
 
 | Rules | Info sets | States | Iterations | States visited | Edge, uniform | Hands, uniform | Edge, early | Hands, early | Mixed | Class | Target |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| ranks 3, copies 1, board 0, ante 1, bets 1 and 1, cap 1 | 12 | 55 | 1370 | 150700 | 0.1426 | 254 | 0.0004 | 35275174 | 42% | C5-H2 | reached |
-| ranks 3, copies 1, board 1, ante 1, bets 1 and 1, cap 1 | 84 | 217 | 800 | 347200 | 0.3497 | 60 | 0.0018 | 1515538 | 39% | C5-H1 | reached |
-| ranks 3, copies 2, board 0, ante 1, bets 2 and 4, cap 2 | 18 | 136 | 135 | 36720 | 0.3494 | 86 | 0.0014 | 2111470 | 28% | C4-H1 | reached |
-| ranks 3, copies 2, board 1, ante 1, bets 2 and 4, cap 2 | 288 | 1936 | 1295 | 5014240 | 0.7133 | 103 | 0.0264 | 49595 | 35% | C6-H2 | reached |
+| ranks 3, copies 1, board 0, ante 1, bets 1 and 1, cap 1 | 12 | 55 | 1370 | 150700 | 0.1426 | 254 | 0.0004 | 35275174 | 42% | C5-H7 | reached |
+| ranks 3, copies 1, board 1, ante 1, bets 1 and 1, cap 1 | 84 | 217 | 800 | 347200 | 0.3497 | 60 | 0.0018 | 1515538 | 39% | C5-H6 | reached |
+| ranks 3, copies 2, board 0, ante 1, bets 2 and 4, cap 2 | 18 | 136 | 135 | 36720 | 0.3494 | 86 | 0.0014 | 2111470 | 28% | C4-H6 | reached |
+| ranks 3, copies 2, board 1, ante 1, bets 2 and 4, cap 2 | 288 | 1936 | 1295 | 5014240 | 0.7133 | 103 | 0.0264 | 49595 | 35% | C6-H4 | reached |
 
 ### Bets and raises a round, from Leduc
 
 | Rules | Info sets | States | Iterations | States visited | Edge, uniform | Hands, uniform | Edge, early | Hands, early | Mixed | Class | Target |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| ranks 3, copies 2, board 1, ante 1, bets 2 and 4, cap 1 | 120 | 730 | 935 | 1365100 | 0.6503 | 74 | 0.0051 | 1228158 | 32% | C6-H1 | reached |
-| ranks 3, copies 2, board 1, ante 1, bets 2 and 4, cap 2 | 288 | 1936 | 1295 | 5014240 | 0.7133 | 103 | 0.0264 | 49595 | 35% | C6-H2 | reached |
-| ranks 3, copies 2, board 1, ante 1, bets 2 and 4, cap 3 | 528 | 3718 | 1605 | 11934780 | 0.7999 | 99 | 0.0391 | 20776 | 37% | C7-H1 | reached |
-| ranks 3, copies 2, board 1, ante 1, bets 2 and 4, cap 4 | 840 | 6076 | 1550 | 18835600 | 0.8940 | 87 | 0.0440 | 17071 | 41% | C7-H1 | reached |
+| ranks 3, copies 2, board 1, ante 1, bets 2 and 4, cap 1 | 120 | 730 | 935 | 1365100 | 0.6503 | 74 | 0.0051 | 1228158 | 32% | C6-H6 | reached |
+| ranks 3, copies 2, board 1, ante 1, bets 2 and 4, cap 2 | 288 | 1936 | 1295 | 5014240 | 0.7133 | 103 | 0.0264 | 49595 | 35% | C6-H4 | reached |
+| ranks 3, copies 2, board 1, ante 1, bets 2 and 4, cap 3 | 528 | 3718 | 1605 | 11934780 | 0.7999 | 99 | 0.0391 | 20776 | 37% | C7-H4 | reached |
+| ranks 3, copies 2, board 1, ante 1, bets 2 and 4, cap 4 | 840 | 6076 | 1550 | 18835600 | 0.8940 | 87 | 0.0440 | 17071 | 41% | C7-H4 | reached |
 
 ### Bet sizes, from Leduc
 
 | Rules | Info sets | States | Iterations | States visited | Edge, uniform | Hands, uniform | Edge, early | Hands, early | Mixed | Class | Target |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| ranks 3, copies 2, board 1, ante 1, bets 1 and 2, cap 2 | 288 | 1936 | 1195 | 4627040 | 0.4436 | 104 | 0.0186 | 49187 | 33% | C6-H2 | reached |
-| ranks 3, copies 2, board 1, ante 1, bets 2 and 4, cap 2 | 288 | 1936 | 1295 | 5014240 | 0.7133 | 103 | 0.0264 | 49595 | 35% | C6-H2 | reached |
-| ranks 3, copies 2, board 1, ante 1, bets 4 and 8, cap 2 | 288 | 1936 | 1365 | 5285280 | 1.3335 | 67 | 0.0360 | 34662 | 34% | C6-H1 | reached |
+| ranks 3, copies 2, board 1, ante 1, bets 1 and 2, cap 2 | 288 | 1936 | 1195 | 4627040 | 0.4436 | 104 | 0.0186 | 49187 | 33% | C6-H4 | reached |
+| ranks 3, copies 2, board 1, ante 1, bets 2 and 4, cap 2 | 288 | 1936 | 1295 | 5014240 | 0.7133 | 103 | 0.0264 | 49595 | 35% | C6-H4 | reached |
+| ranks 3, copies 2, board 1, ante 1, bets 4 and 8, cap 2 | 288 | 1936 | 1365 | 5285280 | 1.3335 | 67 | 0.0360 | 34662 | 34% | C6-H4 | reached |
 
 ## What each dial did
 
@@ -85,8 +85,8 @@ In plain words:
   Thirteen ranks is 26 times the states of three ranks, and only 1.5 times the
   cost: each of its iterations does more good.
 - **A random player is found out at once, in every game.** The range is 60 to 272
-  hands. This column hardly tells the games apart, and the class label uses it. So
-  the `H` part is `H1` or `H2` everywhere.
+  hands. This column hardly tells the games apart, so the class label does not use
+  it.
 - **The `early` column does tell them apart**, from 17 thousand hands to 35
   million.
 - **On the cap and the board card, cost and shelter pull against each other.** The
@@ -108,8 +108,18 @@ In plain words:
   learn those.
 - **These are small games.** Nothing here says how hold'em, Omaha or stud behave.
 
+## What the labels show
+
+The `H` part of the label is the hands against `early`.
+
+| Labels | Games |
+|---|---|
+| `C4` or `C5`, `H6` or `H7` | Every game with no board card, and Kuhn with one |
+| `C6-H6` | Leduc with one bet a round |
+| `C6` or `C7`, `H4` | Every other Leduc game |
+
 ## Not decided yet
 
 Item 4d: the names of the bands, and what "optimal" means. That is for the
-developer. Two facts from the table matter for it: the `H` part against `uniform`
-is almost the same for every game, and no rung is best at both cost and shelter.
+developer. Leduc with one bet a round stands out: it costs over a million states
+to solve, and it still hides the solver for over a million hands.

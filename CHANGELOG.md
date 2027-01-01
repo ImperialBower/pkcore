@@ -22,7 +22,7 @@ poker games, one rule at a time. The first table is in
   it, and stops at a limit. `Matchup` plays one strategy against another in both
   seats, and says how many hands it takes before the edge is clear of luck.
 - **One row that joins them**, `analysis::tabular::solvability::Solvability`, with
-  the cost to solve and a label such as `C6-H2`. It is in the opt-in `tabular`
+  the cost to solve and a label such as `C6-H4`. It is in the opt-in `tabular`
   feature.
 - **`PKError::StateLimitReached`**, for a game with more states than the caller
   allowed.

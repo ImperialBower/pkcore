@@ -176,7 +176,8 @@ gives some action a weight between 0.05 and 0.95. A low share means a
 human can learn the solution as a list of fixed plays.
 
 **The class.** Two parts. `cost` is the power of ten of `states_visited`.
-`shelter` is the power of ten of hands-to-show against `Uniform`. A label
+`shelter` is the power of ten of hands-to-show against `Early` (it was
+`Uniform`; see [As built](#as-built), 11). A label
 reads `C6-H3`: about a million states to solve, about a thousand hands to
 show. No band is named "safe" or "good" by the code.
 
@@ -190,16 +191,16 @@ and no cost.
 
 | Domain concept | Code construct | Status |
 |---|---|---|
-| A poker variant as a set of dials | `LadderRules` | ❌ absent |
-| The variant as a playable game | `LadderGame: ExtensiveGame` | ❌ absent |
-| How big the game is | `GameSize` | ❌ absent |
-| What it costs to solve | `SolveCost` over `Convergence::until` | 🟡 `until` exists |
+| A poker variant as a set of dials | `LadderRules` | ✅ done |
+| The variant as a playable game | `LadderGame: ExtensiveGame` | ✅ done |
+| How big the game is | `GameSize` | ✅ done |
+| What it costs to solve | `SolveCost` over `Convergence::until` | ✅ done |
 | How far a strategy is from solved | `NashGap` | ✅ `src/games/extensive.rs:447` |
-| One strategy against another | `Matchup` | ❌ absent |
+| One strategy against another | `Matchup` | ✅ done |
 | A novice | `TabularProfile::uniform` | ✅ `src/games/extensive.rs:278` |
-| A player who studied a little | 25-iteration average profile | 🟡 parts exist |
-| How long luck hides the solver | `Matchup::hands_to_show` | ❌ absent |
-| The class of a variant | `SolvabilityClass` | ❌ absent |
+| A player who studied a little | 25-iteration average profile | ✅ done |
+| How long luck hides the solver | `Matchup::hands_to_show` | ✅ done |
+| The class of a variant | `SolvabilityClass` | ✅ done |
 
 ---
 
@@ -536,6 +537,9 @@ Where the code differs from the plan above, the code is right.
 10. **The example prints `over budget` cells**, and counts up to ten times the
     state limit. The default rungs never need it. Use `--state-limit 5000` to see
     it.
+11. **The class uses `Early`, not `Uniform`.** Decided 2027-01-01, from the first
+    table. Against `Uniform` every game was `H1` or `H2`, so the label said
+    nothing. Against `Early` the labels go from `H4` to `H7`.
 
 ## Test Plan
 

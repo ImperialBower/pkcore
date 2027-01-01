@@ -146,7 +146,8 @@ impl SolveCost {
 // ── SolvabilityClass ─────────────────────────────────────────────────────────
 
 /// A game in two digits, such as `C6-H3`: about a million states to solve it,
-/// about a thousand hands before the solver's edge shows.
+/// about a thousand hands before the solver's edge shows over a player who
+/// studied a little.
 ///
 /// The label says how big, never how good.
 ///
@@ -166,8 +167,9 @@ impl SolveCost {
 pub struct SolvabilityClass {
     /// Power of ten of the states visited.
     pub cost: u8,
-    /// Power of ten of the hands to show an edge over random play. `None` if
-    /// there is no edge to show.
+    /// Power of ten of the hands to show an edge over
+    /// [`Solvability::versus_early`]. Random play loses so fast in every game
+    /// that it does not tell them apart. `None` if there is no edge to show.
     pub shelter: Option<u8>,
 }
 
@@ -292,7 +294,7 @@ impl Solvability {
         SolvabilityClass {
             cost: SolvabilityClass::power(self.cost.states_visited),
             shelter: self
-                .versus_uniform
+                .versus_early
                 .hands_to_show(Matchup::Z_95)
                 .map(SolvabilityClass::power),
         }
@@ -410,7 +412,7 @@ mod analysis__tabular__solvability_tests {
     fn class_is_a_power_of_ten_of_each_measure() {
         let mut row = Solvability::measure(&KuhnGame, Fixture::QUICK).unwrap();
         row.cost.states_visited = 1_000_000;
-        row.versus_uniform = Matchup { edge: 0.1, spread: 2.0 };
+        row.versus_early = Matchup { edge: 0.1, spread: 2.0 };
         // (1.645 × 20)² is 1,083.
         let class = SolvabilityClass {
             cost: 6,
@@ -418,7 +420,7 @@ mod analysis__tabular__solvability_tests {
         };
         assert_eq!(row.class(), class);
         row.cost.states_visited = 999_999;
-        row.versus_uniform.edge = 0.0;
+        row.versus_early.edge = 0.0;
         let class = SolvabilityClass { cost: 5, shelter: None };
         assert_eq!(row.class(), class);
         row.cost.states_visited = 0;
