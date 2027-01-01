@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.29.2] - 2027-01-01
+
+### Fixed
+
+Faults in `Pluribus::try_from(&Table)`
+([DEFECT_078](docs/defects/DEFECT_078_pluribus_export_joins_hands.md)):
+
+- **A table that played more than one hand exports its latest hand.** Before, it
+  joined the cards of all the hands and gave `TooManyCards`.
+- **The small blind comes first, as the format says.** Before, seat 0 always came
+  first, so names, cards and winnings were on the wrong players when the button
+  was not on the last seat.
+- **Winnings are for that hand only.** They were the stack less 10,000, which is
+  wrong when a player did not start the hand with 10,000 chips.
+- **A table whose latest hand was aborted gives `NotEnoughCards`.** Before, it
+  exported the aborted hand.
+
 ## [0.29.1] - 2027-01-01
 
 No change to the library code or the public API.
