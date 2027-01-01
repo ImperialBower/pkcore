@@ -1,8 +1,8 @@
 # EPIC-140: The Solvability Ladder (LADDER)
 
 > **Provenance.** Drafted 2026-12-24 against pkcore `EPIC-127` @ `e743781a`
-> (`0.26.0`, `Cargo.toml:4`). Nothing here is built. No Rust in this
-> document has been compiled. Every Rust block is a sketch. This EPIC
+> (`0.26.0`, `Cargo.toml:4`). Every Rust block is a sketch from before the
+> code. [As built](#as-built) says what is different. This EPIC
 > serves no deliverable in [`GOALS.md`](GOALS.md); all six of those are
 > `shown`. It opens the fifth pkcore block, EPIC-140 through EPIC-149.
 
@@ -22,7 +22,9 @@
 - **Proves it:** `cargo run --features full --example variant_ladder`
   prints the table. The Kuhn rung and the Leduc rung must give the same
   information-set counts as `KuhnGame` and `LeducGame`.
-- **Status:** Planned. Nothing built.
+- **Status:** Built in `0.31.0`. Item 4d is open: the band names, and what
+  "optimal" means. See [As built](#as-built) and the
+  [results](../EPIC-140_RESULTS.md).
 
 ---
 
@@ -97,13 +99,13 @@
 
 | Component | Status |
 |---|---|
-| `LadderRules` and `LadderGame` (`src/games/ladder.rs`) | Planned |
-| `GameSize` (`src/games/measure.rs`) | Planned |
-| `Matchup` (`src/games/measure.rs`) | Planned |
-| `SolveCost` and `Solvability` (`src/analysis/tabular/solvability.rs`) | Planned |
-| `SolvabilityClass` label | Planned |
-| `examples/variant_ladder.rs` | Planned |
-| `docs/EPIC-140_RESULTS.md` (the first measured table) | Planned |
+| `LadderRules` and `LadderGame` (`src/games/ladder.rs`) | Complete (`0.31.0`) |
+| `GameSize` (`src/games/measure.rs`) | Complete (`0.31.0`) |
+| `Matchup` (`src/games/measure.rs`) | Complete (`0.31.0`) |
+| `SolveCost` and `Solvability` (`src/analysis/tabular/solvability.rs`) | Complete (`0.31.0`) |
+| `SolvabilityClass` label | Complete (`0.31.0`) |
+| `examples/variant_ladder.rs` | Complete (`0.31.0`) |
+| `docs/EPIC-140_RESULTS.md` (the first measured table) | Complete (`0.31.0`) |
 | Luck share by total variance | **Deferred** |
 | Real variants by counting | **Deferred** |
 
@@ -414,69 +416,69 @@ The default ladder, one dial moved at a time from the Kuhn or Leduc rung:
 
 ### Phase 0 — Prerequisites
 
-- [ ] **0a.** Register EPIC-140 in `ROADMAP.md` (EPIC Numbering Policy)
+- [x] **0a.** Register EPIC-140 in `ROADMAP.md` (EPIC Numbering Policy)
   and `docs/BACKLOG.md`. Done with this draft.
-- [ ] **0b.** Read `PKError` and pick the variants to reuse.
+- [x] **0b.** Read `PKError` and pick the variants to reuse.
   `InvalidBetSize` already covers a zero bet
   (`src/games/leduc.rs:395-401`). Decide whether "over budget" needs a new
   variant. A new variant on a public enum is a minor bump.
-- [ ] **0c.** Add `[[example]] name = "variant_ladder"` with
+- [x] **0c.** Add `[[example]] name = "variant_ladder"` with
   `required-features = ["tabular"]`, beside `toy_bench`
   (`Cargo.toml:199-201`).
-- [ ] **0d.** `cargo check --no-default-features` and `make check-purity`
+- [x] **0d.** `cargo check --no-default-features` and `make check-purity`
   stay green.
 
 ### Phase 1 — The game with dials
 
-- [ ] **1a.** `LadderRules`, its `kuhn()` and `leduc()` constructors, one
+- [x] **1a.** `LadderRules`, its `kuhn()` and `leduc()` constructors, one
   `with_*` per dial, `Default`, `Display`.
-- [ ] **1b.** `LadderGame::new` rejects: `ranks < 2`, `copies == 0`,
+- [x] **1b.** `LadderGame::new` rejects: `ranks < 2`, `copies == 0`,
   `board_cards > 1`, a zero bet or cap, a deck too small to deal, chips
   that do not fit in `u32`.
-- [ ] **1c.** `impl ExtensiveGame for LadderGame`, with chance by rank.
-- [ ] **1d.** Tests: the Kuhn rung has the same information-set count as
+- [x] **1c.** `impl ExtensiveGame for LadderGame`, with chance by rank.
+- [x] **1d.** Tests: the Kuhn rung has the same information-set count as
   `KuhnGame`; the Leduc rung has 288; chance weights sum to 1; payoffs are
   zero-sum; a tie splits the pot.
-- [ ] **1e.** Test: the solved Kuhn rung and solved `KuhnGame` have the
+- [x] **1e.** Test: the solved Kuhn rung and solved `KuhnGame` have the
   same game value, and the same for the Leduc rung and `LeducGame`.
   `cargo test --features full --lib -- games::ladder`
 
 ### Phase 2 — Size and matchup
 
-- [ ] **2a.** `GameSize::of`, with the state limit.
-- [ ] **2b.** `Matchup::play` and `Matchup::hands_to_show`.
-- [ ] **2c.** Tests, see Test Plan.
+- [x] **2a.** `GameSize::of`, with the state limit.
+- [x] **2b.** `Matchup::play` and `Matchup::hands_to_show`.
+- [x] **2c.** Tests, see Test Plan.
   `cargo test --features full --lib -- games::measure`
 
 ### Phase 3 — The solvability row
 
-- [ ] **3a.** Pick the one solver configuration from the EPIC-128
+- [x] **3a.** Pick the one solver configuration from the EPIC-128
   convergence tables. Record the choice and the reason in the module doc.
-- [ ] **3b.** `SolveCost` over `Convergence::until`
+- [x] **3b.** `SolveCost` over `Convergence::until`
   (`src/analysis/tabular/convergence.rs:107`).
-- [ ] **3c.** `Solvability::measure`: size, then cost, then the two
+- [x] **3c.** `Solvability::measure`: size, then cost, then the two
   matchups, then the mixed share. The `Early` profile comes from a second
   solver run of 25 iterations.
-- [ ] **3d.** `SolvabilityClass` and its `Display`.
+- [x] **3d.** `SolvabilityClass` and its `Display`.
   `cargo test --features full --lib -- analysis::tabular::solvability`
 
 ### Phase 4 — The ladder and the first table
 
-- [ ] **4a.** `examples/variant_ladder.rs`.
-- [ ] **4b.** Run it. Write the output to `docs/EPIC-140_RESULTS.md` with
+- [x] **4a.** `examples/variant_ladder.rs`.
+- [x] **4b.** Run it. Write the output to `docs/EPIC-140_RESULTS.md` with
   the commit, the solver, the target and the state limit.
-- [ ] **4c.** Write what each dial did to each measure, in plain words.
+- [x] **4c.** Write what each dial did to each measure, in plain words.
   Name each rung that went over budget.
 - [ ] **4d.** With the developer, name the bands and say what "optimal"
   means, from the numbers in 4b (Open decision 1, option A).
 
 ### Phase 5 — Docs
 
-- [ ] **5a.** Bump `Cargo.toml` to `0.27.0` (new public API), then
+- [x] **5a.** Bump `Cargo.toml` to `0.27.0` (new public API), then
   `cargo build`. Add the `CHANGELOG.md` entry under `## [0.27.0]`.
-- [ ] **5b.** Add the ladder to `.okf/modules/games.md`. Run
+- [x] **5b.** Add the ladder to `.okf/modules/games.md`. Run
   `/okf:validate .okf --strict`.
-- [ ] **5c.** Flip the Status table. Write the "As built" section.
+- [x] **5c.** Flip the Status table. Write the "As built" section.
 
 ### Deferred
 
@@ -506,6 +508,34 @@ The default ladder, one dial moved at a time from the Kuhn or Leduc rung:
   labels that "Luck share by total variance" above lacks.
 
 ---
+
+## As built
+
+Where the code differs from the plan above, the code is right.
+
+1. **The version is `0.31.0`**, not `0.27.0`. Other work was released first.
+2. **Item 0b: one new error**, `PKError::StateLimitReached`. No old one means "too
+   big". `PKError` is `#[non_exhaustive]`, so this is a minor bump. A bad deck is
+   `NotEnoughCards`, a second board card is `InvalidCardCount`, and a bad bet is
+   `InvalidBetSize`.
+3. **`LadderGame` uses `LeducAction`.** The betting is the same, so a second enum
+   would say nothing new.
+4. **`LadderGame` overrides `public_outcomes`**, which EPIC-141 added after this
+   plan.
+5. **The solver is alternating DCFR** (item 3a). On Leduc with the published bets
+   it leads every other deterministic solver at each checkpoint. Alternating CFR+ is
+   ahead on Kuhn, and the cost is in the big rungs.
+6. **The target is 0.0001 antes.** At 0.001 the 13-rank rung stops at 25
+   iterations, which is the `Early` player itself, so the cell said "never".
+7. **`spread` leaves out the seat.** It is the luck inside each seat, averaged. The
+   test plan asks for a spread of zero in a game with one fixed end, and there the
+   two seats get opposite results.
+8. **`Early` is a fixed 25 iterations**, so it is a weaker player in a bigger game.
+   See the results for what that does to the table.
+9. **`SolveCost::measure` is public.** It gives the cost with no matchups.
+10. **The example prints `over budget` cells**, and counts up to ten times the
+    state limit. The default rungs never need it. Use `--state-limit 5000` to see
+    it.
 
 ## Test Plan
 

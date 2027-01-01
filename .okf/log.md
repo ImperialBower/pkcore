@@ -1,5 +1,9 @@
 # Update Log
 
+## 2027-01-01
+* **Update**: The [games](/modules/games.md) concept has the ladder game and the two measures, `GameSize` and `Matchup` (EPIC-140).
+* **Update**: The [analysis](/modules/analysis.md) concept has `tabular::solvability` (EPIC-140).
+
 ## 2026-12-31
 * **Update**: The [analysis](/modules/analysis.md) concept names the four sampling solvers and `public_outcomes` (EPIC-141).
 * **Update**: [GTO combos](/gto-combos.md) says that a span with ends that do not match is an error, from DEFECT_074.

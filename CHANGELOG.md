@@ -5,6 +5,29 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.31.0] - 2027-01-01
+
+The solvability ladder
+([EPIC-140](docs/epics/EPIC-140_The_Solvability_Ladder.md)). It compares small
+poker games, one rule at a time. The first table is in
+[`EPIC-140_RESULTS`](docs/EPIC-140_RESULTS.md).
+
+### Added
+
+- **A poker game whose rules are dials**, `games::ladder::LadderGame`. Set the
+  ranks, the copies of each rank, the board card, the bet sizes and the raise cap.
+  Kuhn and Leduc are two settings of it, and tests check that they have the same
+  size and the same value as `KuhnGame` and `LeducGame`.
+- **Two exact measures of any small game**, in `games::measure`. `GameSize` counts
+  it, and stops at a limit. `Matchup` plays one strategy against another in both
+  seats, and says how many hands it takes before the edge is clear of luck.
+- **One row that joins them**, `analysis::tabular::solvability::Solvability`, with
+  the cost to solve and a label such as `C6-H2`. It is in the opt-in `tabular`
+  feature.
+- **`PKError::StateLimitReached`**, for a game with more states than the caller
+  allowed.
+- **The `variant_ladder` example** prints the tables.
+
 ## [0.30.0] - 2027-01-01
 
 ### Added

@@ -47,6 +47,7 @@ pub mod info_table;
 pub mod outcome_sampling;
 mod picks;
 pub mod public_chance_sampling;
+pub mod solvability;
 pub mod trace;
 mod tree;
 

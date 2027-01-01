@@ -4,7 +4,7 @@ title: Analysis
 description: Hand evaluation, nut calculation, preflop and multi-way equity, GTO combos, outs, and player statistics.
 resource: https://github.com/ImperialBower/pkcore/tree/main/src/analysis
 tags: [evaluation, equity, gto, player-stats]
-timestamp: '2026-12-31T00:00:00Z'
+timestamp: '2027-01-01T00:00:00Z'
 ---
 
 # Overview
@@ -72,6 +72,10 @@ See `docs/defects/DEFECT_043_dead_cards_reach_only_the_turn.md`.
   `examples/toy_bench.rs`, EPIC-128 and EPIC-141. **Pitfall:** a public
   outcome is not a chance branch. Two cards can show the same rank, so a game
   gives keys in `ExtensiveGame::public_outcomes`.
+* `analysis::tabular::solvability` — one row for each small game: size, cost to
+  solve, and hands before the solver's edge shows over luck (EPIC-140).
+  **Pitfall:** the opponent who studied a little always gets 25 iterations. With a
+  loose target the solver can stop there too, and has no edge to show.
 
 # Player statistics
 

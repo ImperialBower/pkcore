@@ -705,6 +705,9 @@ pub enum PKError {
     /// `DEFECT_052`: a hand was started while another is in progress. End or
     /// abort the current hand first.
     HandInProgress,
+    /// EPIC-140: a game has more states than the caller allowed. Returned by
+    /// [`GameSize::of`][crate::games::measure::GameSize::of] instead of a count.
+    StateLimitReached,
 }
 
 impl Display for PKError {
@@ -779,6 +782,7 @@ impl Display for PKError {
             PKError::NoActionPending => "No seat owes an action now",
             PKError::BettingNotReopened => "Betting is not re-opened for this seat: call or fold only",
             PKError::HandInProgress => "A hand is in progress: end or abort it first",
+            PKError::StateLimitReached => "The game has more states than the limit",
         };
         write!(f, "{msg}")
     }
@@ -1709,6 +1713,14 @@ mod lib_tests {
         assert_eq!(
             "A hand is in progress: end or abort it first",
             PKError::HandInProgress.to_string()
+        );
+    }
+
+    #[test]
+    fn pkerror_display_state_limit_reached() {
+        assert_eq!(
+            "The game has more states than the limit",
+            PKError::StateLimitReached.to_string()
         );
     }
 
