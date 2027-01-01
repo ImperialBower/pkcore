@@ -4,7 +4,7 @@
 **Date:** 2026-12-31  
 **Severity:** Medium — two of them stop a hand from starting  
 **Status:** Fixed in `0.28.4`  
-**Fixed in:** `0.28.4` (1 to 13 in `97f11099`; 14 to 16 not yet committed)  
+**Fixed in:** `0.28.4` (1 to 13 in `97f11099`; 14 to 16 in `050639af`)  
 **Found by:** automated review, in [`TECHNICAL_DEBT.md`](../TECHNICAL_DEBT.md);
 the bring-in fault, two Razz faults and the pair fault were found while checking the others  
 **Root cause analysis:** [RCA_073](RCA_073_table_engine_sweep.md)
