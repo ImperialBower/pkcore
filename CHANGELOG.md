@@ -16,6 +16,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Kuhn for each solver. All of it is in the opt-in `tabular` feature
   ([EPIC-141](docs/epics/EPIC-141_The_Sampling_Family.md)).
 
+### Fixed
+
+Faults in `Pluribus::try_from(&Table)`
+([DEFECT_078](docs/defects/DEFECT_078_pluribus_export_joins_hands.md)):
+
+- **A table that played more than one hand exports its latest hand.** Before, it
+  joined the cards of all the hands and gave `TooManyCards`.
+- **The small blind comes first, as the format says.** Before, seat 0 always came
+  first, so names, cards and winnings were on the wrong players when the button
+  was not on the last seat.
+- **Winnings are for that hand only.** They were the stack less 10,000, which is
+  wrong when a player did not start the hand with 10,000 chips.
+- **A table whose latest hand was aborted gives `NotEnoughCards`.** Before, it
+  exported the aborted hand.
+
+Fault in `Streets::from_event_log` and `from_event_log_with_seat_ids`
+([DEFECT_079](docs/defects/DEFECT_079_streets_join_hands.md)):
+
+- **A log with more than one hand gives the streets of the latest hand.** Before,
+  the actions of all the hands came out as one hand. A log of one hand gives the
+  same result as before. A hand that was aborted gives no streets.
+
 ## [0.29.1] - 2027-01-01
 
 No change to the library code or the public API.

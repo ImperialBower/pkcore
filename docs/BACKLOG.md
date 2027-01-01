@@ -1,17 +1,19 @@
 # Backlog
 
-> Refreshed by the `/backlog` skill on **2027-01-01** against `main` @
-> `1c002e6b`, pkcore **`0.29.0`** (merged, **not released**; the latest release is
-> `0.28.4`). `CHANGELOG.md` has no `[Unreleased]` section (house
-> rule). Items tagged 🤖 are machine-proposed — review before adopting.
+> Refreshed by the `/backlog` skill on **2027-01-01** (second pass) against
+> `main` @ `7068b3f0`, pkcore **`0.29.1`** (released). `CHANGELOG.md` has no
+> `[Unreleased]` section (house rule). Items tagged 🤖 are machine-proposed —
+> review before adopting.
 > Tech-debt detail lives in [`docs/TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 >
-> **What changed since the last pass (`30c7d75f`):**
+> **What changed since the last pass (`1c002e6b`):**
 >
-> - **[EPIC-141](epics/EPIC-141_The_Sampling_Family.md) is merged** (PR #202,
->   `0.29.0`): three sampling solvers in `analysis::tabular`, and the pkdocs
->   numbers.
-> - `v0.28.4` is released, on GitHub and crates.io.
+> - `v0.29.0` and `v0.29.1` are released, on GitHub and crates.io. `0.29.1`
+>   changes CI only.
+> - `pkcore.py` is on `0.29.1`. The other consumers wait.
+> - Three EPIC-94 rows look stale: Phases 2 and 3 look done, and 4 half done.
+> - The Pluribus export is fixed in `0.30.0`, not released
+>   ([DEFECT_078](defects/DEFECT_078_pluribus_export_joins_hands.md)).
 > - `fn test_` 328, `#[deprecated]` 31, no new code markers, issues unchanged
 >   (#49, #51). No pull request is open.
 >
@@ -30,11 +32,11 @@ one with `/goal`.
 
 Bugs first, then blockers, then planned EPICs, then debt.
 
-1. **Release `0.29.0`, then bump the consumers.** The audit is done
-   ([`RELEASE_AUDIT_0.29.0`](releases/RELEASE_AUDIT_0.29.0.md#recommended-actions)):
-   nothing stops the release. `pkkuhn-mental` goes before `pktoy`, and `bowery`
-   before `bower`. `pktui` and `pkarena0-web` each have one test to change.
-   `pktoy` EPIC-170 waits for the release.
+1. **Release `0.30.0`, then bump the consumers.** Follow
+   [`RELEASE_AUDIT_0.29.0`](releases/RELEASE_AUDIT_0.29.0.md#recommended-actions).
+   `pkkuhn-mental` goes before `pktoy`, and `bowery` before `bower`. `pktui` and
+   `pkarena0-web` each have one test to change. `pktoy` EPIC-170 is no longer
+   blocked by the release. `pkcore.py` is done.
 2. **[EPIC-140 — The Solvability Ladder](epics/EPIC-140_The_Solvability_Ladder.md)** —
    Planned, not blocked. `LadderGame` should override `public_outcomes`, which
    EPIC-141 added. Its first step is Phase 0.
@@ -70,7 +72,7 @@ Bugs first, then blockers, then planned EPICs, then debt.
 12. **Carried, no movement:** EPIC-89 Phase 0, EPIC-84 Phase 1, EPIC-92
     Phase 0, EPIC-86.
 
-Done since last pass: ~~EPIC-141~~ (`0.29.0`), ~~release `0.28.4`~~. Before that: ~~the bug speedrun~~ (`0.28.4`), ~~release `0.28.1`~~,
+Done since last pass: ~~the Pluribus export~~ (`0.30.0`, DEFECT_078 and DEFECT_079), ~~release `0.29.0` and `0.29.1`~~. Before that: ~~EPIC-141~~ (`0.29.0`), ~~release `0.28.4`~~, ~~the bug speedrun~~ (`0.28.4`), ~~release `0.28.1`~~,
 ~~run the 47,008 count in CI~~ (`0.28.3`), ~~`Bard::contains_blank()`~~ (DEFECT_071),
 ~~the `preflop` example does not save suit twins~~,
 ~~wrong rows in the preflop chart~~ (DEFECT_072),
@@ -81,9 +83,10 @@ Done since last pass: ~~EPIC-141~~ (`0.29.0`), ~~release `0.28.4`~~. Before that
 
 ## Release follow-through
 
-- **`0.29.0` is merged, not released.** EPIC-141. It breaks code that implements
+- **`0.29.1` is the latest release.** CI only.
+- **`0.29.0`** adds EPIC-141. It breaks code that implements
   `TabularSolver` or builds `ConvergencePoint`; no consumer does.
-- **`0.28.4` is the latest release.** It fixes 9 card faults (`DEFECT_077`), 8 bot faults (`DEFECT_076`),
+- **`0.28.4`** fixes 9 card faults (`DEFECT_077`), 8 bot faults (`DEFECT_076`),
   10 odds and stats faults (`DEFECT_075`),
   7 range and solver faults (`DEFECT_074`) and 16 table-engine faults
   ([DEFECT_073](defects/DEFECT_073_table_engine_sweep.md)). It changes results,
@@ -92,7 +95,7 @@ Done since last pass: ~~EPIC-141~~ (`0.29.0`), ~~release `0.28.4`~~. Before that
 - **`0.28.1`** changes results, not builds:
   preflop odds, `shifts`, bots that use the chart, and `Bard::contains`. A
   `0.28.0` pin takes it with `cargo update`. An older pin does not: it must take
-  the breaking `0.28.0` changes first. pkcore.py, pktui and pkdealer use the
+  the breaking `0.28.0` changes first. pktui and pkdealer use the
   default features, so they have the wrong chart now.
 - **`0.28.0`** is tagged on `main`. **It breaks `Pile` users** (`add`, `swap`, `the_nuts` and `evals` moved
   to `PileAdd`, `PileSwap` and `PileNuts`), code that builds `BetSizings` by name,
@@ -124,9 +127,9 @@ Done since last pass: ~~EPIC-141~~ (`0.29.0`), ~~release `0.28.4`~~. Before that
   that use `store` must move to `rusqlite` 0.43 when they bump.
 - **Missing tags:** `v0.17.4`, `v0.20.3`, `v0.20.6`, `v0.20.8`, `v0.25.4`,
   `v0.27.3`.
-- **Consumer pins** (read 2026-12-31): pkgto-web `0.28.1`; pkcore.py, bowery, pktoy
-  `0.27.1`; pkdealer, pktui, pkarena0-web, bower
-  `0.25.1`; pkkuhn-mental `0.27`; pkcore.js `0.11.0`. pkmental
+- **Consumer pins** (read 2027-01-01): pkcore.py `0.29.1`; pkgto-web `0.28.1`;
+  bowery, pktoy `0.27.1`; pkkuhn-mental `0.27`; pkdealer, pktui, pkarena0-web,
+  bower `0.25.1`; pkcore.js `0.11.0`. pkmental
   and pksrv follow the source. Paused: pkwasm, pkodds, pkrange.
 - **`0.21.0` changes results, not builds:** `act_*` now returns
   `NoActionPending` / `BettingNotReopened`; equal blinds start at UTG; a
@@ -166,7 +169,7 @@ Read each EPIC before trusting it as a plan.
   90 Phase 5 waits on EPIC-86.
 - **EPIC-92 — Elixir & Erlang bindings** — 12 rows Planned; repo not made.
 - **EPIC-94 — OpenSSF Scorecard** — Phase 5′ shipped in `0.17.2`; 6 rows
-  Planned.
+  say Planned, but Phases 2 and 3 look done and 4 half done (see below).
 - **EPIC-84 — Sealed Table Cardpack** — Phase 0 done; 3 rows Not started.
 - **EPIC-86 — Browser Bindings** — 9 rows Planned.
 - **EPIC-34, 37, 38** — Variant Web Selection, Mobile Engine, Framework
@@ -222,8 +225,7 @@ The ones that read as more than cleanup:
   change results are fixed in `0.26.1` and `0.26.2` (DEFECT_057 to
   DEFECT_063). (The `HashSet` order issue is fixed in `0.20.9`.)
 - **🤖 Bugs left after the speedrun** (by reading, not proven by a test): Stud and
-  Razz from `Table::from_seats` get bets of 0; the Pluribus export joins all the
-  hands in a log; tight ranges drop odds samples with no report.
+  Razz from `Table::from_seats` get bets of 0; tight ranges drop odds samples with no report.
 - **Stud and Razz replay stops at 3rd street.** A record of a showdown cannot be
   replayed.
 - **328 `fn test_` names** in `src/` against the no-prefix house rule.
@@ -267,7 +269,8 @@ Not authored by the user. Keep, edit, or delete.
 - 🤖 **Deprecate `Masked::my_shifts`.** It can still miss suit twins, and
   nothing calls it. See [`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md).
 - 🤖 **Flip the stale "Downstream migrated — Planned" row in EPIC-124a**
-  (`docs/epics/EPIC-124a_TableAction_Event_Log.md:109`). Phase 4 is done.
+  (`docs/epics/EPIC-124a_TableAction_Event_Log.md:109`). Phase 4 is
+  done, and `pkcore.py` is on `0.29.1`.
 - 🤖 **Remove the 5 pre-`0.16.0` deprecations** (`0.0.2`, `0.0.3`, `0.8.0`)
   in the same breaking release as the 25.
 - 🤖 **Rename `EPIC-93`, `EPIC-123`, `EPIC-124a`, `EPIC-127`, `EPIC-128`,
@@ -280,6 +283,9 @@ Not authored by the user. Keep, edit, or delete.
   on crates.io since 2026-09-19. Ninth pass open.
 - 🤖 **Add the missing rows to `ROADMAP.md`'s pkcore Epics table** — 81, 83,
   84, 85, 88, 90, 91, 93, 94, 120–122, 124–129, and 130–141.
+- 🤖 **Check the EPIC-94 rows for Phases 2, 3 and 4.** `release.yml` signs the
+  build and publishes the crate, so 2 and 3 look done. `fuzz/` exists, but no
+  workflow runs it, so 4 is half done. All three say Planned.
 - 🤖 **Fix EPIC-85's stale npm row.**
 - 🤖 **Mark `EPIC-79b_Sealed_Deck.md` as superseded.**
 - 🤖 **`docs/sidequests/SQ_graphify_comments.md` looks like stray tool

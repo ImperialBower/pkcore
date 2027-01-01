@@ -118,6 +118,7 @@ pub struct Table {
     /// Current highest bet this street.
     pub bet: usize,
     pub raise_increment: usize,
+    /// Every event since the table opened, for every hand, not only this one.
     pub event_log: Vec<TableAction>,
     /// Total chips in the system (seats + bets + pot) snapshotted at the start
     /// of each hand by [`act_forced_bets`](Table::act_forced_bets).

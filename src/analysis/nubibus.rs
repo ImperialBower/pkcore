@@ -497,23 +497,63 @@ impl TryFrom<&Pluribus> for Table {
 }
 
 /// Everything [`TryFrom<&Table> for Pluribus`] has to dig out of
-/// [`Table::event_log`]: the betting actions with their amounts already
-/// converted to the log's cumulative totals, plus the cards, which a finished
-/// table no longer holds.
+/// [`Table::event_log`] for the table's latest hand: the betting actions with
+/// their amounts already converted to the log's cumulative totals, the cards,
+/// which a finished table no longer holds, and the chips each seat put in and
+/// took out. Every list is in table seat order.
+#[derive(Default)]
 struct Harvest {
     events: VecDeque<PluribusEvent>,
     dealt: Vec<Vec<Card>>,
     board_cards: Vec<Card>,
+    /// The seat that posted the small blind, which the format puts first.
+    small_blind: Option<u8>,
+    /// What each seat put in on *earlier* streets, and what it has in on this
+    /// one. Their sum is the cumulative total the log writes.
+    earlier: Vec<usize>,
+    street: Vec<usize>,
+    won: Vec<usize>,
+}
+
+impl Harvest {
+    fn new(size: usize) -> Self {
+        Harvest {
+            dealt: vec![Vec::new(); size],
+            earlier: vec![0; size],
+            street: vec![0; size],
+            won: vec![0; size],
+            ..Harvest::default()
+        }
+    }
+
+    fn commit(&mut self, seat: u8, amount: usize) {
+        if let Some(slot) = self.street.get_mut(seat as usize) {
+            *slot = amount;
+        }
+    }
+
+    fn award(&mut self, seat: u8, amount: usize) {
+        if let Some(slot) = self.won.get_mut(seat as usize) {
+            *slot = slot.saturating_add(amount);
+        }
+    }
+
+    fn committed(&self, seat: usize) -> usize {
+        let on = |chips: &[usize]| chips.get(seat).copied().unwrap_or_default();
+        on(&self.earlier).saturating_add(on(&self.street))
+    }
+
+    /// Chips won less chips put in.
+    fn net(&self, seat: usize) -> isize {
+        let won = self.won.get(seat).copied().unwrap_or_default();
+        isize::try_from(won).unwrap_or(isize::MAX) - isize::try_from(self.committed(seat)).unwrap_or(isize::MAX)
+    }
 }
 
 impl From<&Table> for Harvest {
     fn from(table: &Table) -> Self {
         let size = Pluribus::TABLE_SIZE as usize;
-        // What each seat put in on *earlier* streets, and what it has in on
-        // this one. Their sum is the cumulative total the log writes.
-        let mut earlier = vec![0usize; size];
-        let mut street = vec![0usize; size];
-        let mut events = VecDeque::new();
+        let mut hand = Harvest::new(size);
 
         // `end_hand` mucks every hand and resets the table, so a finished
         // `Table` no longer holds the cards it was played with. The event log
@@ -526,55 +566,57 @@ impl From<&Table> for Harvest {
         // exactly, as do the hole cards, which are logged one `Dealt` per
         // card. A re-exported flop therefore comes back in canonical order,
         // not dealt order.
-        let mut dealt: Vec<Vec<Card>> = vec![Vec::new(); size];
-        let mut board_cards: Vec<Card> = Vec::new();
-
-        let commit = |seat: u8, amount: usize, street: &mut Vec<usize>| {
-            if let Some(slot) = street.get_mut(seat as usize) {
-                *slot = amount;
-            }
-        };
-
-        for action in &table.event_log {
+        for action in TableAction::latest_hand(&table.event_log) {
             match action {
-                TableAction::ForcedBetSmallBlind(seat, amount) | TableAction::ForcedBetBigBlind(seat, amount) => {
-                    commit(*seat, *amount, &mut street);
+                TableAction::ForcedBetSmallBlind(seat, amount) => {
+                    hand.small_blind = Some(*seat);
+                    hand.commit(*seat, *amount);
                 }
+                TableAction::ForcedBetBigBlind(seat, amount) => hand.commit(*seat, *amount),
                 TableAction::Dealt(seat, bard) => {
-                    if let Some(hand) = dealt.get_mut(*seat as usize) {
-                        hand.extend(Cards::from(*bard).iter().copied());
+                    if let Some(cards) = hand.dealt.get_mut(*seat as usize) {
+                        cards.extend(Cards::from(*bard).iter().copied());
                     }
                 }
-                TableAction::Fold(_) => events.push_back(PluribusEvent::Fold),
-                TableAction::Check(_) => events.push_back(PluribusEvent::Call),
+                TableAction::Fold(_) => hand.events.push_back(PluribusEvent::Fold),
+                TableAction::Check(_) => hand.events.push_back(PluribusEvent::Call),
                 TableAction::Call(seat, added) => {
                     // `Call` logs the delta added, not a target, so it
                     // accumulates rather than replaces.
-                    if let Some(slot) = street.get_mut(*seat as usize) {
+                    if let Some(slot) = hand.street.get_mut(*seat as usize) {
                         *slot = slot.saturating_add(*added);
                     }
-                    events.push_back(PluribusEvent::Call);
+                    hand.events.push_back(PluribusEvent::Call);
                 }
                 TableAction::Bet(seat, amount)
                 | TableAction::Raise(seat, amount)
                 | TableAction::AllIn(seat, amount) => {
-                    commit(*seat, *amount, &mut street);
-                    let carried = earlier.get(*seat as usize).copied().unwrap_or_default();
-                    events.push_back(PluribusEvent::Raise(carried.saturating_add(*amount)));
+                    hand.commit(*seat, *amount);
+                    let total = hand.committed(*seat as usize);
+                    hand.events.push_back(PluribusEvent::Raise(total));
                 }
                 // A street was dealt: this street's bets become earlier-street
                 // bets, and the next `r` is measured from the larger total.
                 TableAction::DealtFlop(bard) | TableAction::DealtTurn(bard) | TableAction::DealtRiver(bard) => {
-                    board_cards.extend(Cards::from(*bard).iter().copied());
-                    for seat in 0..size {
-                        earlier[seat] = earlier[seat].saturating_add(street[seat]);
-                        street[seat] = 0;
+                    hand.board_cards.extend(Cards::from(*bard).iter().copied());
+                    for (earlier, street) in hand.earlier.iter_mut().zip(&mut hand.street) {
+                        *earlier = earlier.saturating_add(std::mem::take(street));
                     }
                 }
+                // A fold-win logs no amount. It takes the whole pot.
+                TableAction::AllFoldedTo(seat) => {
+                    let pot = (0..size).map(|number| hand.committed(number)).sum();
+                    hand.award(*seat, pot);
+                }
+                TableAction::PlayerWins(seat, _, _, _, share)
+                | TableAction::PlayerWinsMainPot(seat, share)
+                | TableAction::PlayerWinsSidePot(seat, share) => hand.award(*seat, *share),
                 // Explicitly nothing: the format cannot express any of these.
                 TableAction::TableOpen(_)
                 | TableAction::PlayerSeated(_, _)
                 | TableAction::NewHand
+                | TableAction::HandAborted(_)
+                | TableAction::ResetTable
                 | TableAction::ShuffleDeck
                 | TableAction::MoveButton(_)
                 | TableAction::BetAnteForced(_, _)
@@ -589,12 +631,6 @@ impl From<&Table> for Harvest {
                 | TableAction::TakePlayerCards(_, _)
                 | TableAction::CloseItOut(_)
                 | TableAction::EndHand
-                | TableAction::HandAborted(_)
-                | TableAction::ResetTable
-                | TableAction::AllFoldedTo(_)
-                | TableAction::PlayerWinsSidePot(_, _)
-                | TableAction::PlayerWinsMainPot(_, _)
-                | TableAction::PlayerWins(_, _, _, _, _)
                 | TableAction::PlayerLoses(_, _, _, _)
                 | TableAction::NotEnoughCards
                 | TableAction::TooManyCards
@@ -608,18 +644,18 @@ impl From<&Table> for Harvest {
             }
         }
 
-        Harvest {
-            events,
-            dealt,
-            board_cards,
-        }
+        hand
     }
 }
 
 /// Rebuilds the log line a finished hand would have produced — the mirror of
 /// [`TryFrom<&Pluribus> for Table`].
 ///
-/// The source of truth is [`Table::event_log`]. The conversion is
+/// The source of truth is [`Table::event_log`]. It holds every hand the table
+/// played, and only the latest one is exported. Seat order is the format's: the
+/// small blind first and the button last, whatever the table's seat numbers are.
+///
+/// The conversion is
 /// `Nubificus::street_bet_target` run backwards: that function *subtracts*
 /// what earlier streets took to turn a logged cumulative total into a street
 /// target, so this *adds* it back. `DEFECT_021` was that arithmetic going the
@@ -641,6 +677,7 @@ impl From<&Table> for Harvest {
 /// | `Bet(seat, n)` / `Raise(seat, n)` | `r<cumulative>` |
 /// | `AllIn(seat, n)` | `r<cumulative>` — indistinguishable from a raise |
 /// | `ForcedBetSmallBlind` / `ForcedBetBigBlind` | *(nothing)* — implied |
+/// | `AllFoldedTo` / `PlayerWins*` | the winnings field |
 /// | everything else | *(nothing)* |
 ///
 /// [`Pluribus::index`] comes back as `0`: a hand number is a property of the
@@ -657,43 +694,38 @@ impl TryFrom<&Table> for Pluribus {
     /// no vocabulary for other seat counts, other variants, antes or
     /// straddles, so anything else is an error rather than a best-effort
     /// render.
+    ///
+    /// `PKError::NotEnoughCards` if a seat has no cards in the latest hand:
+    /// none was dealt, it was aborted, or a player sat out.
     fn try_from(table: &Table) -> Result<Self, Self::Error> {
         if table.game != GameType::NoLimitHoldem || table.seats.size() != Pluribus::TABLE_SIZE {
             return Err(PKError::InvalidPluribusIndex);
         }
 
         let size = Pluribus::TABLE_SIZE as usize;
-        let Harvest {
-            events,
-            dealt,
-            board_cards,
-        } = Harvest::from(table);
+        let mut hand = Harvest::from(table);
+        // The format's first player is the small blind, and the button is last.
+        let first = hand.small_blind.map_or(0, usize::from);
 
         let mut players = Vec::with_capacity(size);
         let mut winnings = Vec::with_capacity(size);
-
-        for seat in &table.seats {
-            players.push(seat.player.handle.clone());
-            // Net for the hand: what the seat has left against the fixed stack
-            // every Pluribus seat starts each hand with.
-            let ending = isize::try_from(seat.player.chips).unwrap_or(isize::MAX);
-            let staked = isize::try_from(Pluribus::STARTING_STACK).unwrap_or(isize::MAX);
-            winnings.push(ending - staked);
-        }
-
         let mut hole_cards = HoleCards::default();
-        for seat in 0..size {
-            let two = dealt
-                .get(seat)
-                .map_or(Ok(Two::default()), |cards| Two::try_from(Cards::from(cards.clone())))?;
-            hole_cards.push(two);
+
+        for number in (0..size).map(|offset| (first + offset) % size) {
+            let seat_number = u8::try_from(number).map_err(|_| PKError::InvalidSeatNumber)?;
+            let seat = table.seats.get_seat(seat_number).ok_or(PKError::InvalidSeatNumber)?;
+            players.push(seat.player.handle.clone());
+            winnings.push(hand.net(number));
+
+            let cards = hand.dealt.get_mut(number).map_or_default(std::mem::take);
+            hole_cards.push(Two::try_from(Cards::from(cards))?);
         }
 
-        let board = Board::try_from(Cards::from(board_cards.clone())).unwrap_or_default();
+        let board = Board::try_from(Cards::from(hand.board_cards)).unwrap_or_default();
         let mut pluribus = Pluribus {
             index: 0,
             rounds: Vec::new(),
-            actions: events,
+            actions: hand.events,
             hole_cards,
             board,
             winnings,
@@ -1960,6 +1992,10 @@ mod store_pluribus_tests {
 #[allow(non_snake_case)]
 mod analysis__nubibus__unum_tests {
     use super::*;
+    use crate::casino::action::PlayerAction;
+    use crate::casino::session::PokerSession;
+    use rand::SeedableRng;
+    use rand::rngs::SmallRng;
 
     /// The `DEFECT_021` worked example: four betting rounds, three dividers,
     /// and raise amounts that are cumulative per-hand totals rather than
@@ -2257,5 +2293,168 @@ mod analysis__nubibus__unum_tests {
         nubificus.play_hand().unwrap();
 
         assert_eq!(Pluribus::try_from(&nubificus.table).unwrap().index, 0);
+    }
+
+    // ── DEFECT_078: a table that played more than one hand ───────────────────
+
+    /// Plays hands at one six-seat table and exports each.
+    struct Ring;
+
+    impl Ring {
+        fn session() -> PokerSession {
+            let seats = (0..6)
+                .map(|i| Seat::new(Player::new_with_chips(format!("P{i}"), Pluribus::STARTING_STACK)))
+                .collect();
+            let forced = ForcedBets::new(Pluribus::SMALL_BLIND, Pluribus::BIG_BLIND);
+            PokerSession::new(Table::nlh_from_seats(Seats::new(seats), forced))
+        }
+
+        /// The player after the big blind raises and everyone folds.
+        fn play_raise_and_folds(session: &mut PokerSession, raise_to: usize) {
+            session
+                .run_hand_with(&mut SmallRng::seed_from_u64(7), |table, _| {
+                    if table.bet == Pluribus::BIG_BLIND {
+                        PlayerAction::Raise(raise_to)
+                    } else {
+                        PlayerAction::Fold
+                    }
+                })
+                .unwrap();
+        }
+
+        /// A raise, a call by the big blind, and a flop bet that wins.
+        fn play_to_the_flop(session: &mut PokerSession) {
+            session
+                .run_hand_with(&mut SmallRng::seed_from_u64(7), |table, seat| {
+                    let is_big_blind = seat == table.determine_big_blind();
+                    match (table.board.is_empty(), table.bet) {
+                        (true, Pluribus::BIG_BLIND) => PlayerAction::Raise(400),
+                        (true, _) if is_big_blind => PlayerAction::Call,
+                        (false, 0) if is_big_blind => PlayerAction::Check,
+                        (false, 0) => PlayerAction::Bet(500),
+                        _ => PlayerAction::Fold,
+                    }
+                })
+                .unwrap();
+        }
+    }
+
+    /// The button is on seat 0, so seat 1 posts the small blind and comes first.
+    #[test]
+    fn export__first_player_is_the_small_blind() {
+        let mut session = Ring::session();
+        Ring::play_raise_and_folds(&mut session, 300);
+
+        let exported = Pluribus::try_from(&session.table).unwrap();
+
+        assert_eq!(vec!["P1", "P2", "P3", "P4", "P5", "P0"], exported.players);
+        assert_eq!(vec![-50, -100, 150, 0, 0, 0], exported.winnings);
+        assert_eq!("r300fffff", exported.actions_to_pluribus().unwrap());
+    }
+
+    #[test]
+    fn export__second_hand_holds_nothing_of_the_first() {
+        let mut session = Ring::session();
+        Ring::play_raise_and_folds(&mut session, 300);
+        session.advance_button().unwrap();
+        Ring::play_to_the_flop(&mut session);
+
+        let exported = Pluribus::try_from(&session.table).unwrap();
+
+        assert_eq!("r400ffffc/cr900f", exported.actions_to_pluribus().unwrap());
+        assert_eq!(vec!["P2", "P3", "P4", "P5", "P0", "P1"], exported.players);
+        assert_eq!(vec![-50, -400, 450, 0, 0, 0], exported.winnings);
+        assert_eq!(12, exported.hole_cards.cards().len());
+        assert_eq!(3, exported.board.cards().len());
+
+        // The line replays to the same result.
+        let mut replay = Nubificus::from_str(&exported.to_pluribus()).unwrap();
+        replay.play_hand().unwrap();
+        let replayed = Pluribus::try_from(&replay.table).unwrap();
+        assert_eq!(exported.to_pluribus(), replayed.to_pluribus());
+    }
+
+    /// `SimTable` and callers of a bare `Table` log no `NewHand`. The reset at
+    /// the end of a hand must split the log for them.
+    #[test]
+    fn export__second_hand_without_a_new_hand_marker() {
+        let mut session = Ring::session();
+        Ring::play_raise_and_folds(&mut session, 300);
+        session.advance_button().unwrap();
+        Ring::play_to_the_flop(&mut session);
+        let expected = Pluribus::try_from(&session.table).unwrap();
+
+        session.table.event_log.retain(|event| *event != TableAction::NewHand);
+
+        assert_eq!(expected, Pluribus::try_from(&session.table).unwrap());
+    }
+
+    /// Stacks drift apart over a session, so the result must come from the
+    /// hand, not from the 10,000 chips that a Pluribus seat starts with.
+    #[test]
+    fn export__winnings_match_the_stacks_hand_after_hand() {
+        let mut session = Ring::session();
+        let stacks = |session: &PokerSession| -> Vec<isize> {
+            let chips = |seat: &Seat| isize::try_from(seat.player.chips).unwrap();
+            (&session.table.seats).into_iter().map(chips).collect()
+        };
+        let mut shoves = 0;
+        let mut rng = SmallRng::seed_from_u64(78);
+
+        for hand_number in 0..40_u8 {
+            let before = stacks(&session);
+            if before.contains(&0) {
+                break;
+            }
+            session
+                .run_hand_with(&mut rng, |table, seat| {
+                    let legal = table.legal_actions(seat);
+                    // Half the seats see the board. Every fifth hand, some shove.
+                    if hand_number % 5 == 4 && seat % 2 == 0 && legal.contains(&PlayerAction::AllIn) {
+                        shoves += 1;
+                        PlayerAction::AllIn
+                    } else if legal.contains(&PlayerAction::Check) {
+                        PlayerAction::Check
+                    } else if (seat + hand_number) % 2 == 0 {
+                        PlayerAction::Call
+                    } else {
+                        PlayerAction::Fold
+                    }
+                })
+                .unwrap();
+            let after = stacks(&session);
+            let exported = Pluribus::try_from(&session.table).unwrap();
+
+            for (player, winnings) in exported.players.iter().zip(&exported.winnings) {
+                let seat = usize::from_str(&player[1..]).unwrap();
+                assert_eq!(after[seat] - before[seat], *winnings, "hand {hand_number}, {player}");
+            }
+            session.advance_button().unwrap();
+        }
+        assert!(shoves > 0);
+    }
+
+    #[test]
+    fn export__an_aborted_hand_is_an_error() {
+        let mut session = Ring::session();
+        Ring::play_raise_and_folds(&mut session, 300);
+        session.start_hand_with(&mut SmallRng::seed_from_u64(7)).unwrap();
+        session.abort_hand().unwrap();
+
+        assert_eq!(Err(PKError::NotEnoughCards), Pluribus::try_from(&session.table));
+    }
+
+    #[test]
+    fn export__the_hand_after_an_aborted_hand() {
+        let mut session = Ring::session();
+        // Not the seed of the next hand: equal cards would hide the aborted ones.
+        session.start_hand_with(&mut SmallRng::seed_from_u64(8)).unwrap();
+        session.abort_hand().unwrap();
+        Ring::play_raise_and_folds(&mut session, 300);
+
+        let exported = Pluribus::try_from(&session.table).unwrap();
+
+        assert_eq!("r300fffff", exported.actions_to_pluribus().unwrap());
+        assert_eq!(0, exported.winnings.iter().sum::<isize>());
     }
 }

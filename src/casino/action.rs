@@ -293,6 +293,42 @@ impl TableAction {
                 | Self::PlayerWinsSidePot(_, _)
         )
     }
+
+    /// The part of a table's log that belongs to its latest hand. The log holds
+    /// every hand (`DEFECT_078`, `DEFECT_079`).
+    ///
+    /// `NewHand` starts a hand. `SimTable` and callers of a bare `Table` do not
+    /// log it, so after a `ResetTable` the first ante, blind or dealt card does
+    /// too. A hand that has ended stays the latest one until then. An aborted
+    /// hand gave its chips back, so nothing of it is left.
+    pub(crate) fn latest_hand(log: &[TableAction]) -> &[TableAction] {
+        let mut start = 0;
+        let mut is_closed = false;
+        for (i, action) in log.iter().enumerate() {
+            match action {
+                Self::NewHand => {
+                    start = i;
+                    is_closed = false;
+                }
+                Self::HandAborted(_) => {
+                    start = i + 1;
+                    is_closed = false;
+                }
+                Self::ResetTable => is_closed = true,
+                Self::BetAnteForced(_, _)
+                | Self::ForcedBetSmallBlind(_, _)
+                | Self::ForcedBetBigBlind(_, _)
+                | Self::Dealt(_, _)
+                    if is_closed =>
+                {
+                    start = i;
+                    is_closed = false;
+                }
+                _ => {}
+            }
+        }
+        log.get(start..).unwrap_or_default()
+    }
 }
 
 impl Display for TableAction {
@@ -385,6 +421,33 @@ impl Display for TableAction {
 #[allow(non_snake_case)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn latest_hand__starts_at_the_last_opening() {
+        let blind = TableAction::ForcedBetSmallBlind(0, 50);
+        let fold = TableAction::Fold(0);
+
+        // One hand, still open: the whole log.
+        let mut log = vec![blind.clone(), fold.clone()];
+        assert_eq!(log, TableAction::latest_hand(&log));
+
+        // Ended, and the button moved: still that hand.
+        log.extend([TableAction::ResetTable, TableAction::MoveButton(1)]);
+        assert_eq!(log, TableAction::latest_hand(&log));
+
+        // The next blind, or a `NewHand`, opens the next one.
+        log.extend([blind.clone(), fold.clone()]);
+        assert_eq!([blind.clone(), fold], TableAction::latest_hand(&log));
+        log.extend([TableAction::ResetTable, TableAction::NewHand, blind.clone()]);
+        assert_eq!([TableAction::NewHand, blind], TableAction::latest_hand(&log));
+    }
+
+    #[test]
+    fn latest_hand__aborted_or_empty_has_no_events() {
+        let log = [TableAction::NewHand, TableAction::HandAborted(150)];
+        assert!(TableAction::latest_hand(&log).is_empty());
+        assert!(TableAction::latest_hand(&[]).is_empty());
+    }
 
     /// `DEFECT_023`: `generate_player_loses` was an unconditional
     /// `unimplemented!()` on a `#[must_use]` public method.

@@ -2162,6 +2162,9 @@ impl Streets {
     /// All amounts are stored as [`f64`] (the `HandHistory` convention) after
     /// casting from the `usize` chip counts used internally by `Table`.
     ///
+    /// A log that holds more than one hand gives the latest one. An aborted hand
+    /// gives no streets.
+    ///
     /// Returns `None` only if `log` is empty.
     ///
     /// # Examples
@@ -2252,7 +2255,7 @@ impl Streets {
         let mut turn_card: Option<String> = None;
         let mut river_card: Option<String> = None;
 
-        for event in log {
+        for event in TableAction::latest_hand(log) {
             match event {
                 TableAction::DealtFlop(bard) => {
                     flop_cards = Some(Cards::from(*bard).to_string());
@@ -4083,6 +4086,60 @@ hands:
     #[test]
     fn test_streets_from_event_log_empty() {
         assert!(Streets::from_event_log(&[]).is_none());
+    }
+
+    /// `DEFECT_079`: a table's log holds every hand it played.
+    #[test]
+    fn streets_from_event_log__two_hands_give_the_latest() {
+        let hand = |winner: u8| {
+            vec![
+                TableAction::ForcedBetSmallBlind(1, 50),
+                TableAction::ForcedBetBigBlind(2, 100),
+                TableAction::Call(0, 100),
+                TableAction::Fold(1),
+                TableAction::Fold(winner),
+            ]
+        };
+        let end = [
+            TableAction::EndHand,
+            TableAction::ResetTable,
+            TableAction::DeckPassesAudit,
+        ];
+        let flop = TableAction::DealtFlop(crate::bard::Bard::from(Cards::from_str("2♠ 3♦ 4♣").unwrap()));
+        let latest = Streets::from_event_log(&hand(2)).unwrap();
+
+        // With no `NewHand`, as `SimTable` logs it, and after a hand with a flop.
+        let mut log = hand(0);
+        log.push(flop);
+        log.extend(end.clone());
+        log.extend(hand(2));
+        assert_eq!(Some(latest.clone()), Streets::from_event_log(&log));
+
+        // The hand is still the latest one after it ends.
+        log.extend(end);
+        assert_eq!(Some(latest.clone()), Streets::from_event_log(&log));
+
+        // With `NewHand`, as `PokerSession` logs it.
+        log.push(TableAction::NewHand);
+        log.extend(hand(2));
+        assert_eq!(Some(latest), Streets::from_event_log(&log));
+    }
+
+    /// Antes come before the blinds, so an ante can open a hand.
+    #[test]
+    fn streets_from_event_log__an_ante_opens_the_latest_hand() {
+        let hand = [
+            TableAction::BetAnteForced(0, 10),
+            TableAction::BetAnteForced(1, 10),
+            TableAction::ForcedBetSmallBlind(0, 50),
+            TableAction::ForcedBetBigBlind(1, 100),
+            TableAction::Fold(0),
+        ];
+        let mut log = hand.to_vec();
+        log.push(TableAction::ResetTable);
+        log.extend(hand.clone());
+
+        assert_eq!(Streets::from_event_log(&hand), Streets::from_event_log(&log));
     }
 
     #[test]
