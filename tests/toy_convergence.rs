@@ -6,8 +6,11 @@
 use pkcore::analysis::gto::solver_config::CfrVariant;
 use pkcore::analysis::tabular::TabularSolver;
 use pkcore::analysis::tabular::cfr::{Cfr, CfrConfig, UpdateOrder};
+use pkcore::analysis::tabular::chance_sampling::ChanceSampling;
 use pkcore::analysis::tabular::convergence::Convergence;
 use pkcore::analysis::tabular::fictitious_play::{FictitiousPlay, FpConfig};
+use pkcore::analysis::tabular::outcome_sampling::OutcomeSampling;
+use pkcore::analysis::tabular::public_chance_sampling::PublicChanceSampling;
 use pkcore::games::extensive::{ExtensiveGame, NashGap};
 use pkcore::games::kuhn::KuhnGame;
 use pkcore::games::leduc::{LeducGame, LeducRules};
@@ -117,6 +120,56 @@ fn leduc_linear_cfr_misses_twice_the_oracle_by_a_known_amount() {
         3.0,
         &[LINEAR],
     );
+}
+
+/// EPIC-141, criterion 5. Each bound is about twice the worst seed of the spike
+/// in `tests/fixtures/sampling/spike_2026-12-28.md`. The longest row is in
+/// `tests/heavy_tests.rs`.
+struct Sampled;
+
+impl Sampled {
+    /// Fails if the mean exploitability over seeds 1 to 10 is not below `bound`.
+    fn check<G: ExtensiveGame, S: TabularSolver<G>>(iterations: u64, bound: f64, solver: impl Fn(u64) -> S) {
+        let gaps: Vec<f64> = (1..=10)
+            .map(|seed| {
+                let points = Convergence::table(&mut solver(seed), &[iterations]).unwrap();
+                points[0].gap.exploitability
+            })
+            .collect();
+        let mean = gaps.iter().sum::<f64>() / 10.0;
+        assert!(mean < bound, "mean {mean}, bound {bound}, seeds {gaps:?}");
+    }
+}
+
+#[test]
+fn chance_sampling_converges_on_kuhn() {
+    Sampled::check(5_000, 0.03, |seed| ChanceSampling::new(KuhnGame, seed).unwrap());
+}
+
+#[test]
+fn outcome_sampling_converges_on_kuhn() {
+    Sampled::check(12_000, 0.06, |seed| OutcomeSampling::new(KuhnGame, seed, 0.6).unwrap());
+}
+
+#[test]
+fn chance_sampling_converges_on_leduc() {
+    Sampled::check(5_500, 0.4, |seed| {
+        ChanceSampling::new(LeducGame::default(), seed).unwrap()
+    });
+}
+
+#[test]
+fn public_chance_sampling_converges_on_leduc() {
+    Sampled::check(150, 1.0, |seed| {
+        PublicChanceSampling::new(LeducGame::default(), seed).unwrap()
+    });
+}
+
+#[test]
+fn outcome_sampling_converges_on_leduc() {
+    Sampled::check(75_000, 0.7, |seed| {
+        OutcomeSampling::new(LeducGame::default(), seed, 0.6).unwrap()
+    });
 }
 
 /// Lanctot et al. (2017) give -0.085606424078 for player 0. The true value is

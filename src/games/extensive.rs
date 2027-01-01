@@ -156,6 +156,36 @@ pub trait ExtensiveGame {
     /// ```
     fn chance_outcomes(&self, state: &Self::State) -> Vec<(Self::State, f64)>;
 
+    /// What everyone sees of each outcome of a deal.
+    ///
+    /// `None` is a private deal, and the default. Otherwise there is one key for
+    /// each entry of [`chance_outcomes`](Self::chance_outcomes), in the same
+    /// order. Outcomes that look the same to someone who sees no private card
+    /// share a key. A game that deals a private and a public card at once must
+    /// split it into two chance states.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::games::extensive::ExtensiveGame;
+    /// use pkcore::games::kuhn::KuhnGame;
+    /// use pkcore::games::leduc::{LeducAction, LeducGame};
+    ///
+    /// assert_eq!(KuhnGame.public_outcomes(&KuhnGame.root()), None);
+    ///
+    /// // A Jack each, then check, check. The Jacks are gone, so four cards are left.
+    /// let game = LeducGame::default();
+    /// let mut state = game.chance_outcomes(&game.root()).remove(0).0;
+    /// for _ in 0..2 {
+    ///     state = game.apply(&state, LeducAction::Check).unwrap();
+    /// }
+    /// assert_eq!(game.public_outcomes(&state), Some(vec![1, 1, 2, 2]));
+    /// ```
+    fn public_outcomes(&self, state: &Self::State) -> Option<Vec<u32>> {
+        let _ = state;
+        None
+    }
+
     /// Legal actions at a decision node, in a fixed order. Empty elsewhere.
     ///
     /// # Examples
@@ -223,6 +253,66 @@ pub trait ExtensiveGame {
     /// assert_eq!(KuhnGame.payoff(&fold).unwrap(), [1.0, -1.0]);
     /// ```
     fn payoff(&self, state: &Self::State) -> Result<[f64; 2], PKError>;
+}
+
+// ── GamePath ─────────────────────────────────────────────────────────────────
+
+/// Plays a game along a list of branch positions.
+///
+/// # Domain
+///
+/// - **Role:** cohesive mechanism
+///
+/// # Examples
+///
+/// ```
+/// use pkcore::games::extensive::{ExtensiveGame, GamePath};
+/// use pkcore::games::kuhn::KuhnGame;
+///
+/// assert_eq!(GamePath::state(&KuhnGame, &[]).unwrap(), KuhnGame.root());
+/// ```
+#[derive(Clone, Copy, Debug, Default)]
+pub struct GamePath;
+
+impl GamePath {
+    /// The state at the end of `path`. Each entry is a position in
+    /// [`ExtensiveGame::chance_outcomes`] or in [`ExtensiveGame::legal_actions`].
+    ///
+    /// # Errors
+    ///
+    /// - [`PKError::InvalidPosition`] if a position is past the last branch
+    /// - any error from `game`
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use pkcore::games::extensive::{ExtensiveGame, GamePath, Turn};
+    /// use pkcore::games::kuhn::KuhnGame;
+    ///
+    /// // The first deal, a bet, a fold.
+    /// let end = GamePath::state(&KuhnGame, &[0, 1, 0]).unwrap();
+    /// assert_eq!(KuhnGame.turn(&end), Turn::Terminal);
+    /// assert_eq!(KuhnGame.payoff(&end).unwrap(), [1.0, -1.0]);
+    /// ```
+    pub fn state<G: ExtensiveGame>(game: &G, path: &[usize]) -> Result<G::State, PKError> {
+        let mut state = game.root();
+        for branch in path {
+            state = match game.turn(&state) {
+                Turn::Chance => game
+                    .chance_outcomes(&state)
+                    .into_iter()
+                    .nth(*branch)
+                    .map(|(next, _)| next),
+                Turn::Player(_) => match game.legal_actions(&state).get(*branch) {
+                    Some(action) => Some(game.apply(&state, *action)?),
+                    None => None,
+                },
+                Turn::Terminal => None,
+            }
+            .ok_or(PKError::InvalidPosition)?;
+        }
+        Ok(state)
+    }
 }
 
 // ── TabularProfile ───────────────────────────────────────────────────────────
@@ -1294,5 +1384,30 @@ mod games__extensive__tests {
         let mut profile = TabularProfile::default();
         profile.set(0, vec![1.0]).unwrap();
         assert_eq!(ProfileValue::of(&game, &profile), Err(PKError::InvalidLength));
+    }
+
+    #[test]
+    fn an_empty_path_is_the_root() {
+        assert_eq!(GamePath::state(&KuhnGame, &[]), Ok(KuhnGame.root()));
+    }
+
+    #[test]
+    fn a_path_plays_to_its_state() {
+        let dealt = KuhnGame.chance_outcomes(&KuhnGame.root()).remove(4).0;
+        let bet = KuhnGame.apply(&dealt, KuhnAction::Bet).unwrap();
+        let call = KuhnGame.apply(&bet, KuhnAction::Call).unwrap();
+        assert_eq!(GamePath::state(&KuhnGame, &[4, 1, 1]), Ok(call));
+    }
+
+    #[test]
+    fn a_position_past_the_end_is_an_error() {
+        // No such deal, no such action, and a move after the end.
+        for path in [[6].as_slice(), &[0, 2], &[0, 1, 0, 0]] {
+            assert_eq!(
+                GamePath::state(&KuhnGame, path),
+                Err(PKError::InvalidPosition),
+                "{path:?}"
+            );
+        }
     }
 }

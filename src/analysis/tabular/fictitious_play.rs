@@ -72,6 +72,7 @@ pub struct FictitiousPlay<G: ExtensiveGame> {
     members: Vec<Vec<usize>>,
     iteration: u64,
     states_visited: u64,
+    public_states_visited: u64,
 }
 
 impl<G: ExtensiveGame> FictitiousPlay<G> {
@@ -121,6 +122,7 @@ impl<G: ExtensiveGame> FictitiousPlay<G> {
             members,
             iteration: 0,
             states_visited: 0,
+            public_states_visited: 0,
         })
     }
 
@@ -153,7 +155,7 @@ impl<G: ExtensiveGame> FictitiousPlay<G> {
         for (position, node) in nodes.iter().enumerate().rev() {
             match node {
                 TreeNode::Terminal(_) => {}
-                TreeNode::Chance(children) => {
+                TreeNode::Chance { children, .. } => {
                     for (child, prob) in children {
                         reach[*child] = reach[position] * prob;
                     }
@@ -187,7 +189,7 @@ impl<G: ExtensiveGame> FictitiousPlay<G> {
                         TreeNode::Decision { children, .. } => {
                             reach[*position] * Self::value(nodes, children[action], player, strategies, &choices)
                         }
-                        TreeNode::Terminal(_) | TreeNode::Chance(_) => 0.0,
+                        TreeNode::Terminal(_) | TreeNode::Chance { .. } => 0.0,
                     })
                     .sum();
                 if value > best {
@@ -197,6 +199,7 @@ impl<G: ExtensiveGame> FictitiousPlay<G> {
             }
         }
         self.states_visited += nodes.len() as u64;
+        self.public_states_visited += self.tree.public_states as u64;
         choices
     }
 
@@ -206,7 +209,7 @@ impl<G: ExtensiveGame> FictitiousPlay<G> {
         match &nodes[position] {
             TreeNode::Terminal(value) if player == 0 => *value,
             TreeNode::Terminal(value) => -value,
-            TreeNode::Chance(children) => children.iter().map(|(child, prob)| prob * next(*child)).sum(),
+            TreeNode::Chance { children, .. } => children.iter().map(|(child, prob)| prob * next(*child)).sum(),
             TreeNode::Decision {
                 player: actor,
                 info,
@@ -236,7 +239,7 @@ impl<G: ExtensiveGame> FictitiousPlay<G> {
             }
             match node {
                 TreeNode::Terminal(_) => {}
-                TreeNode::Chance(children) => {
+                TreeNode::Chance { children, .. } => {
                     for (child, _) in children {
                         reached[*child] = true;
                     }
@@ -308,6 +311,10 @@ impl<G: ExtensiveGame> TabularSolver<G> for FictitiousPlay<G> {
 
     fn states_visited(&self) -> u64 {
         self.states_visited
+    }
+
+    fn public_states_visited(&self) -> u64 {
+        self.public_states_visited
     }
 
     fn average_profile(&self) -> TabularProfile<G::InfoSet> {

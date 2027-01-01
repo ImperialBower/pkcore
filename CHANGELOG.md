@@ -5,6 +5,34 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.29.0] - 2026-12-31
+
+The sampling family
+([EPIC-141](docs/epics/EPIC-141_The_Sampling_Family.md)). All of it is in the
+opt-in `tabular` feature, except the two items in `games::extensive`.
+
+### Added
+
+- **Three sampling solvers for the toy games**, next to `ExternalSampling`:
+  `ChanceSampling` (one deal, every action), `PublicChanceSampling` (one board,
+  every hand) and `OutcomeSampling` (one played hand). Tests make every possible
+  draw and prove that each one does the same as vanilla CFR on average.
+- `ExtensiveGame::public_outcomes`: a game can say what everyone sees of a deal.
+  The default is a private deal, so games written before still work. Leduc gives
+  the rank of the public card.
+- `TabularSolver::public_states_visited` and
+  `ConvergencePoint::public_states_visited`: a second cost unit.
+- `Traced::trace_iteration` and `WalkTrace`: what one iteration entered, for a
+  page that draws it. `GamePath::state` plays a path to its state.
+- `Convergence::at_states` and `at_public_states` compare solvers at equal work.
+- `toy_bench`: `--algo cs`, `pcs` and `os`, and `--by states` or `public`.
+
+### Changed
+
+- **Breaking, `tabular` only:** `TabularSolver` has one more required method, and
+  `ConvergencePoint` has one more public field. The numbers of `Cfr`,
+  `ExternalSampling` and `FictitiousPlay` do not change.
+
 ## [0.28.4] - 2026-12-31
 
 ### Fixed
